@@ -22,10 +22,10 @@ const GROUND := {
 	"Bait": [26, Vector2(1.0, 1.5)],
 }
 ## Finds that are not an atlas glb in DIR: meshes picked at random.
-const MESH_FILES := {
-	"Stone": ["res://assets/models/peak_weapons/stone.res"],
-	"Bait": ["res://assets/models/peak_fruit/01_acorns.res", "res://assets/models/peak_fruit/04_apple.res",
-		"res://assets/models/peak_fruit/05_pear.res", "res://assets/models/peak_fruit/02_red_berries.res"],
+const MODEL_FILES := {
+	"Stone": ["res://assets/models/weapon_new/stone_visual.tscn"],
+	"Bait": ["res://assets/models/fruit/01_acorns.glb", "res://assets/models/fruit/04_apple.glb",
+		"res://assets/models/fruit/05_pear.glb", "res://assets/models/fruit/02_red_berries.glb"],
 }
 ## Batch group (one material each) of a find; the rest share the atlas.
 const GROUP := {"Poisonous_Berries": "poison", "Stone": "stone", "Bait": "bait"}
@@ -171,8 +171,21 @@ func _top_grid(mesh: Mesh) -> PackedFloat32Array:
 
 
 func _load_meshes(glb: String) -> Array:
-	if MESH_FILES.has(glb) and not _meshes.has(glb):
-		_meshes[glb] = MESH_FILES[glb].map(func(path: String) -> Mesh: return load(path))
+	if MODEL_FILES.has(glb) and not _meshes.has(glb):
+		var meshes: Array[Mesh] = []
+		for path: String in MODEL_FILES[glb]:
+			var scene: Node3D = load(path).instantiate()
+			for instance: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+				var mesh := ArrayMesh.new()
+				for surface in instance.mesh.get_surface_count():
+					var tool := SurfaceTool.new()
+					tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+					tool.append_from(instance.mesh, surface, instance.transform)
+					tool.set_material(instance.get_active_material(surface))
+					tool.commit(mesh)
+				meshes.append(mesh)
+			scene.free()
+		_meshes[glb] = meshes
 	if not _meshes.has(glb):
 		var scene: Node = load(DIR + glb + ".glb").instantiate()
 		_meshes[glb] = scene.find_children("*", "MeshInstance3D", true, false).map(func(m: Node) -> Mesh: return (m as MeshInstance3D).mesh)
@@ -250,19 +263,22 @@ func _bake_cell(key: Array) -> void:
 		_nodes.erase(key)
 	if _batches[key].is_empty():
 		return
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tools := {}
 	for item: Array in _batches[key]:
-		tool.append_from(item[0], 0, item[1])
-	if key[0] == "bait":  # the fruit colours live in vertex colours (bait.gd)
-		var paint := StandardMaterial3D.new()
-		paint.vertex_color_use_as_albedo = true
-		paint.roughness = 0.82
-		tool.set_material(paint)
-	else:
-		tool.set_material((_batches[key][0][0] as Mesh).surface_get_material(0))
+		var source: Mesh = item[0]
+		for surface in source.get_surface_count():
+			var material := source.surface_get_material(surface)
+			if not tools.has(material):
+				var tool := SurfaceTool.new()
+				tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+				tool.set_material(material)
+				tools[material] = tool
+			(tools[material] as SurfaceTool).append_from(source, surface, item[1])
+	var baked := ArrayMesh.new()
+	for tool: SurfaceTool in tools.values():
+		tool.commit(baked)
 	var node := MeshInstance3D.new()
-	node.mesh = tool.commit()
+	node.mesh = baked
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = RANGE
 	add_child(node)
@@ -282,7 +298,19 @@ func _variant(glb: String, n: int, anim_names: Array, scale_: float) -> Array:
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mesh.visibility_range_end = RANGE * 0.6
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return [model, model.get_node("AnimationPlayer"), anim_names[n]]
+	var player: AnimationPlayer = model.get_node("AnimationPlayer")
+	var source := player.get_animation(anim_names[n])
+	var clip: Animation = source.duplicate()
+	var track_root := player.get_node(player.root_node)
+	for track in range(clip.get_track_count() - 1, -1, -1):
+		var path := clip.track_get_path(track)
+		if not track_root.has_node(NodePath(path.get_concatenated_names())):
+			clip.remove_track(track)
+	var library := AnimationLibrary.new()
+	library.add_animation(anim_names[n], clip)
+	player.remove_animation_library("")
+	player.add_animation_library("", library)
+	return [model, player, anim_names[n]]
 
 
 func _frog(at: Vector3) -> void:

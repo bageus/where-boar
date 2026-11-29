@@ -9,7 +9,7 @@ extends Area3D
 
 const BoarBody = preload("res://game/features/boar/public/boar_body.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
-const CageFruit = preload("res://assets/models/peak_fruit/04_apple.tscn")
+const CageFruit = preload("res://assets/models/fruit/04_apple.glb")
 
 ## Owner, 2026-10-30.
 const TRIP_STUN_SECONDS := 30.0
@@ -18,7 +18,7 @@ const WIRE_MAX_LENGTH := 10.0
 ## Rope length until the hunter pulls the second peg, and of a wire the trap setter puts down (ASSUMPTION).
 const WIRE_LENGTH := 3.0
 ## Half length of the tripline model's rope, metres: vertices farther out are the pegs.
-const WIRE_PEG_FROM := 0.45
+const WIRE_PEG_FROM := 1.2
 ## How far calm boars smell the fruit in a built cage, metres (ASSUMPTION, D013: like an apple bait).
 const CAGE_PULL := 18.0
 ## Boars read baits from this group besides the bait the hunter drops (boar_body.gd).
@@ -81,16 +81,12 @@ func _on_body_entered(body: Node) -> void:
 			Sfx.play(self, "cage_slam", 0.0, 40.0)
 
 
-## The fruit at the back of the cage, painted from its vertex colours like dropped bait (bait.gd).
+## The fruit at the back of the cage, using its imported material.
 func _put_fruit() -> void:
 	var fruit: Node3D = CageFruit.instantiate()
 	fruit.position = Vector3(0.0, 0.0, -0.6)
 	fruit.scale = Vector3.ONE * 1.5
 	add_child(fruit)
-	for mesh: MeshInstance3D in fruit.find_children("*", "MeshInstance3D"):
-		var paint := StandardMaterial3D.new()
-		paint.vertex_color_use_as_albedo = true
-		mesh.material_override = paint
 
 
 ## The loop opens again once a passing boar has freed the one it held; a built, empty cage draws boars.

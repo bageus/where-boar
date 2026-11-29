@@ -8,7 +8,7 @@ signal closed
 const MODELS := {
 	"Bearded": preload("res://assets/models/hunter/prehistoric_hunter.glb"),
 	"Plump": preload("res://assets/models/hunter/plump_hunter.glb"),
-	"Lanky": preload("res://assets/models/peak_cavemen/lanky.glb"),
+	"Lanky": preload("res://assets/models/hunter/lanky_hunter.glb"),
 }
 const ANIMATIONS: Array[String] = ["idle", "walk", "run", "sneak", "ride", "attack", "strong_attack", "club_swing",
 		"club_heavy", "thrust", "spear_heavy", "bow_shot"]
@@ -36,7 +36,7 @@ const WEAPONS := {
 			Basis(Vector3(-0.7, 0, 0), Vector3(0, 0.7, 0), Vector3(0, 0, -0.7))],  # grip bulge toward the target
 	"Sling": ["res://assets/models/weapon_new/Slingshot_No_Bands.glb", "hand_l", Vector3(0, -0.08, 0),
 			Basis(Vector3(0, 0, -0.6), Vector3(0, 0.6, 0), Vector3(0.6, 0, 0))],  # shots fly toward the fingers
-	"Net": ["res://assets/models/net_bundle.glb", "hand_r", Vector3.ZERO, Basis.IDENTITY * 1.5],
+	"Net": ["res://assets/models/weapon_new/Weighted_Net_Rigged.glb", "hand_r", Vector3.ZERO, Basis.IDENTITY * 0.35],
 }
 ## The weapons each attack clip is made for; any other clip keeps the weapon in hand.
 const CLIP_WEAPONS := {
@@ -84,7 +84,7 @@ func _ready() -> void:
 func show_model(model_name: String) -> void:
 	_clear()
 	var scene: PackedScene = MODELS[model_name]
-	character = HunterRig.instance(scene) if scene.resource_path.begins_with("res://assets/models/hunter/") else scene.instantiate()
+	character = HunterRig.instance(scene)
 	add_child(character)
 	player = character.find_child("AnimationPlayer") as AnimationPlayer
 	_skeleton = character.find_child("Skeleton3D") as Skeleton3D

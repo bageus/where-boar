@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/nature/meshes/peak/PeakRock1.res" id="1_rock"]
+
+[node name="StoneVisual" type="Node3D"]
+
+[node name="Rock" type="MeshInstance3D" parent="."]
+scale = Vector3(0.115, 0.1, 0.115)
+mesh = ExtResource("1_rock")

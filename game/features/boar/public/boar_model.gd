@@ -21,7 +21,7 @@ const SADDLE_PAD := 0.03  # saddle height of the underside of its pad (boar_sadd
 ## The owner's boar_new clips (the importer drops "_loop") under this file's names; the first one found wins.
 const NEW_CLIPS := {
 	"walk": ["Walk"], "run": ["Run"], "eat": ["Eat"], "attack": ["Tusk_attack"],
-	"death": ["Death_left", "Death_side"],
+	"death": ["Death_break_apart", "Death_left", "Death_side", "Death_forward"],
 }
 ## Back bone the saddle rides on: blocky boars, then boar_new rigs.
 const BACK_BONES: Array[String] = ["spine_1", "Body", "Chest"]

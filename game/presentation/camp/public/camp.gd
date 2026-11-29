@@ -37,7 +37,7 @@ const HUT_VARIANTS: Array[PackedScene] = [
 ]
 const FORGE_BUILT = preload(BUILDINGS + "Primitive_Blacksmith_Shelter.glb")
 ## Clan building models for the planning palette (the real clan tent rises with a clan, issue #23).
-const CLAN_MODELS := ["Clan tent/Prehistoric_Ochre_Clan_Tent", "Chunky_Boar_Log_Totem", "Tripod_Cauldron_and_Hearth"]
+const CLAN_MODELS := ["Clan tent/01_Prehistoric_Ochre_Clan_Tent", "Chunky_Boar_Log_Totem", "Tripod_Cauldron_and_Hearth"]
 const PALETTE := ["Prehistoric_Communal_Longhouse", "Burdock_Hut_Variants/01_Coral_High_Peak",
 	"Burdock_Hut_Variants/02_Ochre_Wide_Entrance", "Burdock_Hut_Variants/03_Russet_Long_Skirt",
 	"Burdock_Hut_Variants/04_Sand_Swept_Cap", "Burdock_Hut_Variants/05_Prehistoric_Burdock_Tent", "Prehistoric_Stone_Well",

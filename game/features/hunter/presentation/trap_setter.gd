@@ -31,7 +31,7 @@ var _player: AnimationPlayer
 
 func _ready() -> void:
 	var scene := _body()
-	var body: Node3D = HunterRig.instance(scene) if scene == Helper else scene.instantiate()
+	var body: Node3D = HunterRig.instance(scene)
 	body.rotation.y = PI  # the model faces +z, look_at points -z at the goal
 	add_child(body)
 	if scene == Helper:

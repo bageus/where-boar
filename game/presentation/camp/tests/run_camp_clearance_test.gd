@@ -76,7 +76,7 @@ func _inner(box: Rect2) -> Rect2:
 
 ## The display trap's real ground footprint, from its meshes placed as shop_display.gd places them.
 func _trap_rect(spot: Array) -> Rect2:
-	var model: Node3D = load(ShopDisplay.TRAPS + spot[0] + ".tscn").instantiate()
+	var model: Node3D = load(ShopDisplay.TRAP_MODELS[spot[0]]).instantiate()
 	model.rotation.y = spot[3]
 	model.scale = Vector3.ONE * float(spot[4])
 	model.position = Vector3(spot[1], 0.0, spot[2])
