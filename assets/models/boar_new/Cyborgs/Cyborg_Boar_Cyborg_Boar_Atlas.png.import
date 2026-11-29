@@ -2,23 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://duptl4ry58lni"
-path="res://.godot/imported/Cyborg_Boar_Cyborg_Boar_Atlas.png-43c492196778a4a4a6ce5017e8dd6575.ctex"
+uid="uid://wyegw0x2wcl0"
+path.s3tc="res://.godot/imported/Cyborg_Boar_Cyborg_Boar_Atlas.png-019c2943801206cd3dd61b2f056b8e77.s3tc.ctex"
 metadata={
-"vram_texture": false
-}
-generator_parameters={
-"md5": "7f01a895f7048b6f9d3451beb9544319"
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://assets/models/boar_new/Cyborgs/Cyborg_Boar_Cyborg_Boar_Atlas.png"
-dest_files=["res://.godot/imported/Cyborg_Boar_Cyborg_Boar_Atlas.png-43c492196778a4a4a6ce5017e8dd6575.ctex"]
+source_file="res://assets/models/boar_new/cyborgs/Cyborg_Boar_Cyborg_Boar_Atlas.png"
+dest_files=["res://.godot/imported/Cyborg_Boar_Cyborg_Boar_Atlas.png-019c2943801206cd3dd61b2f056b8e77.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
