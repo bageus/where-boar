@@ -1,5 +1,14 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
-[ext_resource type="PackedScene" path="res://assets/models/turkey.glb" id="1_glb"]
+[ext_resource type="PackedScene" path="res://assets/models/birds_source/turkey.glb" id="1_glb"]
+[ext_resource type="AnimationLibrary" path="res://game/features/companions/public/bird_motion.tres" id="2_motion"]
 
-[node name="BirdModel" instance=ExtResource("1_glb")]
+[node name="BirdModel" type="Node3D"]
+
+[node name="Motion" type="Node3D" parent="."]
+
+[node name="Model" parent="Motion" instance=ExtResource("1_glb")]
+rotation = Vector3(0, 3.14159265, 0)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {&"": ExtResource("2_motion")}

@@ -25,6 +25,4 @@ const HUNTERS := {
 ## The body of this kind, with an AnimationPlayer holding idle, walk, run, sneak and ride (and more).
 static func body(kind: String) -> Node3D:
 	kind = known(kind)
-	if HUNTERS.has(kind):
-		return HunterRig.instance(load(HUNTERS[kind]))
-	return load("res://assets/models/peak_cavemen/%s.glb" % kind).instantiate()
+	return HunterRig.instance(load(HUNTERS[kind]))

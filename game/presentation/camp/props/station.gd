@@ -4,7 +4,7 @@ extends Node3D
 
 @export var station_id := ""
 @export var title := ""
-@export var model: PackedScene = preload("res://assets/models/stall.glb")
+@export var model: PackedScene = preload("res://assets/models/buildings/Prehistoric_Bow_and_Spear_Stall.glb")
 ## A building or pen the hunter cannot walk through: the collision is the model's own footprint.
 @export var solid := false
 ## A solid building the hunter can walk into (a hut): walls collide mesh-exact, the doorway stays open.

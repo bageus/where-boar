@@ -3,7 +3,7 @@ extends "res://game/features/hunter/presentation/trap_setter.gd"
 ## The hired healer (issue #12, owner's comment): trails the hunter at a distance and heals him while
 ## he stands next to him.
 
-const Plump = preload("res://assets/models/peak_cavemen/plump.glb")
+const Plump = preload("res://assets/models/hunter/plump_hunter.glb")
 
 ## ASSUMPTION (D013).
 const TRAIL_DISTANCE := 6.0

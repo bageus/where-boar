@@ -19,8 +19,7 @@ func _process(_delta: float) -> bool:
 	var viewer := _viewer
 	for model_name: String in viewer.MODELS:
 		viewer.show_model(model_name)
-		if model_name != "Lanky":
-			_check(viewer.animations == viewer.ANIMATIONS, "%s has every animation" % model_name)
+		_check(viewer.animations == viewer.ANIMATIONS, "%s has every animation" % model_name)
 		for weapon_name: String in viewer.WEAPONS:
 			viewer.show_weapon(weapon_name)
 			_check(viewer._held.get_parent() is BoneAttachment3D, "%s holds the %s" % [model_name, weapon_name])

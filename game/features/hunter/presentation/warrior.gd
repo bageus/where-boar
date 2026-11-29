@@ -5,7 +5,7 @@ extends "res://game/features/hunter/presentation/trap_setter.gd"
 
 const BoarBody = preload("res://game/features/boar/public/boar_body.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
-const Bearded = preload("res://assets/models/peak_cavemen/bearded.glb")
+const Bearded = preload("res://assets/models/hunter/prehistoric_hunter.glb")
 
 ## Boars this close to the hunter are his fight; ASSUMPTION (D013), like the numbers below.
 const ENGAGE_RADIUS := 15.0

@@ -17,7 +17,7 @@ signal purchased(item_id: String)
 signal closed
 
 ## One location for now; more come later (owner).
-const LOCATIONS := [{"name": "Green Valley", "preview": preload("res://assets/ui/hunt_preview_green_valley.jpg"),
+const LOCATIONS := [{"name": "Green Valley", "preview": null,
 	"text": "Hills, a river and cliffs around a valley of grass. Herds of boars, wild roosters and turkeys; after many hunts the terminators come."}]
 const TABS := {"public": "Public hunt", "clan": "Clan hunt", "private": "Private hunt"}
 const TAB_TEXT := {
@@ -90,12 +90,7 @@ func _hunt_page() -> void:
 	var about := VBoxContainer.new()
 	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(about)
-	var preview := TextureRect.new()
-	preview.texture = LOCATIONS[0]["preview"]
-	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	preview.custom_minimum_size = Vector2(0, 180)
-	about.add_child(preview)
+	# The optional location illustration was removed; omit its empty slot.
 	_label(LOCATIONS[0]["text"], 16, about)
 	_label(TAB_TEXT[_mode] + (" You are in no clan yet: found or join one at the clan totem." if _mode == "clan" and not progress.clan else ""), 18)
 	if _mode == "private":

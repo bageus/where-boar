@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://game/features/hunter/presentation/sling_model.gd" id="1_sling"]
 [ext_resource type="PackedScene" path="res://assets/models/weapon_new/Slingshot_No_Bands.glb" id="2_sling"]
-[ext_resource type="PackedScene" path="res://assets/models/peak_weapons/stone.tscn" id="3_stone"]
+[ext_resource type="PackedScene" path="res://assets/models/weapon_new/stone_visual.tscn" id="3_stone"]
 
 [node name="SlingModel" type="Node3D"]
 script = ExtResource("1_sling")
