@@ -14,6 +14,8 @@ const FILES := {
 	# forest finds (material ids, shop_catalog.gd MATERIAL_NAMES)
 	"grass": "grass", "stick": "sticks", "feather": "feather", "berry": "berries", "poison_berry": "dark_berries",
 	"daisy": "flower", "mushroom": "mushroom", "frog": "frog", "larva": "grub", "stone": "stone",
+	# survival atlas (issue #62); no feast or capture-token icon yet, as the sheet has no feast cell
+	"item_water_bag": "water_bag", "item_water": "water", "item_stew": "stew", "item_roast": "roast",
 }
 
 
