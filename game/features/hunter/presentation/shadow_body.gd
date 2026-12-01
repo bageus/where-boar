@@ -61,7 +61,7 @@ func set_kind(kind: String) -> void:
 func hold(weapon: int, armed: bool, spear_kind: String) -> void:
 	var key: String = {0: "spear", 2: "club", 3: "sling", 4: "bow", 5: "knife"}.get(weapon, "")  # Loadout.Weapon order
 	if key == "spear":
-		key = "spear" if spear_kind == "flint" else "spear_" + spear_kind
+		key = "spear_" + spear_kind if spear_kind in ["bone", "wood"] else "spear"
 	if not armed:
 		key = ""
 	# A fresh spear drawn from behind the back after a throw (#31).

@@ -22,7 +22,7 @@ var kind := "flint":
 			add_child(model)
 			model.name = "Mesh"
 
-const SCENES := {"flint": "spear", "bone": "spear_bone", "wood": "spear_wood"}
+const SCENES := {"flint": "spear", "bone": "spear_bone", "wood": "spear_wood", "iron": "spear"}
 
 ## The boar this spear is stuck in, if any.
 var holder: Node3D

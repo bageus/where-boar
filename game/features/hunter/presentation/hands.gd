@@ -34,7 +34,7 @@ func set_spear_kind(kind: String) -> void:
 		return
 	_spear_kind = kind
 	var old: Node = $Spear/Model
-	var model: Node3D = load("res://assets/models/weapon_new/%s.tscn" % {"flint": "spear", "bone": "spear_bone", "wood": "spear_wood"}[kind]).instantiate()
+	var model: Node3D = load("res://assets/models/weapon_new/%s.tscn" % {"flint": "spear", "bone": "spear_bone", "wood": "spear_wood", "iron": "spear"}[kind]).instantiate()
 	var parent := old.get_parent()
 	var index := old.get_index()
 	parent.remove_child(old)

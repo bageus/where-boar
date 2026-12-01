@@ -14,9 +14,9 @@ const WATER_ID := "item_water"
 const MAX_SPEARS := 3
 ## Spear kinds, the best first; the front one is in hand. Camp item id and stab/throw damage of each
 ## (owner, 2026-11-02; ASSUMPTION D013: damage 1 wooden, 2 bone and flint, they differ in price).
-const SPEAR_KINDS := ["flint", "bone", "wood"]
-const SPEAR_ITEMS := {"flint": SPEAR_ID, "bone": "item_spear_bone", "wood": "item_spear_wood"}
-const SPEAR_DAMAGE := {"flint": 2, "bone": 2, "wood": 1}
+const SPEAR_KINDS := ["iron", "flint", "bone", "wood"]
+const SPEAR_ITEMS := {"flint": SPEAR_ID, "bone": "item_spear_bone", "wood": "item_spear_wood", "iron": "item_spear_iron"}
+const SPEAR_DAMAGE := {"iron": 3, "flint": 2, "bone": 2, "wood": 1}
 const NET_CAP := 3
 const ARROW_CAP := 12
 const STONE_CAP := 10
@@ -44,6 +44,10 @@ const MEALS := {"item_feast": 50.0, "item_roast": 35.0, "item_stew": 20.0}
 const MEAL_HEALTH := {"item_feast": 30, "item_roast": 20, "item_stew": 10}
 const WATER_BAG_ID := "item_water_bag"
 ## Forge armor and the damage it takes each hunt; the best one owned is worn (issue #11, ASSUMPTION).
+## Forge upgrades carried one at a time (issue #11); the armor, stun sling and spear thrower have their own ids.
+const TOOL_IDS := ["item_booster", "item_jump", "item_war_cry", "item_ram_shield"]
+const STUN_SLING_ID := "item_stun_sling"
+const THROWER_ID := "item_spear_thrower"
 const ARMORS := {"item_armor_shock": 300, "item_armor": 200}
 ## Sips the bag holds; unused water stays in camp stock (owner, 2026-10-27).
 const WATER_SIPS := 3
@@ -92,6 +96,11 @@ var water_sips := 0
 var _meals: Dictionary = {}
 ## Damage the worn forge armor takes each hunt; 0 without armor.
 var armor := 0
+## Forge upgrade in use ("" when none), and whether the worn armor stops ram knockback (shock armor).
+var tool := ""
+var shock_armor := false
+## The stun sling fires sparks instead of stones from the sling slot (no ammo).
+var stun_sling := false
 ## Boar type ids with a saddle bought in camp (D021).
 var saddled: Array[String] = []
 var _bought: Array[Weapon] = []
@@ -120,6 +129,14 @@ func equip(items: Dictionary) -> void:
 	for item_id in ARMORS:
 		if items.get(item_id, 0) > 0:
 			armor = maxi(armor, ARMORS[item_id])
+	shock_armor = items.get("item_armor_shock", 0) > 0
+	tool = ""
+	for item_id in TOOL_IDS:
+		if items.get(item_id, 0) > 0 and tool == "":
+			tool = item_id
+	stun_sling = items.get(STUN_SLING_ID, 0) > 0
+	if stun_sling:
+		_bought.append(Weapon.SLING)
 	saddled.clear()
 	for item_id in items:
 		if item_id.begins_with(SADDLE_PREFIX) and items[item_id] > 0:

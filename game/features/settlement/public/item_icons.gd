@@ -7,7 +7,7 @@ const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.
 const DIR := "res://assets/icon/items/"
 ## item id (or animal id) -> file in DIR.
 const FILES := {
-	"item_spear": "spear", "item_spear_bone": "spear", "item_spear_wood": "spear", "item_net": "net", "item_club": "club",
+	"item_spear": "spear", "item_spear_bone": "spear", "item_spear_wood": "spear", "item_spear_iron": "spear", "item_net": "net", "item_club": "club",
 	"item_sling": "sling", "item_bow": "bow", "item_knife": "knife", "item_arrow": "arrow", "item_stone": "stone",
 	"rooster": "rooster", "turkey": "turkey", "tusk": "tusk",
 	"item_metal_tusk": "metal_tusk", "item_metal_plate": "metal_plate", "item_component": "component",

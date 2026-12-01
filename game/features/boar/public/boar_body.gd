@@ -200,10 +200,10 @@ func snare() -> void:
 
 
 ## Tripwire: the boar falls and lies stunned for a while, stars circling over it (owner, 2026-10-30).
-func trip(seconds: float) -> void:
+func trip(seconds: float, lie := true) -> void:
 	if boar.is_free():
 		_stun_left = seconds
-		_lie(true)
+		_lie(lie)
 		$Sounds.trapped(seconds)
 		_stars = StunStars.new()
 		_stars.position.y = 1.0
@@ -217,7 +217,7 @@ static func near(world: World3D, point: Vector3, radius: float) -> Array[Node]:
 
 ## The hunter's E: a boar held by a snare or a pit, or lying stunned, is caught for good. False if it is neither.
 func take_held() -> bool:
-	if boar.state != Boar.State.TRAPPED and not (_stun_left > 0.0 and boar.is_free()):
+	if boar.state != Boar.State.TRAPPED and not (_stun_left > 0.0 and boar.is_free() and $Model.rotation.z != 0.0):
 		return false
 	net_hit()
 	return true

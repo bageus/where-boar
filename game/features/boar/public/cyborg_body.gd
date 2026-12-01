@@ -65,6 +65,7 @@ var _steps: Footsteps
 var _patrol_target := Vector2.INF
 var _patrol_left := 0.0
 var _firing_left := 0.0
+var _stun_left := 0.0
 var _reported := false
 var _icon: Sprite3D
 var _text: Label3D
@@ -127,6 +128,11 @@ func spear_hit(amount: int) -> void:
 		_die()
 
 
+## Frozen in place for a while (war cry, stun sling); it neither walks nor fires.
+func stun(seconds: float) -> void:
+	_stun_left = maxf(_stun_left, seconds)
+
+
 ## Too heavy to be pushed by a club or a ram.
 func knock(_impulse: Vector3, _damage: int = 0, _rammer: Resource = null) -> void:
 	pass
@@ -140,6 +146,12 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	if cyborg.is_dead() or hunter == null:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		move_and_slide()
+		return
+	if _stun_left > 0.0:
+		_stun_left -= delta
 		velocity.x = 0.0
 		velocity.z = 0.0
 		move_and_slide()

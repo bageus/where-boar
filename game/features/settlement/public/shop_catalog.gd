@@ -16,6 +16,9 @@ const ITEMS := {
 	# Ammo is stock that is lost when left on the map (owner, 2026-10-27); prices ASSUMPTION (D013).
 	"item_spear": {"name": "Spear", "shop": "weapon_shop", "price": 15, "unique": false, "max": 3, "slot": "weapon", "group": "spear"},
 	"item_spear_bone": {"name": "Bone spear", "shop": "weapon_shop", "price": 10, "unique": false, "max": 3, "slot": "weapon", "group": "spear"},
+	# Made for the spear thrower (issue #11): on sale once the forge has made it.
+	"item_spear_iron": {"name": "Thrower spear", "shop": "weapon_shop", "price": 40, "unique": false, "max": 3, "slot": "weapon", "group": "spear",
+		"requires_item": "item_spear_thrower"},
 	"item_spear_wood": {"name": "Wooden spear", "shop": "weapon_shop", "price": 4, "unique": false, "max": 3, "slot": "weapon", "group": "spear"},
 	"item_net": {"name": "Net", "shop": "weapon_shop", "price": 10, "unique": false, "max": 5, "slot": "weapon"},
 	"item_arrow": {"name": "Arrows (x6)", "shop": "weapon_shop", "price": 6, "unique": false, "max": 24, "pack": 6},

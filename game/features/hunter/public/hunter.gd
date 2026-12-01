@@ -7,6 +7,7 @@ const Loadout = preload("res://game/features/hunter/domain/loadout.gd")
 const Health = preload("res://game/features/hunter/domain/health.gd")
 const Crew = preload("res://game/features/hunter/presentation/crew.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
+const ForgeTools = preload("res://game/features/hunter/domain/forge_tools.gd")
 const Ride = preload("res://game/features/hunter/domain/ride.gd")
 const BoarBody = preload("res://game/features/boar/public/boar_body.gd")
 const SpearScene = preload("res://game/features/hunter/presentation/spear.tscn")
@@ -19,16 +20,6 @@ const Highlight = preload("res://game/features/hunter/public/highlight.gd")
 const BaitScene = preload("res://game/features/hunter/presentation/bait.tscn")
 const BuildSite = preload("res://game/features/hunter/presentation/traps/build_site.gd")
 const TrapPlacement = preload("res://game/features/hunter/presentation/trap_placement.gd")
-const TRAP_SCENES := {
-	"item_pit": preload("res://game/features/hunter/presentation/traps/pit.tscn"),
-	"item_snare": preload("res://game/features/hunter/presentation/traps/snare.tscn"),
-	"item_tripwire": preload("res://game/features/hunter/presentation/traps/tripwire.tscn"),
-	"item_cage": preload("res://game/features/hunter/presentation/traps/cage.tscn"),
-	"item_fence": preload("res://game/features/hunter/presentation/traps/fence.tscn"),
-}
-
-## Seconds of work to build each trap from its ghost (owner, 2026-10-30).
-const TRAP_BUILD_SECONDS := {"item_pit": 60.0, "item_snare": 15.0, "item_tripwire": 20.0, "item_cage": 70.0, "item_fence": 40.0}
 ## Holding E builds a ghost within this many metres.
 const BUILD_RADIUS := 2.5
 ## Holding F or T this long opens the bait or trap menu instead of placing.
@@ -109,6 +100,7 @@ var stamina := Stamina.new()
 var ride := Ride.new()
 var health := Health.new()
 var loadout := Loadout.new()
+var forge := ForgeGear.new(self)
 var weapon: Loadout.Weapon = Weapon.SPEAR
 ## Spears and nets this hunter threw that are still in the world.
 var _thrown: Array[RigidBody3D] = []
@@ -230,7 +222,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func knock(impulse: Vector3, damage: int = 0, rammer: BoarType = null) -> void:
 	if rammer and ride.is_unseated_by(rammer):
 		$Rider.toggle(true)
-	if not ride.shrugs_off_knock():
+	if not ride.shrugs_off_knock() and not loadout.shock_armor:
 		velocity = impulse
 		_stun = STUN_SECONDS
 	if camera_motion and _stun > 0.0:
@@ -304,6 +296,7 @@ func shout() -> void:
 	if _shout_cooldown > 0.0:
 		return
 	_shout_cooldown = SHOUT_COOLDOWN
+	forge.war_cry()
 	$Voice.play()
 	shouted.emit(global_position)
 
@@ -336,7 +329,7 @@ func place_trap() -> void:
 		_end_placement()
 	elif loadout.active_trap() != "":
 		_placement = TrapPlacement.new()
-		_placement.begin(self, TRAP_SCENES[loadout.trap_id], loadout.trap_id)
+		_placement.begin(self, TrapPlacement.SCENES[loadout.trap_id], loadout.trap_id)
 		_placement.confirmed.connect(_put_down_trap)
 
 
@@ -364,11 +357,11 @@ func set_trap_for_hunter(where: Transform3D) -> bool:
 func _set_trap(item_id: String, where: Transform3D, ghost: bool) -> Node3D:
 	if item_id == "":
 		return null
-	var trap := TrapPlacement.spawn(self, TRAP_SCENES[item_id], item_id, where)
+	var trap := TrapPlacement.spawn(self, TrapPlacement.SCENES[item_id], item_id, where)
 	if item_id == "item_pit":
 		pit_dug.emit(trap.global_position, trap.hole_radius)
 	if ghost:
-		BuildSite.make_ghost(trap, TRAP_BUILD_SECONDS[item_id], TrapPlacement.reach(item_id))
+		BuildSite.make_ghost(trap, TrapPlacement.BUILD_SECONDS[item_id], TrapPlacement.reach(item_id))
 	_update_hud()
 	return trap
 
@@ -415,7 +408,7 @@ func _physics_process(delta: float) -> void:
 	# On a mount the boar runs and the rider rests (D021).
 	var wants_sprint := Input.is_action_pressed("sprint") and not crouching and input != Vector2.ZERO and not ride.is_riding()
 	var sprinting := stamina.tick(delta, wants_sprint)
-	var speed := ride.speed(CROUCH_SPEED if crouching else (SPRINT_SPEED if sprinting else WALK_SPEED))
+	var speed := ride.speed(CROUCH_SPEED if crouching else (SPRINT_SPEED if sprinting else WALK_SPEED)) * forge.boost(delta, sprinting)
 	if _wading > 0:
 		speed *= WADE_SPEED_SCALE
 	var aiming := (weapon == Weapon.SPEAR and loadout.spear_in_hand and Input.is_action_pressed("aim")) \
@@ -425,7 +418,7 @@ func _physics_process(delta: float) -> void:
 	_camera.fov = lerpf(_camera.fov, _base_fov * (AIM_ZOOM if aiming and weapon != Weapon.CLUB else 1.0), minf(1.0, 12.0 * delta))
 	_hud.show_throw_power(aiming, _aim_power)
 	var armed: bool = {Weapon.SPEAR: loadout.spear_in_hand, Weapon.NET: loadout.nets > 0,
-			Weapon.SLING: loadout.stones > 0, Weapon.BOW: loadout.arrows > 0}.get(weapon, true)
+			Weapon.SLING: loadout.stones > 0 or loadout.stun_sling, Weapon.BOW: loadout.arrows > 0}.get(weapon, true)
 	$Camera/Hands.set_spear_kind(loadout.spear_kind)
 	$Camera/Hands.pose(weapon, armed, aiming, _aim_power, delta)
 	$ShadowBody.hold(weapon, armed, loadout.spear_kind)
@@ -450,12 +443,15 @@ func _physics_process(delta: float) -> void:
 		_camera.position.y += sin(_sway_time) * RIDE_SWAY * clampf(velocity.length() / WALK_SPEED, 0.0, 2.0)
 	move_and_slide()
 	$Rider.ram(delta)
+	forge.ram()
 	_hud.show_stamina(stamina.value, stamina.max_value)
 
 
 ## Space with a direction is a lunge (M001); without one, without stamina or against a ledge, a plain jump
 ## that can be steered in the air, so the hunter climbs ledges up to about 1 m (owner, 2026-10-27).
 func _jump_or_lunge(direction: Vector3) -> void:
+	if forge.long_jump(direction):
+		return
 	if direction != Vector3.ZERO and not is_on_wall() and stamina.try_lunge():
 		velocity.x = direction.x * LUNGE_SPEED
 		velocity.z = direction.z * LUNGE_SPEED
@@ -480,7 +476,7 @@ func _attack() -> void:
 				if loadout.spear_in_hand and loadout.throw_spear():
 					loadout.rearm = SPEAR_REARM_SECONDS
 					Sfx.play(self, "spear_shot")
-					var spear := _throw(SpearScene, minf(THROW_SPEED * lerpf(WEAK_THROW_SCALE, STRONG_THROW_SCALE, power), SPEAR_MAX_SPEED))
+					var spear := _throw(SpearScene, ForgeTools.THROWER_SPEED if loadout.thrown_kind == "iron" else minf(THROW_SPEED * lerpf(WEAK_THROW_SCALE, STRONG_THROW_SCALE, power), SPEAR_MAX_SPEED))
 					spear.kind = loadout.thrown_kind
 			elif loadout.spear_in_hand:
 				_strike("spear_attack")
@@ -507,7 +503,11 @@ func _attack() -> void:
 				if target.has_method("knock"):
 					target.knock(-_camera.global_basis.z * CLUB_KNOCK * scale)
 		Weapon.SLING:
-			if loadout.sling_stone():
+			if loadout.stun_sling:
+				if forge.spark(_camera.global_transform):
+					$Camera/Hands.strike()
+					Sfx.play(self, "sling_shot")
+			elif loadout.sling_stone():
 				$Camera/Hands.strike()
 				Sfx.play(self, "sling_shot")
 				_throw(StoneScene, minf(SLING_SPEED * lerpf(1.0, CHARGED_RANGE_SCALE, power), SLING_MAX_SPEED))
