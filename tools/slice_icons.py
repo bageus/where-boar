@@ -17,6 +17,8 @@ SHEETS = {
 	"Low-poly nature inventory sprite sheet.png": (3, ["sticks", "flower", "grass", "mushroom", "berries", "dark_berries", "frog", "feather", "grub"]),
 	"Eight low-poly primitive gear icons-2.png": (4, ["stone", "arrow", "spear", "sling", "bow", "net", "knife", "club"]),
 	"Rooster, turkey, tusks, and steel gear-1.png": (4, ["rooster", "turkey", "tusk", "metal_plate", "component", "metal_tusk"]),
+	# 3 columns; the feast cell is empty in the owner's sheet, so it has no file yet
+	"Primitive survival essentials sprite atlas.png": (3, ["water_bag", "water", "token", "stew", "roast"]),
 }
 
 
