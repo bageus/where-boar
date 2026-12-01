@@ -101,6 +101,8 @@ const PART_NAMES := {"item_metal_tusk": "metal tusks", "item_metal_plate": "meta
 
 ## Tusks the forge needs before it opens (issue #11).
 const FORGE_COST := 100000
+## Clan tent tier prices from Uncommon up (issue #51); tier names as clan.gd TIER_NAMES.
+const CLAN_TENT_PRICES := {"Uncommon": 100000, "Rare": 1000000, "Epic": 10000000, "Legendary": 100000000}
 
 ## Gear box (issue #15): how much of each slot the hunter takes on a hunt; a hired helper (porter or tavern
 ## crewman) doubles baits and traps. "weapon" counts kinds (all spears are one), "bait" and "trap" count

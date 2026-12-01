@@ -61,6 +61,7 @@ static func nature_palette() -> Array[Dictionary]:
 		for n in NATURE[prefix][0]:
 			entries.append({"name": "%s %d" % [prefix.trim_prefix("Peak"), n + 1], "res": "%s%s%d.res" % [NATURE_DIR, prefix, n + 1],
 					"solid": NATURE[prefix][1], "tab": NATURE_TAB[prefix]})
+	entries.append({"name": "Palisade section", "res": "res://game/core/level_layout/public/palisade_section.gd", "solid": "", "tab": "buildings"})
 	entries.append({"name": "Tall grass (wheat)", "res": "res://assets/nature/meshes/Wheat.res", "solid": "", "tab": "grass"})
 	return entries
 
@@ -71,6 +72,8 @@ static func make(res: String, solid: String) -> Node3D:
 	var node: Node3D
 	if loaded is PackedScene:
 		node = (loaded as PackedScene).instantiate() as Node3D
+	elif loaded is GDScript:  # a node built in code, such as the palisade section (issue #53)
+		node = (loaded as GDScript).new() as Node3D
 	elif loaded is Mesh:
 		node = StaticBody3D.new()
 		var mesh := MeshInstance3D.new()
