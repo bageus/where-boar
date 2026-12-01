@@ -186,3 +186,4 @@ Unapproved ideas and possible future features belong here.
 | P3-135 | 3 | Wave 2 weapons (#30-#34): shadow holds the weapon, spear re-arm delay, knife point forward, bow right/up of the crosshair, arrow arc by draw strength | P3-130 | DONE |
 | P3-136 | 3 | Hit and hand animations (#44, visuals of #31/#32): untwisted arm poses, strikes toward the centre, bow turned, net/sling/jump/re-arm clips | P3-135 | DONE |
 | P3-137 | 3 | Quest board and gathering woods leftovers (issues #25, #26, #77-#79): leader, calm and one-weapon hunt quests, hunt quests redrawn after each hunt, stray boars on the gathering map | P3-110 | DONE |
+| P3-138 | 3 | Clan tent furniture (#23, #50): quiver, stone basket, weapon stands, trophy shelves; leftovers: trophy models, hut shelf, beds, top-6 tents | P3-136 | DONE |

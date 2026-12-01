@@ -160,7 +160,7 @@ func _ready() -> void:
 	_dress_huts()
 	_dress_forge()
 	if progress.clan:
-		ClanTent.raise($Stations, progress.clan)
+		ClanTent.raise($Stations, progress.clan, _trophy_total())
 	_show_progress()
 	_fill_pen()
 	_seat_helper()
@@ -387,6 +387,9 @@ func _use(station: Node3D) -> void:
 	if station.station_id == "start_hunt":
 		_signpost.open()
 		return
+	if station.station_id in ClanTent.SUPPLIES:
+		_use_supply(station)
+		return
 	if station.station_id in ["totem", "clan_tent"]:
 		_clan_panel.open(false, station.station_id == "clan_tent")
 		return
@@ -402,6 +405,28 @@ func _use(station: Node3D) -> void:
 	_shop.open(station.station_id, "Hut" if station.station_id == "hut" else station.title)
 
 
+func _trophy_total() -> int:
+	return progress.trophies.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+
+
+## E at the clan tent's quiver, basket or weapon stand (issue #50): no window, the answer shows over the furniture.
+func _use_supply(station: Node3D) -> void:
+	var now := int(Time.get_unix_time_from_system())
+	var said := ""
+	match station.station_id:
+		"quiver", "basket":
+			var got := progress.claim_ammo(station.station_id, now)
+			said = "+%d %s" % [got, "arrows" if station.station_id == "quiver" else "stones"] if got > 0 else "Nothing to take"
+		_:
+			var weapon := progress.borrow_weapon(now)
+			said = "Lent for this hunt: %s" % ("a bow" if weapon == "item_bow" else "a spear") if weapon != "" else "Nothing to lend"
+	hunter.equip(progress.hunt_items())
+	_show_progress()
+	ClanTent.refresh($Stations, progress.clan)
+	station.get_node("Label").text = said
+	get_tree().create_timer(2.5).timeout.connect(func() -> void: ClanTent.refresh($Stations, progress.clan))
+
+
 func _on_purchased(item_id: String) -> void:
 	if item_id == "item_hut":  # bought at a hut, or at the totem (the first hut then)
 		var hut: Node3D = _open_station if _open_station.station_id == "hut" else $Stations/Hut1
@@ -412,7 +437,7 @@ func _on_purchased(item_id: String) -> void:
 		_shop.hide()
 		_clan_panel.open(true)
 	elif item_id == "clan":
-		ClanTent.raise($Stations, progress.clan)
+		ClanTent.raise($Stations, progress.clan, _trophy_total())
 	elif item_id.begins_with("item_forge") and progress.forge_built():
 		_dress_forge()
 	hunter.equip(progress.hunt_items())

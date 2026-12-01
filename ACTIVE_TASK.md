@@ -1,6 +1,6 @@
 ---
 task_version: 1
-task_id: P3-136
+task_id: P3-138
 status: DONE
 phase: 3
 owner: AI
@@ -8,6 +8,8 @@ updated: 2026-12-01
 ---
 
 # Active Task
+
+Clan tent furniture (2026-12-01, P3-138, #23 #50): `Clan` got supplies (`supply`, `take`, saved in `supplies`): quiver and stone basket fill hunter's arrows (cap 24) / stones (cap 20) by E (`Progress.claim_ammo`), stock 12/24/36/48/96 and 1 piece per 10/9/8/7/6 min by clan level 1..5 (New counts as 1); weapon stands (`borrow_weapon`): one per level, 4 units each, 1 unit per hour, E lends one extra bow (if none) or spear for the next hunt only (`Progress.borrowed`, not saved). Models `large_quiver`, `stone_basket`, `weapon_display`, `shelf_4` placed on a ring inside the tent (`clan_tent.gd`, `_furnish`), count labels above the furniture; shelves start level+1, as many reserved, one more shelf per 4 trophies (ASSUMPTION). Rating maths and tiers, stew, totem panel, chest were already done. Not done: trophy models on shelves/walls, the hut shelf (shelf_2/3), beds, top-6 clan tents and overlapping many players (wait for co-op, P3-125 remainder). Checked in xvfb renders of the tent at level 1 and 5 (layout rough), settlement and planning smokes; not checked live.
 
 Check (2026-12-01): issues #12 (tavern crew, team line), #16 (pick ridden boar, sell grass and mushrooms) and #17 (pick one bird, sell birds) were already built in P3-118 and P3-120; verified in the settlement tests (0 failures) and closed. No code changed. Not checked live.
 Wave 2 (2026-12-01): #25 quest board + #77-#79 gathering woods (P3-137). Most was built earlier (board P3-110, woods P3-107/109/123, pocket limits `Hunt.POCKET`, birds #54). Added: hunt quests leader catch/kill, calm (no boar escaped), melee/net/bow only (need 3 boars; weapon class tracked by `Loadout.mark_attack`, `Hunt.weapons_used`, `Hunt.leader_killed`; "calm" and weapon quests count at hunt end only), reward numbers ASSUMPTION; hunt quests (3 slots) redrawn after every hunt, gathering ones every 12 h (`QuestBoard.renew_hunt_quests`); 0-2 stray boars on the gathering map (`gather_map._spawn_strays`). "No panic" read as no boar escaping (ASSUMPTION). Not checked live; gather smoke "woods are full of finds" already failed before.
