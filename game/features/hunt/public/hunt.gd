@@ -30,6 +30,10 @@ var _counts: Dictionary = {}
 ## type_id -> how many of the captured boars were wounded.
 var _wounded: Dictionary = {}
 var _resolved := 0
+## The herd leader's fate this hunt (quests, issue #25).
+var leader_killed := false
+## Weapon classes used this hunt: "melee", "net", "bow", "ranged" (quests, issue #25).
+var weapons_used: Dictionary = {}
 
 
 func _init(p_total: int = 0) -> void:
@@ -48,6 +52,7 @@ func record(type_id: String, kind: BoarOutcome.Kind, wounded := false, leader :=
 	per_type[kind] = per_type.get(kind, 0) + 1
 	_counts[type_id] = per_type
 	_resolved += 1
+	leader_killed = leader_killed or (leader and kind == BoarOutcome.Kind.DEAD)
 	return invasion.record_boar(kind == BoarOutcome.Kind.DEAD, kind == BoarOutcome.Kind.CAPTURED, leader)
 
 

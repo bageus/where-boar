@@ -16,6 +16,9 @@ const ITEMS := {
 	# Ammo is stock that is lost when left on the map (owner, 2026-10-27); prices ASSUMPTION (D013).
 	"item_spear": {"name": "Spear", "shop": "weapon_shop", "price": 15, "unique": false, "max": 3, "slot": "weapon", "group": "spear"},
 	"item_spear_bone": {"name": "Bone spear", "shop": "weapon_shop", "price": 10, "unique": false, "max": 3, "slot": "weapon", "group": "spear"},
+	# Made for the spear thrower (issue #11): on sale once the forge has made it.
+	"item_spear_iron": {"name": "Thrower spear", "shop": "weapon_shop", "price": 40, "unique": false, "max": 3, "slot": "weapon", "group": "spear",
+		"requires_item": "item_spear_thrower"},
 	"item_spear_wood": {"name": "Wooden spear", "shop": "weapon_shop", "price": 4, "unique": false, "max": 3, "slot": "weapon", "group": "spear"},
 	"item_net": {"name": "Net", "shop": "weapon_shop", "price": 10, "unique": false, "max": 5, "slot": "weapon"},
 	"item_arrow": {"name": "Arrows (x6)", "shop": "weapon_shop", "price": 6, "unique": false, "max": 24, "pack": 6},
@@ -59,6 +62,8 @@ const ITEMS := {
 	# A hut of one's own (issue #22); its clan tent upgrade lets the owner found a clan (issue #27).
 	"item_hut": {"name": "Buy this hut", "shop": "hut", "price": 3000, "unique": true},
 	"item_clan_tent": {"name": "Upgrade the hut: clan tent", "shop": "hut", "price": 5000, "unique": true, "requires_item": "item_hut"},
+	# The shaman enchants every weapon for an hour; only enchanted weapons hurt skeletons and zombies (issue #55). Price ASSUMPTION.
+	"item_enchant": {"name": "Enchant weapons (1 hour, hurts the dead)", "shop": "shaman_hut", "price": 100, "unique": false, "enchant": 3600},
 	# The forge is built from everyone's gifts (issue #11): each purchase gives its price to the build.
 	"item_forge_100": {"name": "Give to the forge", "shop": "forge", "price": 100, "unique": false, "donate": 100},
 	"item_forge_1000": {"name": "Give to the forge", "shop": "forge", "price": 1000, "unique": false, "donate": 1000},
@@ -103,6 +108,12 @@ const PART_NAMES := {"item_metal_tusk": "metal tusks", "item_metal_plate": "meta
 const FORGE_COST := 100000
 ## Clan tent tier prices from Uncommon up (issue #51); tier names as clan.gd TIER_NAMES.
 const CLAN_TENT_PRICES := {"Uncommon": 100000, "Rare": 1000000, "Epic": 10000000, "Legendary": 100000000}
+
+## Huts (issue #74): six stand in camp, only these two are for sale; the rest are taken by other clansmen.
+const HUT_OFFERS := [0, 3]
+## The leaf bait in a bought hut grows back after a day (issue #57); which baits it can bear (ASSUMPTION).
+const LEAF_RESPAWN := 86400
+const LEAF_BAITS := ["item_acorns", "item_red_berries", "item_blueberries", "item_apple"]
 
 ## Gear box (issue #15): how much of each slot the hunter takes on a hunt; a hired helper (porter or tavern
 ## crewman) doubles baits and traps. "weapon" counts kinds (all spears are one), "bait" and "trap" count

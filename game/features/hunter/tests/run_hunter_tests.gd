@@ -3,6 +3,7 @@ extends SceneTree
 const Stamina = preload("res://game/features/hunter/domain/stamina.gd")
 const Loadout = preload("res://game/features/hunter/domain/loadout.gd")
 const Health = preload("res://game/features/hunter/domain/health.gd")
+const ForgeTools = preload("res://game/features/hunter/domain/forge_tools.gd")
 const Ride = preload("res://game/features/hunter/domain/ride.gd")
 const BoarTypes = preload("res://game/features/boar/public/boar_types.gd")
 const RadialMenu = preload("res://game/features/hunter/presentation/radial_menu.gd")
@@ -28,6 +29,7 @@ func _init() -> void:
 	failures += _check(_trap_carry_caps(), "one trap of each type alone, three with a helper")
 	failures += _check(_ride_by_mount_type(), "mount type sets speed and perk; only the stab works when riding")
 	failures += _check(_saddles_from_items(), "saddled mount types come from camp items")
+	failures += _check(_forge_tools(), "forge upgrades: booster ramps and resets, war cry stuns, spark and cry recharge, thrower spears, shock armor")
 	failures += _check(_radial_choice(), "the ring menu picks the choice the mouse points at")
 	print("hunter tests: %d failure(s)" % failures)
 	quit(1 if failures else 0)
@@ -237,3 +239,18 @@ func _radial_choice() -> bool:
 	return RadialMenu.choice_at(Vector2(0, -100), 4) == 0 and RadialMenu.choice_at(Vector2(100, 10), 4) == 1 \
 		and RadialMenu.choice_at(Vector2(0, 100), 4) == 2 and RadialMenu.choice_at(Vector2(-100, 0), 4) == 3 \
 		and RadialMenu.choice_at(Vector2(5, 5), 4) == -1
+
+
+func _forge_tools() -> bool:
+	var tools := ForgeTools.new()
+	var start := tools.boost(0.1, true, false)
+	var fast := tools.boost(ForgeTools.BOOST_SECONDS, true, false)
+	var reset := tools.boost(0.1, true, true)
+	var stunned := ForgeTools.cry_stun(false, 0.9) == 10.0 and ForgeTools.cry_stun(true, 0.5) == 1.5 and ForgeTools.cry_stun(true, 1.0) <= 3.0
+	var waits := tools.use_cry() and not tools.use_cry() and tools.use_spark() and not tools.use_spark()
+	tools.tick(ForgeTools.CRY_COOLDOWN)
+	var loadout := Loadout.new()
+	loadout.equip({"item_booster": 1, "item_jump": 1, "item_stun_sling": 1, "item_spear_iron": 2, "item_armor_shock": 1})
+	return start < 1.1 and is_equal_approx(fast, ForgeTools.BOOST_MAX) and reset == 1.0 and stunned and waits and tools.use_cry() \
+		and loadout.tool == "item_booster" and loadout.shock_armor and loadout.stun_sling and loadout.has(Loadout.Weapon.SLING) \
+		and loadout.spear_kind == "iron" and Loadout.SPEAR_DAMAGE["iron"] == 3

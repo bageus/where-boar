@@ -27,11 +27,13 @@ func _init() -> void:
 	failures += _check(_forge_takes_gifts_until_built(), "the forge takes gifts until its cost is reached")
 	failures += _check(_forge_recipes_need_forge_and_metal(), "forge recipes need the built forge, tusks and metal parts")
 	failures += _check(_trophies_paint_and_blessing(), "hunts roll rare trophies, paint is bought and used up, the shaman's clock, all saved")
+	failures += _check(_clan_supplies_refill_and_lend(), "the tent's quiver, basket and weapon stand refill with time, fill the hunter and lend one weapon per hunt")
 	failures += _check(_clan_stew_lasts_and_grows(), "the clan stew is eaten once per buff, which lasts longer and works harder with the level")
 	failures += _check(_clan_needs_hut_and_tent(), "a clan is founded with the hut, its clan tent and a name, rates its hunts and survives a save")
 	failures += _check(_quests_accept_progress_claim(), "quests are drawn, accepted, met by hunts or materials and claimed once")
 	failures += _check(_hut_and_board_survive_save(), "the bought hut, forge gifts, materials and quests survive a save")
 	failures += _check(_ride_a_saddled_boar(), "the pens pick which saddled boar is ridden; only its saddle goes on the hunt")
+	failures += _check(_leaf_bait_daily(), "the hut leaf gives one bait a day and the time survives a save")
 	failures += _check(_sell_birds_and_baits(), "cages sell caught birds, the hunting hut sells baits back")
 	failures += _check(_gear_box_caps(), "the gear box packs 2 weapon kinds, 3 baits, 1 trap; a helper doubles baits and traps")
 	print("settlement tests: %d failure(s)" % failures)
@@ -117,6 +119,24 @@ func _trophies_paint_and_blessing() -> bool:
 	return rare and paint and clock and back.paint == {"hut": "white", "mount": "red"} and back.paints == progress.paints \
 		and back.trophies == {"lucky_coin": 1} and back.blessed_until == 5000
 
+
+func _clan_supplies_refill_and_lend() -> bool:
+	var progress := Progress.new()
+	progress.clan = Progress.Clan.new()
+	progress.clan.name = "Supply"
+	progress.clan.deeds["hunts"] = 100  # level 1: quiver 12, one piece per 10 minutes, one stand of 4
+	var full := progress.clan.supply("quiver", 0) == 12
+	progress.items["item_arrow"] = 20
+	var topped: bool = progress.claim_ammo("quiver", 0) == 4 and progress.items["item_arrow"] == 24  # the hunter's cap
+	progress.items["item_arrow"] = 0
+	var took: bool = progress.claim_ammo("quiver", 0) == 8 and progress.clan.supply("quiver", 0) == 0
+	var refilled := progress.clan.supply("quiver", 600 * 2) == 2 and progress.clan.supply("quiver", 600 * 99) == 12
+	var lent: bool = progress.borrow_weapon(0) == "item_bow" and progress.borrow_weapon(0) == "" and progress.hunt_items()["item_bow"] == 1
+	progress.add_hunt(Hunt.new(3))
+	var returned: bool = progress.borrowed == "" and not progress.hunt_items().has("item_bow")
+	var back := Progress.Clan.from_dict(progress.clan.to_dict())
+	return full and topped and took and refilled and lent and returned and back.supply("weapons", 0) == 3 \
+			and progress.clan.furniture_level() == 1 and progress.clan.shelves()["start"] == 2
 
 func _clan_stew_lasts_and_grows() -> bool:
 	var clan := Progress.Clan.new()
@@ -265,16 +285,30 @@ func _quests_accept_progress_claim() -> bool:
 	progress.quests = board
 	var hunt := Hunt.new(2)
 	hunt.record("common_brown", BoarOutcome.Kind.CAPTURED)
-	progress.add_hunt(hunt)  # not accepted yet: does not count
+	progress.add_hunt(hunt)  # not accepted yet: does not count, and the open hunt quests are drawn again
+	var redrawn := board.quests.filter(func(q: Dictionary) -> bool: return q["kind"] in QuestBoard.HUNT_KINDS).size() == QuestBoard.HUNT_SLOTS
+	board.quests = [{"kind": "catch", "amount": 2, "reward": 20, "have": 0, "state": "open"},
+		{"kind": "stick", "amount": 12, "reward": 2, "have": 0, "state": "open"},
+		{"kind": "leader_kill", "amount": 1, "reward": 50, "have": 0, "state": "accepted"},
+		{"kind": "melee", "amount": 1, "reward": 40, "have": 0, "state": "accepted"},
+		{"kind": "bow", "amount": 1, "reward": 45, "have": 0, "state": "accepted"}]
 	board.accept(0)
 	board.accept(1)
 	progress.add_hunt(hunt)
 	var half := not board.can_claim(0, progress.materials)
+	var special := Hunt.new(4)
+	special.record("common_brown", BoarOutcome.Kind.DEAD, false, true)
+	special.record("common_brown", BoarOutcome.Kind.DEAD)
+	special.record("common_brown", BoarOutcome.Kind.CAPTURED)
+	special.weapons_used = {"melee": true}
+	special.returned = true
+	progress.add_hunt(special)
+	var rules: bool = board.quests[2]["have"] == 1 and board.quests[3]["have"] == 1 and board.quests[4]["have"] == 0
 	progress.add_hunt(hunt)
 	progress.materials = {"stick": 30}
 	var before := progress.tusks
 	var claimed := progress.claim_quest(0) and progress.claim_quest(1) and not progress.claim_quest(1)
-	return drawn and kept and half and claimed and progress.tusks == before + 22 and progress.materials["stick"] == 18 \
+	return drawn and kept and redrawn and rules and half and claimed and progress.tusks == before + 22 and progress.materials["stick"] == 18 \
 		and board.claimed_count() == 2
 
 
@@ -303,6 +337,15 @@ func _ride_a_saddled_boar() -> bool:
 	var back := Progress.from_dict(progress.to_dict())
 	return locked and first and picked and taken.has("item_saddle_armored_black") and not taken.has("item_saddle_runner_grey") \
 		and back.riding() == "armored_black"
+
+
+func _leaf_bait_daily() -> bool:
+	var progress := Progress.new()
+	var first := progress.take_leaf_bait(100000)
+	var again := progress.take_leaf_bait(100000 + 3600)
+	var back: Progress = Progress.from_dict(progress.to_dict())
+	var next: String = back.take_leaf_bait(100000 + ShopCatalog.LEAF_RESPAWN)
+	return first != "" and again == "" and next != "" and back.leaf_taken_at > 100000
 
 
 func _sell_birds_and_baits() -> bool:

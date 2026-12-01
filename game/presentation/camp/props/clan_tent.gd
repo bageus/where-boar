@@ -19,6 +19,22 @@ const CAULDRON = preload(BUILDINGS + "Tripod_Cauldron_and_Hearth.glb")
 const HearthFire = preload("res://game/presentation/camp/props/hearth_fire.gd")
 const TOTEM = preload(BUILDINGS + "Chunky_Boar_Log_Totem.glb")
 const CHEST = preload(BUILDINGS + "Primitive_Stick_Chest.glb")
+const FURNITURE := "res://assets/models/furniture/"
+const QUIVER = preload(FURNITURE + "large_quiver.glb")
+const BASKET = preload(FURNITURE + "stone_basket.glb")
+const STAND = preload(FURNITURE + "weapon_display.glb")
+const SHELF = preload(FURNITURE + "shelf_4.glb")
+## Stations of the furniture you use with E (issue #50) and what each shows above itself.
+const SUPPLIES := {"quiver": "Quiver", "basket": "Stone basket", "weapons": "Weapon stands"}
+## Trophies a shelf holds (ASSUMPTION): a shelf more stands when they no longer fit.
+const SHELF_TROPHIES := 4
+## Furniture ring: angles round the tent from the door (+z) in degrees; the back (totem) and the door are left free.
+const RING_FROM := 40.0
+const RING_TO := 320.0
+const RING_SKIP_BACK := 14.0
+## Furniture is this share of the tent's half width (the models are about 2 m tall), standing at RING_RADIUS of the tent.
+const FURNITURE_SCALE := 0.13
+const RING_RADIUS := 0.72
 ## Free ground between the campfire, the hunting hut and the tavern; the door faces the campfire.
 const SPOT := Vector3(8.0, 0.0, 6.0)
 const YAW := -2.2
@@ -32,7 +48,7 @@ const TIER_COLORS: Array[Color] = [Color.WHITE, Color(0.85, 0.85, 0.85), Color(0
 
 
 ## Adds the tent and its chest to stations (once); the tent is the "clan_tent" station.
-static func raise(stations: Node3D, clan: RefCounted) -> void:
+static func raise(stations: Node3D, clan: RefCounted, trophies := 0) -> void:
 	var tent: Node3D = stations.get_node_or_null("ClanTent")
 	if not tent:
 		tent = Station.instantiate()
@@ -61,7 +77,81 @@ static func raise(stations: Node3D, clan: RefCounted) -> void:
 		chest.rotation.y = YAW
 		chest.scale = Vector3.ONE * 0.6
 		stations.add_child(chest)
-	tent.scale = Vector3.ONE * (1.3 + 0.08 * clan.level())  # 30% bigger than first drawn (issue #23)
+		tent.scale = Vector3.ONE * (1.3 + 0.08 * clan.level())  # 30% bigger than first drawn (issue #23)
+		_furnish(stations, tent, clan, trophies)
+	tent.scale = Vector3.ONE * (1.3 + 0.08 * clan.level())
 	tent.title = "%s\n%s tent" % [clan.name, clan.tier_name()]
 	tent.get_node("Label").text = tent.title
 	tent.get_node("Label").modulate = TIER_COLORS[clan.level()]
+
+
+## Slot angles (radians from the door, round the back) for the furniture, in order.
+static func _ring(count: int) -> Array[float]:
+	var angles: Array[float] = []
+	var valid: Array[float] = []
+	for i in 400:
+		var a := lerpf(RING_FROM, RING_TO, i / 399.0)
+		if absf(a - 180.0) > RING_SKIP_BACK:
+			valid.append(a)
+	for i in count:
+		angles.append(deg_to_rad(valid[roundi(i * (valid.size() - 1) / float(maxi(count - 1, 1)))]))
+	return angles
+
+
+## Quiver, stone basket, the weapon stands and the trophy shelves (issue #50), spread round the tent wall.
+## Stations to use sit at the furniture's world spot; shelves are scenery that fill with the trophies won.
+static func _furnish(stations: Node3D, tent: Node3D, clan: RefCounted, trophies: int) -> void:
+	var box := AABB()
+	for mesh: MeshInstance3D in tent.get_node("Model").find_children("*", "MeshInstance3D", true, false):
+		var local := mesh.transform * mesh.get_aabb()
+		box = local if box.size == Vector3.ZERO else box.merge(local)
+	var size := Vector2(box.size.x, box.size.z) * 0.5 * RING_RADIUS
+	var scale := FURNITURE_SCALE * box.size.x * 0.5
+	var stands: int = clan.weapon_stands()
+	var shelves: Dictionary = clan.shelves()
+	var shelf_count: int = clampi(ceili(trophies / float(SHELF_TROPHIES)), shelves["start"], shelves["start"] + shelves["reserved"])
+	var parts: Array = [["quiver", QUIVER], ["basket", BASKET]]
+	for i in stands:
+		parts.append(["weapons" if i == 0 else "", STAND])
+	for i in shelf_count:
+		parts.append(["", SHELF])
+	var angles := _ring(parts.size())
+	tent.scale = Vector3.ONE * (1.3 + 0.08 * clan.level())
+	for i in parts.size():
+		var at := Vector3(sin(angles[i]) * size.x, 0.0, cos(angles[i]) * size.y)  # angle 0: the door side, +z
+		var yaw := atan2(-at.x, -at.z)  # faces the middle
+		var id: String = parts[i][0]
+		if id == "":
+			var decor: Node3D = parts[i][1].instantiate()
+			decor.position = at
+			decor.rotation.y = yaw
+			decor.scale = Vector3.ONE * scale
+			tent.add_child(decor)
+			continue
+		var station: Node3D = Station.instantiate()
+		station.name = "Clan" + id.capitalize()
+		station.station_id = id
+		station.model = parts[i][1]
+		station.position = tent.position + tent.basis * at
+		station.rotation.y = tent.rotation.y + yaw
+		station.scale = tent.scale * scale
+		stations.add_child(station)
+		var label: Label3D = station.get_node("Label")
+		label.scale = Vector3.ONE / station.scale.x
+		label.position = Vector3(0.0, 2.8, 0.0)  # above the furniture's top (about 2.2) in its own units
+	var timer := Timer.new()  # supplies fill while the camp is open
+	timer.wait_time = 5.0
+	timer.autostart = true
+	timer.timeout.connect(func() -> void: refresh(stations, clan))
+	tent.add_child(timer)
+	refresh(stations, clan)
+
+
+## Shows what each supply holds now above its furniture.
+static func refresh(stations: Node3D, clan: RefCounted) -> void:
+	var now := int(Time.get_unix_time_from_system())
+	for id: String in SUPPLIES:
+		var station: Node3D = stations.get_node_or_null("Clan" + id.capitalize())
+		if station:
+			var cap: int = clan.WEAPON_STAND_CAP * clan.weapon_stands() if id == "weapons" else clan.CAP[clan.furniture_level() - 1]
+			station.get_node("Label").text = "%s\n%d / %d" % [SUPPLIES[id], clan.supply(id, now), cap]

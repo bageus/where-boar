@@ -167,11 +167,11 @@ Unapproved ideas and possible future features belong here.
 | P3-114 | 3 | Owner's new boar models (9 of 13 types, scaled in import to the old sizes, clips renamed) and rigged hunters (clips built in code: idle, walk, run, sneak, ride, sit, attack, strong_attack, bow_shot) as the Bearded and Plump characters and seated at the tavern table | P3-110 | DONE |
 | P3-115 | 3 | Owner's new weapon models (weapon_new): spears, arrow, club, dagger; no arms in first person; procedural bowstring (arrow nocked on the slack string, drawn back) and slingshot bands (pouch hangs, stone tossed in from below, pulled back); net hangs, unfolds and spins when thrown; stray rope cut from the net | P3-110 | DONE |
 | P3-120 | 3 | Tavern hires warriors (issue #12): trap setter, warrior or healer, one per hunt; team line at the bottom of the tavern; the warrior strikes running boars near the hunter, the healer heals when the hunter stands by him | P3-110 | DONE |
-| P3-116 | 3 | Effects of the forge recipes (issue #11): stun sling, spear thrower and its spears at the armory, booster, jumper, war cry, ram shield; shock armor stops ram knockback | P3-111 | TODO |
+| P3-116 | 3 | Effects of the forge recipes (issue #11): stun sling, spear thrower and its spears at the armory, booster, jumper, war cry, ram shield; shock armor stops ram knockback | P3-111 | DONE |
 | P3-117 | 3 | Trophies from hunts (#19), shaman ritual circle and blessing (#20), beauty hut palette painting the hut and riding boar (#18) | P3-111 | DONE |
 | P3-118 | 3 | Issues #16, #17, #13, #15: pick the ridden boar in the pens; sell caught birds at the cages and baits at the hunting hut; hunting hut tabs (baits, traps, other); gear box at the chest: pack vs box, 2 weapon kinds + club + knife, 3 baits / 1 trap (6 / 2 with a helper), 1 armor, 1 tool (forge upgrade) | P3-110 | DONE |
 | P3-121 | 3 | Huts can be walked into (#22): mesh-exact hut walls, doorway open (`station.gd` `walk_in`) | P3-110 | DONE |
-| P3-122 | 3 | Hut interior decor (#22; no decor anywhere yet) | P3-121 | TODO |
+| P3-122 | 3 | Hut interior decor (#22, #76): bed, weapon rack, burdock leaf, tusk pads (plain shapes) | P3-121 | DONE |
 | P3-123 | 3 | Gather forest finds with E (issues #21, #25, #26): pocket limits per hunt, finds go to camp materials for selling and quests, icons on results and camp HUD | P3-109 | DONE |
 | P3-124 | 3 | Camp issue #9 leftovers: campfire meals raise max health as well as max stamina for the hunt (stew +10, roast +20, feast +30) | P3-110 | DONE |
 | P3-128 | 3 | Planning mode: palette tabs, Clear level (cliffs and woods included), path / trampled trail / bare patch ground brushes | P3-101 | DONE |
@@ -185,3 +185,6 @@ Unapproved ideas and possible future features belong here.
 | P3-133 | 3 | Wave 2 level editor (#29 rest, #37, #47, #52): scatter button, brush wheel/RMB, escape zone palette entry, hut and clan tent placement slots, clan deeds editable | P3-101 | DONE |
 | P3-135 | 3 | Wave 2 weapons (#30-#34): shadow holds the weapon, spear re-arm delay, knife point forward, bow right/up of the crosshair, arrow arc by draw strength | P3-130 | DONE |
 | P3-136 | 3 | Hit and hand animations (#44, visuals of #31/#32): untwisted arm poses, strikes toward the centre, bow turned, net/sling/jump/re-arm clips | P3-135 | DONE |
+| P3-137 | 3 | Quest board and gathering woods leftovers (issues #25, #26, #77-#79): leader, calm and one-weapon hunt quests, hunt quests redrawn after each hunt, stray boars on the gathering map | P3-110 | DONE |
+| P3-138 | 3 | Clan tent furniture (#23, #50): quiver, stone basket, weapon stands, trophy shelves; leftovers: trophy models, hut shelf, beds, top-6 tents | P3-136 | DONE |
+| P3-139 | 3 | Huts and economy (#74-#76, #57, #21 rest): 2 of 6 huts for sale and glowing, others occupied; lounger opens the clan tent upgrade; daily bait on the hut leaf; sure-question before selling caught birds. #19, #20, rest of #21 were done in P3-117/P3-123 | P3-122 | DONE |

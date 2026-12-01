@@ -230,7 +230,22 @@ func _quest_rows() -> void:
 		%Items.add_child(button)
 
 
+## Caught birds stay in the cages as helpers, so selling them asks first (issue #21).
 func _sell(counts: Dictionary) -> void:
+	for id: String in counts:
+		if id in ShopCatalog.BIRD_IDS and counts[id] > 0:
+			var ask := ConfirmationDialog.new()
+			ask.dialog_text = "Sell your caught birds? You will lose these helpers."
+			ask.confirmed.connect(_do_sell.bind(counts))
+			ask.canceled.connect(ask.queue_free)
+			ask.confirmed.connect(ask.queue_free)
+			add_child(ask)
+			ask.popup_centered()
+			return
+	_do_sell(counts)
+
+
+func _do_sell(counts: Dictionary) -> void:
 	var earned := 0
 	for material_id: String in counts:
 		var rate := ShopCatalog.sell_rate(_shop_id, material_id)

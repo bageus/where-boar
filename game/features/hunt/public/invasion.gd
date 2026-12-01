@@ -14,6 +14,14 @@ const COUNT_STEP := 2
 ## ASSUMPTION: loot per terminator killed.
 const LOOT := {"item_metal_tusk": 2, "item_metal_plate": 2, "item_component": 1}
 
+## ASSUMPTION (issue #55): half of the invasions are terminators, the rest skeletons or zombies; the dead
+## cannot be killed for good, so their number is capped and they stay until the hunter goes back to camp.
+const UNDEAD_SHARE := 0.5
+const UNDEAD_MAX := 8
+
+## "terminators", "skeletons" or "zombies".
+var mode := "terminators"
+
 ## False before the 11th hunt: no terminators at all.
 var allowed := false
 var kill_target := 0
@@ -31,11 +39,18 @@ var loot: Dictionary = {}
 
 
 ## hunts_done: hunts finished before this one. Rolls are uniform in [0, 1).
-func _init(hunts_done: int = 0, kills_roll: float = 0.0, size_roll: float = 0.0) -> void:
+func _init(hunts_done: int = 0, kills_roll: float = 0.0, size_roll: float = 0.0, mode_roll: float = 0.0) -> void:
 	allowed = hunts_done >= MIN_HUNTS
 	kill_target = KILLS_MIN + mini(int(kills_roll * (KILLS_MAX - KILLS_MIN + 1)), KILLS_MAX - KILLS_MIN)
 	var most := mini(COUNT_MAX, COUNT_MIN + (hunts_done - MIN_HUNTS + 1) * COUNT_STEP)
 	size = COUNT_MIN + mini(int(size_roll * (most - COUNT_MIN + 1)), most - COUNT_MIN) if allowed else 0
+	if mode_roll >= UNDEAD_SHARE:
+		mode = "skeletons" if mode_roll < (1.0 + UNDEAD_SHARE) / 2.0 else "zombies"
+		size = mini(size, UNDEAD_MAX)
+
+
+func undead() -> bool:
+	return mode != "terminators"
 
 
 ## A boar's hunt ended (kind: BoarOutcome.Kind). True when this starts the invasion.

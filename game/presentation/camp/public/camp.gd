@@ -19,6 +19,7 @@ const ClanPanel = preload("res://game/presentation/camp/hud/clan_panel.gd")
 const PenWander = preload("res://game/presentation/camp/props/pen_wander.gd")
 const HearthFire = preload("res://game/presentation/camp/props/hearth_fire.gd")
 const ClanTent = preload("res://game/presentation/camp/props/clan_tent.gd")
+const HutInterior = preload("res://game/presentation/camp/props/hut_interior.gd")
 const ShamanRitual = preload("res://game/presentation/camp/props/shaman_ritual.gd")
 const BeautyPanel = preload("res://game/presentation/camp/hud/beauty_panel.gd")
 const BoxPanel = preload("res://game/presentation/camp/hud/box_panel.gd")
@@ -96,7 +97,7 @@ var planning := false
 
 ## Shop windows' extra line for stations whose own features come later.
 const INFO := {
-	"shaman_hut": "The ritual starts on the hour; stand in the circle round the hut while it lasts.",
+	"shaman_hut": "The ritual starts on the hour; stand in the circle round the hut while it lasts. The shaman also enchants weapons against the dead.",
 }
 
 var _open_station: Node3D
@@ -160,7 +161,7 @@ func _ready() -> void:
 	_dress_huts()
 	_dress_forge()
 	if progress.clan:
-		ClanTent.raise($Stations, progress.clan)
+		ClanTent.raise($Stations, progress.clan, _trophy_total())
 	_show_progress()
 	_fill_pen()
 	_seat_helper()
@@ -387,6 +388,9 @@ func _use(station: Node3D) -> void:
 	if station.station_id == "start_hunt":
 		_signpost.open()
 		return
+	if station.station_id in ClanTent.SUPPLIES:
+		_use_supply(station)
+		return
 	if station.station_id in ["totem", "clan_tent"]:
 		_clan_panel.open(false, station.station_id == "clan_tent")
 		return
@@ -396,10 +400,49 @@ func _use(station: Node3D) -> void:
 	if station.station_id == "beauty_hut":
 		_beauty.open()
 		return
+	if station.station_id == "hut_bed":  # the lounger starts the clan tent upgrade (issue #75)
+		_open_station = $Stations.get_node("Hut%d" % (progress.hut_slot + 1))
+		_shop.info = "Your hut. Its clan tent upgrade lets you found a clan at the totem."
+		_shop.open("hut", "Hut")
+		return
+	if station.station_id == "hut_leaf":
+		var got := progress.take_leaf_bait(int(Time.get_unix_time_from_system()))
+		_shop.info = "Took 1 %s from the leaf." % ShopCatalog.ITEMS[got]["name"] if got != "" else "The leaf has no bait yet; a new one grows in a day."
+		if got != "":
+			hunter.equip(progress.hunt_items())
+			purchased.emit()
+		_shop.open("leaf", "Burdock leaf")
+		return
 	_shop.info = INFO.get(station.station_id, "")
+	if station.station_id == "hut" and not _is_my_hut(station) and not (station.get_index() - $Stations/Hut1.get_index()) in ShopCatalog.HUT_OFFERS:
+		_shop.info = "This hut is taken by another clansman."
+		_shop.open("occupied", "Hut")
+		return
 	if station.station_id == "hut" and _is_my_hut(station):
 		_shop.info = "Your hut. Its clan tent upgrade lets you found a clan at the totem."
 	_shop.open(station.station_id, "Hut" if station.station_id == "hut" else station.title)
+
+
+func _trophy_total() -> int:
+	return progress.trophies.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+
+
+## E at the clan tent's quiver, basket or weapon stand (issue #50): no window, the answer shows over the furniture.
+func _use_supply(station: Node3D) -> void:
+	var now := int(Time.get_unix_time_from_system())
+	var said := ""
+	match station.station_id:
+		"quiver", "basket":
+			var got := progress.claim_ammo(station.station_id, now)
+			said = "+%d %s" % [got, "arrows" if station.station_id == "quiver" else "stones"] if got > 0 else "Nothing to take"
+		_:
+			var weapon := progress.borrow_weapon(now)
+			said = "Lent for this hunt: %s" % ("a bow" if weapon == "item_bow" else "a spear") if weapon != "" else "Nothing to lend"
+	hunter.equip(progress.hunt_items())
+	_show_progress()
+	ClanTent.refresh($Stations, progress.clan)
+	station.get_node("Label").text = said
+	get_tree().create_timer(2.5).timeout.connect(func() -> void: ClanTent.refresh($Stations, progress.clan))
 
 
 func _on_purchased(item_id: String) -> void:
@@ -412,7 +455,7 @@ func _on_purchased(item_id: String) -> void:
 		_shop.hide()
 		_clan_panel.open(true)
 	elif item_id == "clan":
-		ClanTent.raise($Stations, progress.clan)
+		ClanTent.raise($Stations, progress.clan, _trophy_total())
 	elif item_id.begins_with("item_forge") and progress.forge_built():
 		_dress_forge()
 	hunter.equip(progress.hunt_items())
@@ -430,8 +473,13 @@ func _dress_huts() -> void:
 			hut.set_model(HUT_VARIANTS[hut.get_meta("variant")])
 		if mine and progress.paint.has("hut"):
 			BoarModel.tint(hut.get_node("Model"), Color(ShopCatalog.PAINTS[progress.paint["hut"]]["color"]))
-		hut.title = "Your hut" if mine else ("Not for clan leaders" if progress.owns("item_clan_tent") else "For sale\n%d tusks" % ShopCatalog.ITEMS["item_hut"]["price"])
-		hut.get_node("Label").text = hut.title
+		var offered: bool = i in ShopCatalog.HUT_OFFERS and not progress.owns("item_hut")
+		hut.title = "Your hut" if mine else ("Not for clan leaders" if progress.owns("item_clan_tent") else (
+				"For sale\n%d tusks" % ShopCatalog.ITEMS["item_hut"]["price"] if offered else "Occupied"))
+		var label: Label3D = hut.get_node("Label")
+		label.text = hut.title
+		label.modulate = Color(1.0, 0.85, 0.3) if offered else Color.WHITE  # the huts to buy glow
+		HutInterior.build($Stations, hut, mine)
 
 
 func _is_my_hut(station: Node3D) -> bool:

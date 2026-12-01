@@ -32,6 +32,8 @@ var carried: Dictionary = {}
 var materials: Dictionary = {}
 ## The bought hut: its camp slot and its look (one of the five variants, kept for good; issue #22); -1 = none.
 var hut_slot := -1
+## Unix time the burdock-leaf bait in the hut was last taken (issue #57); a new one grows after 24 hours.
+var leaf_taken_at := 0
 var hut_variant := -1
 ## Tusks given to building the forge (issue #11).
 var forge := 0
@@ -42,8 +44,12 @@ var clan: Clan = null
 ## trophy id -> count won on hunts (issue #19); last_trophies are the last hunt's, for the results.
 var trophies: Dictionary = {}
 var last_trophies: Array[String] = []
+## Weapon lent by the clan tent's stand for the next hunt only (issue #50); shortcut: not saved, lost on quit.
+var borrowed := ""
 ## Unix time the shaman's blessing wears off (issue #20).
 var blessed_until := 0
+## Unix time the shaman's weapon enchantment wears off (issue #55).
+var enchanted_until := 0
 ## Beauty hut (issue #18): paint target ("hut", "mount") -> colour id, and colour id -> units of paint bought.
 var paint: Dictionary = {}
 var paints: Dictionary = {}
@@ -52,6 +58,7 @@ var paints: Dictionary = {}
 ## Adds a finished hunt's tusks, live catches and forest finds and takes spent consumables out of stock.
 ## rng rolls the hunt's trophies (issue #19). A gathering trip keeps its finds but is not counted as a hunt.
 func add_hunt(hunt: Hunt, rng := RandomNumberGenerator.new()) -> void:
+	borrowed = ""
 	hunts += 0 if hunt.gathering else 1
 	var earned := hunt.count_all(BoarOutcome.Kind.DEAD) + hunt.count_all(BoarOutcome.Kind.CAPTURED) > 0
 	last_trophies = Trophies.roll(earned, rng)
@@ -68,6 +75,8 @@ func add_hunt(hunt: Hunt, rng := RandomNumberGenerator.new()) -> void:
 		items[item_id] = maxi(0, items.get(item_id, 0) - hunt.used_items[item_id])
 	_fit_carried()
 	quests.add_hunt(hunt)
+	if not hunt.gathering:
+		quests.renew_hunt_quests()
 	if clan:
 		clan.add_hunt(hunt)
 	for type_id in hunt.type_ids():
@@ -106,6 +115,9 @@ func buy(item_id: String) -> bool:
 		items[part_id] -= parts[part_id]
 	if item.has("donate"):
 		forge += item["donate"]
+		return true
+	if item.has("enchant"):  # a spell, not a thing: nothing goes into the pack
+		enchanted_until = int(Time.get_unix_time_from_system()) + item["enchant"]
 		return true
 	if item.get("crew", false):  # one crewman per hunt (issue #12)
 		for other in ShopCatalog.ITEMS:
@@ -286,7 +298,26 @@ func hunt_items() -> Dictionary:
 			taken[item_id] = carried.get(item_id, 0)
 		elif not item_id.begins_with(SADDLE) or item_id == SADDLE + riding():
 			taken[item_id] = items[item_id]
+	if borrowed != "":
+		taken[borrowed] = taken.get(borrowed, 0) + 1
 	return taken
+
+
+## Fills the hunter's arrows or stones from the clan tent's quiver ("quiver") or basket; returns how many came.
+func claim_ammo(supply_id: String, now: int) -> int:
+	var item_id := "item_arrow" if supply_id == "quiver" else "item_stone"
+	var got := clan.take(supply_id, ShopCatalog.ITEMS[item_id]["max"] - items.get(item_id, 0), now) if clan else 0
+	items[item_id] = items.get(item_id, 0) + got
+	return got
+
+
+## Lends one more weapon for the next hunt from the clan tent's stands: a bow if the hunter has none, else a
+## spear. Returns its item id, or "" when no stand has one or one is lent already.
+func borrow_weapon(now: int) -> String:
+	if not clan or borrowed != "" or clan.take("weapons", 1, now) == 0:
+		return ""
+	borrowed = "item_spear" if owns("item_bow") else "item_bow"
+	return borrowed
 
 
 ## Packs everything that fits, in catalog order (new games and saves from before the gear box).
@@ -320,6 +351,22 @@ func team() -> PackedStringArray:
 	return names
 
 
+## True once a day has passed since the leaf bait was taken (never taken counts as ready).
+func leaf_ready(now: int) -> bool:
+	return now - leaf_taken_at >= ShopCatalog.LEAF_RESPAWN
+
+
+## Takes today's bait off the hut's leaf into the gear; "" when it has not grown back yet.
+func take_leaf_bait(now: int, rng := RandomNumberGenerator.new()) -> String:
+	if not leaf_ready(now):
+		return ""
+	var baits := ShopCatalog.LEAF_BAITS
+	var item_id: String = baits[rng.randi() % baits.size()]
+	items[item_id] = items.get(item_id, 0) + 1
+	leaf_taken_at = now
+	return item_id
+
+
 func owns(item_id: String) -> bool:
 	return items.get(item_id, 0) > 0
 
@@ -328,8 +375,8 @@ func to_dict() -> Dictionary:
 	return {"tusks": tusks, "caught": caught.duplicate(), "items": items.duplicate(), "helpers": helpers.duplicate(),
 		"pen": pen.duplicate(), "hunts": hunts, "kit": true, "companion": companion, "mount": mount,
 		"carried": carried.duplicate(), "materials": materials.duplicate(),
-		"hut_slot": hut_slot, "hut_variant": hut_variant, "forge": forge, "quests": quests.to_dict(),
-		"clan": clan.to_dict() if clan else {}, "trophies": trophies.duplicate(), "blessed_until": blessed_until,
+		"hut_slot": hut_slot, "leaf_taken_at": leaf_taken_at, "hut_variant": hut_variant, "forge": forge, "quests": quests.to_dict(),
+		"clan": clan.to_dict() if clan else {}, "trophies": trophies.duplicate(), "blessed_until": blessed_until, "enchanted_until": enchanted_until,
 		"paint": paint.duplicate(), "paints": paints.duplicate()}
 
 
@@ -358,6 +405,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	if slot >= 0 and slot < 6 and variant >= 0 and variant < 5:
 		progress.hut_slot = slot
 		progress.hut_variant = variant
+	progress.leaf_taken_at = maxi(0, int(data.get("leaf_taken_at", 0)))
 	progress.forge = maxi(0, int(data.get("forge", 0)))
 	var saved_quests: Variant = data.get("quests")
 	progress.quests = QuestBoard.from_dict(saved_quests if saved_quests is Dictionary else {})
@@ -365,6 +413,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	progress.clan = Clan.from_dict(saved_clan if saved_clan is Dictionary else {})
 	progress.trophies = _counts(data.get("trophies", {}))
 	progress.blessed_until = maxi(0, int(data.get("blessed_until", 0)))
+	progress.enchanted_until = maxi(0, int(data.get("enchanted_until", 0)))
 	progress.paints = _counts(data.get("paints", {}))
 	var saved_paint: Variant = data.get("paint")
 	if saved_paint is Dictionary:

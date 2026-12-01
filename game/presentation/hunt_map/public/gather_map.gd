@@ -9,6 +9,8 @@ const SfxLoop = preload("res://game/core/sfx/public/sfx_loop.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 const QuestTracker = preload("res://game/presentation/hunt_map/hud/quest_tracker.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
+const BoarScene = preload("res://game/features/boar/public/boar_body.tscn")
+const BoarTypes = preload("res://game/features/boar/public/boar_types.gd")
 const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
 const WILD_SCENES := [
 	preload("res://game/features/companions/public/wild_rooster.tscn"),
@@ -30,6 +32,8 @@ const HALF := 80.0
 const FLOCKS := 10
 const WILD_PER_FLOCK := 3
 const WILD_SPREAD := 4.0
+## Now and then 1-2 boars wander in (owner, issue #77); none at all on some trips.
+const STRAY_MAX := 2
 
 var hunt := Hunt.new()
 ## Camp gear (item_id -> count), injected before the map enters the tree.
@@ -72,6 +76,7 @@ func _ready() -> void:
 	_find_cliffs()
 	_ambience()
 	_spawn_birds()
+	_spawn_strays()
 	_hunter.equip(items)
 	_hunter.start_hunt()
 	_hunter.health.armor = _hunter.loadout.armor
@@ -139,6 +144,28 @@ func _find_cliffs() -> void:
 		x += CLIFF_GRID
 
 
+## 0-2 stray boars on free ground; they flee to the map corners and count like hunt boars when caught or killed.
+func _spawn_strays() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var zones: Array[Vector2] = [Vector2(-HALF, -HALF), Vector2(HALF, -HALF), Vector2(-HALF, HALF), Vector2(HALF, HALF)]
+	for _i in rng.randi_range(0, STRAY_MAX):
+		var spot: Variant = _terrain.free_spot(rng)
+		if spot == null:
+			continue
+		hunt.total += 1
+		var boar := BoarScene.instantiate()
+		boar.boar_type = BoarTypes.pick(rng.randf())
+		boar.hunter = _hunter
+		boar.escape_zones = zones
+		boar.position = Vector3(spot.x, spot.y + 0.5, spot.z)
+		boar.outcome_reached.connect(func(type_id: String, kind: int, wounded: bool) -> void:
+			hunt.record(type_id, kind, wounded)
+			_hunter.show_gain({BoarOutcome.Kind.DEAD: "Boar killed", BoarOutcome.Kind.CAPTURED: "Boar caught",
+				BoarOutcome.Kind.ESCAPED: "The boar ran off"}.get(kind, "")))
+		$Wild.add_child(boar)
+
+
 func _process(_delta: float) -> void:
 	var finds: Node3D = _terrain.get_node_or_null("Gatherables")
 	if finds != null:
@@ -183,6 +210,7 @@ func _end() -> void:
 		return
 	hunt.returned = true
 	hunt.used_items = _hunter.loadout.used.duplicate()
+	hunt.weapons_used = _hunter.loadout.used_classes.duplicate()
 	hunt_ended.emit(hunt)
 
 

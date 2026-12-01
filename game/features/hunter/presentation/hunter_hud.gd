@@ -8,7 +8,7 @@ const BuildSite = preload("res://game/features/hunter/presentation/traps/build_s
 const ItemIcons = preload("res://game/features/settlement/public/item_icons.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 
-const SPEAR_NAMES := {"flint": "Flint spear", "bone": "Bone spear", "wood": "Wooden spear"}
+const SPEAR_NAMES := {"flint": "Flint spear", "bone": "Bone spear", "wood": "Wooden spear", "iron": "Thrower spear"}
 const WEAPON_NAMES := ["Spear", "Net", "Club", "Sling", "Bow", "Knife"]
 const WEAPON_IDS := ["item_spear", "item_net", "item_club", "item_sling", "item_bow", "item_knife"]
 const ICON_SIZE := 36.0
@@ -80,7 +80,7 @@ func show_loadout(loadout: Loadout, weapon: Loadout.Weapon) -> void:
 		" %d/%d" % [loadout.spears, loadout.max_spears],
 		" %d/%d" % [loadout.nets, loadout.net_cap],
 		"",
-		" %d/%d" % [loadout.stones, loadout.stone_cap],
+		" (spark)" if loadout.stun_sling else " %d/%d" % [loadout.stones, loadout.stone_cap],
 		" %d/%d" % [loadout.arrows, loadout.arrow_cap],
 		"",
 	]
@@ -88,7 +88,7 @@ func show_loadout(loadout: Loadout, weapon: Loadout.Weapon) -> void:
 		var slot: HBoxContainer = $Hotbar.get_child(i)
 		var label: Label = slot.get_child(1)
 		slot.visible = loadout.in_hotbar(i)
-		label.text = "[%d] %s%s" % [i + 1, SPEAR_NAMES.get(loadout.spear_kind, "Spear") if i == 0 else WEAPON_NAMES[i], extras[i]]
+		label.text = "[%d] %s%s" % [i + 1, SPEAR_NAMES.get(loadout.spear_kind, "Spear") if i == 0 else ("Stun sling" if i == 3 and loadout.stun_sling else WEAPON_NAMES[i]), extras[i]]
 		slot.modulate = Color.YELLOW if weapon == i else Color.WHITE
 	$Bait/Icon.texture = ItemIcons.of(loadout.bait_id)
 	$Trap/Icon.texture = ItemIcons.of(loadout.trap_id)

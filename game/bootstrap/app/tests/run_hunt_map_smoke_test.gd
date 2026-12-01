@@ -103,7 +103,7 @@ func _physics_process(_delta: float) -> bool:
 		60:
 			_check(_net_target.state_name() == "CAPTURED", "thrown net captures boar")
 			# A pit dug under a parked boar holds it.
-			var pit: Node3D = hunter.TRAP_SCENES["item_pit"].instantiate()
+			var pit: Node3D = hunter.TrapPlacement.SCENES["item_pit"].instantiate()
 			_map.add_child(pit)
 			pit.global_position = _pit_target.global_position
 			_pit_target.set_physics_process(true)
@@ -232,7 +232,7 @@ func _check_trap_setter() -> void:
 	var ghost: Node3D = hunter.get_children().filter(func(n: Node) -> bool: return n is Area3D)[-1]
 	var BuildSite = hunter.BuildSite
 	var was_ghost: bool = placing and BuildSite.is_ghost(ghost) and hunter.loadout.traps["item_snare"] == 0
-	_check(was_ghost and BuildSite.build(ghost, hunter.TRAP_BUILD_SECONDS["item_snare"]) and not BuildSite.is_ghost(ghost) \
+	_check(was_ghost and BuildSite.build(ghost, hunter.TrapPlacement.BUILD_SECONDS["item_snare"]) and not BuildSite.is_ghost(ghost) \
 			and hunter.get_children().any(func(n: Node) -> bool: return n.get_script() == hunter.Crew.HIRES["item_trap_setter"]), "a placed trap is a ghost until built; the setter comes along")
 	# A tripwire goes down in two presses: the rope runs from the first peg to the second, at most 10 m.
 	hunter.loadout.traps["item_tripwire"] = 1

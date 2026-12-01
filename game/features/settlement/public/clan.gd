@@ -32,6 +32,8 @@ var rules: Dictionary = {}
 var deeds := {"hunts": 0, "kills": 0, "captures": 0, "terminators": 0}
 ## Unix time the clan stew's buff wears off (issue #23).
 var stew_until := 0
+## Tent supplies (issue #50): id -> {"n": stock when last touched, "t": unix time of that}.
+var supplies: Dictionary = {}
 
 ## The free clan stew in the tent (issue #23): 2 h plus 1 h a level; each level adds to the buff (ASSUMPTION).
 const STEW_HOURS := 2
@@ -85,6 +87,44 @@ func tier_name() -> String:
 	return TIER_NAMES[level()]
 
 
+## Tent furniture by clan level 1..5 (the rating's first tier, 10000, is level 1; issue #50): the quiver and the
+## stone basket hold CAP and make one piece every MINUTES; stands and shelves are counted below.
+const CAP := [12, 24, 36, 48, 96]
+const MINUTES := [10, 9, 8, 7, 6]
+const WEAPON_STAND_CAP := 4
+const WEAPON_MINUTES := 60
+
+
+func furniture_level() -> int:
+	return clampi(level(), 1, 5)
+
+
+## Weapon stands in the tent, one more a level.
+func weapon_stands() -> int:
+	return furniture_level()
+
+
+## Trophy shelves standing from the start (level + 1) and as many more places reserved for when they fill.
+func shelves() -> Dictionary:
+	return {"start": furniture_level() + 1, "reserved": furniture_level() + 1}
+
+
+## What a supply holds now: it refills while untouched, up to its cap.
+func supply(id: String, now: int) -> int:
+	var cap: int = WEAPON_STAND_CAP * weapon_stands() if id == "weapons" else CAP[furniture_level() - 1]
+	var minutes: int = WEAPON_MINUTES if id == "weapons" else MINUTES[furniture_level() - 1]
+	var saved: Dictionary = supplies.get(id, {"n": cap, "t": now})  # a new supply starts full
+	return mini(cap, saved["n"] + maxi(0, now - saved["t"]) / (minutes * 60))
+
+
+## Takes up to want pieces from a supply; returns how many. The refill clock restarts only from what is left.
+func take(id: String, want: int, now: int) -> int:
+	var got := mini(want, supply(id, now))
+	if got > 0:
+		supplies[id] = {"n": supply(id, now) - got, "t": now}
+	return got
+
+
 ## Names of the achievements reached.
 func achievements() -> Array[String]:
 	var earned: Array[String] = []
@@ -96,7 +136,7 @@ func achievements() -> Array[String]:
 
 func to_dict() -> Dictionary:
 	return {"name": name, "icon": icon, "motto": motto, "rules": rules.duplicate(), "deeds": deeds.duplicate(),
-		"stew_until": stew_until}
+		"stew_until": stew_until, "supplies": supplies.duplicate(true)}
 
 
 ## Malformed fields fall back to defaults; an empty name means no clan (null).
@@ -112,6 +152,12 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	for deed in clan.deeds:
 		clan.deeds[deed] = saved.get(deed, 0)
 	clan.stew_until = maxi(0, int(data.get("stew_until", 0)))
+	var saved_supplies: Variant = data.get("supplies")
+	if saved_supplies is Dictionary:
+		for id in ["quiver", "basket", "weapons"]:
+			var entry: Variant = saved_supplies.get(id)
+			if entry is Dictionary:
+				clan.supplies[id] = {"n": maxi(0, int(entry.get("n", 0))), "t": maxi(0, int(entry.get("t", 0)))}
 	return clan
 
 

@@ -23,6 +23,16 @@ const FOOTPRINTS := {
 	"item_fence": {"shape": "box", "size": Vector3(4.0, 1.2, 0.4), "offset": Vector3(0, 0.8, 0), "reach": 2.0},
 }
 
+const SCENES := {
+	"item_pit": preload("res://game/features/hunter/presentation/traps/pit.tscn"),
+	"item_snare": preload("res://game/features/hunter/presentation/traps/snare.tscn"),
+	"item_tripwire": preload("res://game/features/hunter/presentation/traps/tripwire.tscn"),
+	"item_cage": preload("res://game/features/hunter/presentation/traps/cage.tscn"),
+	"item_fence": preload("res://game/features/hunter/presentation/traps/fence.tscn"),
+}
+## Seconds of work to build each trap from its ghost (owner, 2026-10-30).
+const BUILD_SECONDS := {"item_pit": 60.0, "item_snare": 15.0, "item_tripwire": 20.0, "item_cage": 70.0, "item_fence": 40.0}
+
 ## The left mouse button was pressed on a free spot.
 signal confirmed(where: Transform3D)
 
