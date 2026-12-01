@@ -12,7 +12,14 @@ const TROPHIES := {
 	"shaggy_cloak": {"name": "Shaggy cloak", "chance": 0.003},
 	"golden_cloak": {"name": "Golden cloak", "chance": 0.001},
 	"lucky_coin": {"name": "Golden lucky coin (necklace)", "chance": 0.001},
+	"skeleton_boar": {"name": "Skeleton boar figure", "chance": 0.002},
+	"zombie_boar": {"name": "Zombie boar figure", "chance": 0.002},
 }
+## How much room a trophy takes on a shelf row (ASSUMPTION): small ones go 3 to a shelf, medium 2, large 1.
+## Unlisted ids are small. A caged rare bird is always medium; RARE_BIRDS (bird id) is empty until such birds exist.
+const SIZES := {"camo_cloak": "large", "shaggy_cloak": "large", "golden_cloak": "large", "skeleton_boar": "medium", "zombie_boar": "medium"}
+const PER_ROW := {"small": 3, "medium": 2, "large": 1}
+const RARE_BIRDS: Array[String] = []
 
 
 ## Trophy ids won on one hunt; a hunt with no boar killed or caught brings none.
@@ -31,3 +38,7 @@ static func names(trophy_ids: Array) -> PackedStringArray:
 	for trophy_id in trophy_ids:
 		out.append(TROPHIES.get(trophy_id, {}).get("name", trophy_id))
 	return out
+
+
+static func size_of(trophy_id: String) -> String:
+	return SIZES.get(trophy_id, "small")

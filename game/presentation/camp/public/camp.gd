@@ -20,6 +20,7 @@ const PenWander = preload("res://game/presentation/camp/props/pen_wander.gd")
 const HearthFire = preload("res://game/presentation/camp/props/hearth_fire.gd")
 const ClanTent = preload("res://game/presentation/camp/props/clan_tent.gd")
 const HutInterior = preload("res://game/presentation/camp/props/hut_interior.gd")
+const TrophyShelf = preload("res://game/presentation/camp/props/trophy_shelf.gd")
 const ShamanRitual = preload("res://game/presentation/camp/props/shaman_ritual.gd")
 const BeautyPanel = preload("res://game/presentation/camp/hud/beauty_panel.gd")
 const BoxPanel = preload("res://game/presentation/camp/hud/box_panel.gd")
@@ -161,7 +162,7 @@ func _ready() -> void:
 	_dress_huts()
 	_dress_forge()
 	if progress.clan:
-		ClanTent.raise($Stations, progress.clan, _trophy_total())
+		ClanTent.raise($Stations, progress.clan, _trophy_items())
 	_show_progress()
 	_fill_pen()
 	_seat_helper()
@@ -423,8 +424,8 @@ func _use(station: Node3D) -> void:
 	_shop.open(station.station_id, "Hut" if station.station_id == "hut" else station.title)
 
 
-func _trophy_total() -> int:
-	return progress.trophies.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+func _trophy_items() -> Array:
+	return TrophyShelf.items(progress.trophies, progress.helpers)
 
 
 ## E at the clan tent's quiver, basket or weapon stand (issue #50): no window, the answer shows over the furniture.
@@ -455,7 +456,7 @@ func _on_purchased(item_id: String) -> void:
 		_shop.hide()
 		_clan_panel.open(true)
 	elif item_id == "clan":
-		ClanTent.raise($Stations, progress.clan, _trophy_total())
+		ClanTent.raise($Stations, progress.clan, _trophy_items())
 	elif item_id.begins_with("item_forge") and progress.forge_built():
 		_dress_forge()
 	hunter.equip(progress.hunt_items())
@@ -479,7 +480,7 @@ func _dress_huts() -> void:
 		var label: Label3D = hut.get_node("Label")
 		label.text = hut.title
 		label.modulate = Color(1.0, 0.85, 0.3) if offered else Color.WHITE  # the huts to buy glow
-		HutInterior.build($Stations, hut, mine)
+		HutInterior.build($Stations, hut, mine, _trophy_items())
 
 
 func _is_my_hut(station: Node3D) -> bool:

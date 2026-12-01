@@ -1,6 +1,6 @@
 ---
 task_version: 1
-task_id: P3-138
+task_id: P3-140
 status: DONE
 phase: 3
 owner: AI
@@ -9,6 +9,7 @@ updated: 2026-12-01
 
 # Active Task
 
+Trophies on shelves (2026-12-01, P3-140, #19): new `camp/props/trophy_shelf.gd` puts won trophies on shelf boards (boards at 0.2 + 0.6n of the shelf model, 2-4 per model; one size class per board: small 3, medium 2, large 1 — `Trophies.SIZES/PER_ROW`, ASSUMPTION). Clan tent mixes shelf_4/3/2 (one more shelf per 6 trophies, was 4), the player's hut got shelf_3 and shelf_2 at the back corners instead of rack and pads. Trophy models are placeholder boxes; new trophies `skeleton_boar`/`zombie_boar` show the 02_skeleton / 14_green_boar models as small figures (drop chance 0.2% ASSUMPTION). Caged rare birds: `Trophies.RARE_BIRDS` is empty (no rare birds yet), listed ones sit in `Prehistoric_Single_Cage` on a board. Killed birds give no loot (dropped). Test `run_trophy_shelf_tests.gd`. Not checked in a render or live; overflow past the shelves stays hidden until more shelves are reserved.
 Wave 2 (2026-12-01): huts and economy (P3-139, #74 #75 #76 #57, #21 leftovers). Only huts 1 and 4 are for sale (`ShopCatalog.HUT_OFFERS`, gold label), the other four read «Occupied». Inside the bought hut (`props/hut_interior.gd`): lounger (E opens the clan tent upgrade), weapon rack, burdock leaf (E takes a random cheap bait, regrows after 24 h, `Progress.take_leaf_bait`, saved as `leaf_taken_at`), two tusk/hide pads; spots are fractions of the footprint and plain shapes (ASSUMPTION). Selling caught birds asks first. Not done: killed birds at the campfire (no dead-bird loot exists), rack/pads hold nothing yet (needs #19 trophy placement), 100-player hut crowd (open question), not checked live or in a render.
 Clan tent furniture (2026-12-01, P3-138, #23 #50): `Clan` got supplies (`supply`, `take`, saved in `supplies`): quiver and stone basket fill hunter's arrows (cap 24) / stones (cap 20) by E (`Progress.claim_ammo`), stock 12/24/36/48/96 and 1 piece per 10/9/8/7/6 min by clan level 1..5 (New counts as 1); weapon stands (`borrow_weapon`): one per level, 4 units each, 1 unit per hour, E lends one extra bow (if none) or spear for the next hunt only (`Progress.borrowed`, not saved). Models `large_quiver`, `stone_basket`, `weapon_display`, `shelf_4` placed on a ring inside the tent (`clan_tent.gd`, `_furnish`), count labels above the furniture; shelves start level+1, as many reserved, one more shelf per 4 trophies (ASSUMPTION). Rating maths and tiers, stew, totem panel, chest were already done. Not done: trophy models on shelves/walls, the hut shelf (shelf_2/3), beds, top-6 clan tents and overlapping many players (wait for co-op, P3-125 remainder). Checked in xvfb renders of the tent at level 1 and 5 (layout rough), settlement and planning smokes; not checked live.
 

@@ -23,11 +23,13 @@ const FURNITURE := "res://assets/models/furniture/"
 const QUIVER = preload(FURNITURE + "large_quiver.glb")
 const BASKET = preload(FURNITURE + "stone_basket.glb")
 const STAND = preload(FURNITURE + "weapon_display.glb")
-const SHELF = preload(FURNITURE + "shelf_4.glb")
+const TrophyShelf = preload("res://game/presentation/camp/props/trophy_shelf.gd")
+## Shelf models by height (tiers = boards): the tent mixes tall and low ones.
+const SHELVES: Array = [[preload(FURNITURE + "shelf_4.glb"), 4], [preload(FURNITURE + "shelf_3.glb"), 3], [preload(FURNITURE + "shelf_2.glb"), 2]]
 ## Stations of the furniture you use with E (issue #50) and what each shows above itself.
 const SUPPLIES := {"quiver": "Quiver", "basket": "Stone basket", "weapons": "Weapon stands"}
 ## Trophies a shelf holds (ASSUMPTION): a shelf more stands when they no longer fit.
-const SHELF_TROPHIES := 4
+const SHELF_TROPHIES := 6
 ## Furniture ring: angles round the tent from the door (+z) in degrees; the back (totem) and the door are left free.
 const RING_FROM := 40.0
 const RING_TO := 320.0
@@ -48,7 +50,7 @@ const TIER_COLORS: Array[Color] = [Color.WHITE, Color(0.85, 0.85, 0.85), Color(0
 
 
 ## Adds the tent and its chest to stations (once); the tent is the "clan_tent" station.
-static func raise(stations: Node3D, clan: RefCounted, trophies := 0) -> void:
+static func raise(stations: Node3D, clan: RefCounted, trophies: Array = []) -> void:
 	var tent: Node3D = stations.get_node_or_null("ClanTent")
 	if not tent:
 		tent = Station.instantiate()
@@ -100,7 +102,7 @@ static func _ring(count: int) -> Array[float]:
 
 ## Quiver, stone basket, the weapon stands and the trophy shelves (issue #50), spread round the tent wall.
 ## Stations to use sit at the furniture's world spot; shelves are scenery that fill with the trophies won.
-static func _furnish(stations: Node3D, tent: Node3D, clan: RefCounted, trophies: int) -> void:
+static func _furnish(stations: Node3D, tent: Node3D, clan: RefCounted, trophies: Array) -> void:
 	var box := AABB()
 	for mesh: MeshInstance3D in tent.get_node("Model").find_children("*", "MeshInstance3D", true, false):
 		var local := mesh.transform * mesh.get_aabb()
@@ -109,20 +111,24 @@ static func _furnish(stations: Node3D, tent: Node3D, clan: RefCounted, trophies:
 	var scale := FURNITURE_SCALE * box.size.x * 0.5
 	var stands: int = clan.weapon_stands()
 	var shelves: Dictionary = clan.shelves()
-	var shelf_count: int = clampi(ceili(trophies / float(SHELF_TROPHIES)), shelves["start"], shelves["start"] + shelves["reserved"])
+	var shelf_count: int = clampi(ceili(trophies.size() / float(SHELF_TROPHIES)), shelves["start"], shelves["start"] + shelves["reserved"])
 	var parts: Array = [["quiver", QUIVER], ["basket", BASKET]]
 	for i in stands:
 		parts.append(["weapons" if i == 0 else "", STAND])
 	for i in shelf_count:
-		parts.append(["", SHELF])
+		parts.append(["", SHELVES[i % SHELVES.size()]])
 	var angles := _ring(parts.size())
+	var unplaced := trophies.duplicate()
 	tent.scale = Vector3.ONE * (1.3 + 0.08 * clan.level())
 	for i in parts.size():
 		var at := Vector3(sin(angles[i]) * size.x, 0.0, cos(angles[i]) * size.y)  # angle 0: the door side, +z
 		var yaw := atan2(-at.x, -at.z)  # faces the middle
 		var id: String = parts[i][0]
 		if id == "":
-			var decor: Node3D = parts[i][1].instantiate()
+			var shelf: bool = parts[i][1] is Array
+			var decor: Node3D = (parts[i][1][0] if shelf else parts[i][1]).instantiate()
+			if shelf:
+				unplaced = TrophyShelf.stock(decor, parts[i][1][1], unplaced)
 			decor.position = at
 			decor.rotation.y = yaw
 			decor.scale = Vector3.ONE * scale

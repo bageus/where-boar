@@ -1,18 +1,23 @@
 extends RefCounted
 
 ## What stands inside the player's own hut (issue #76): a bed (E opens the clan tent upgrade, #75), a
-## weapon rack, a burdock leaf with the day's bait (#57) and pads for big tusks and hides. Plain shapes
-## until the owner supplies models; spots are fractions of the hut's footprint (ASSUMPTION, not checked live).
+## two trophy shelves, a burdock leaf with the day's bait (#57). Plain shapes
+## for the bed and leaf; spots are fractions of the hut's footprint (ASSUMPTION, not checked live).
 
 const Station = preload("res://game/presentation/camp/props/station.tscn")
 const BED_AT := Vector2(0.0, -0.3)
-const RACK_AT := Vector2(-0.3, 0.2)
 const LEAF_AT := Vector2(0.28, 0.2)
-const PAD_AT: Array[Vector2] = [Vector2(0.3, -0.3), Vector2(-0.32, -0.35)]
+const TrophyShelf = preload("res://game/presentation/camp/props/trophy_shelf.gd")
+const SHELF_WIDTH := 0.3  # of the footprint's width
+## A tall and a low shelf at the back corners (issue #19); the bed sits between them.
+const SHELVES: Array = [
+	{"model": preload("res://assets/models/furniture/shelf_3.glb"), "tiers": 3, "at": Vector2(-0.34, -0.38)},
+	{"model": preload("res://assets/models/furniture/shelf_2.glb"), "tiers": 2, "at": Vector2(0.34, -0.38)},
+]
 
 
 ## Rebuilds the interior of hut inside stations; nothing when mine is false (a free hut stays empty).
-static func build(stations: Node3D, hut: Node3D, mine: bool) -> void:
+static func build(stations: Node3D, hut: Node3D, mine: bool, trophies: Array = []) -> void:
 	for old in ["HutBed", "HutLeaf"]:
 		var node := stations.get_node_or_null(old)
 		if node and node.get_meta("hut") == hut.name:
@@ -32,15 +37,13 @@ static func build(stations: Node3D, hut: Node3D, mine: bool) -> void:
 	var floor_y := box.position.y - size.y * 0.5 + 0.05
 	var at := func(spot: Vector2) -> Vector3:
 		return Vector3(box.position.x + spot.x * size.x, floor_y, box.position.z + spot.y * size.z)
-	decor.add_child(_part(_box(Vector3(0.7, 0.2, 0.45)), at.call(RACK_AT) + Vector3(0, 0.1, 0), Color(0.45, 0.3, 0.18)))  # rack base
-	decor.add_child(_part(_box(Vector3(0.08, 0.7, 0.08)), at.call(RACK_AT) + Vector3(-0.28, 0.4, 0), Color(0.4, 0.27, 0.15)))
-	decor.add_child(_part(_box(Vector3(0.08, 0.7, 0.08)), at.call(RACK_AT) + Vector3(0.28, 0.4, 0), Color(0.4, 0.27, 0.15)))
-	for spot in PAD_AT:  # a flat stone for a big tusk or a hide
-		var pad := CylinderMesh.new()
-		pad.top_radius = 0.22
-		pad.bottom_radius = 0.25
-		pad.height = 0.06
-		decor.add_child(_part(pad, at.call(spot), Color(0.55, 0.52, 0.47)))
+	var left := trophies
+	for shelf in SHELVES:  # trophy shelves on the back wall, as wide as a share of the hut
+		var node: Node3D = shelf["model"].instantiate()
+		left = TrophyShelf.stock(node, shelf["tiers"], left)
+		node.position = at.call(shelf["at"])
+		node.scale = Vector3.ONE * minf(SHELF_WIDTH * size.x / 2.0, 0.8 * size.y / (TrophyShelf.TIER_Y + TrophyShelf.TIER_STEP * shelf["tiers"]))
+		decor.add_child(node)
 	_station(stations, hut, "HutBed", "hut_bed", "Lounger", _bed(), at.call(BED_AT))
 	var leaf := _station(stations, hut, "HutLeaf", "hut_leaf", "Burdock leaf", _leaf(), at.call(LEAF_AT))
 	leaf.set_meta("hut_leaf", true)
