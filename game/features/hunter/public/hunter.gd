@@ -470,10 +470,10 @@ func _jump_or_lunge(direction: Vector3) -> void:
 func _attack() -> void:
 	var power := _aim_power
 	_aim_power = 0.0
-	if is_instance_valid(_draw_sound):
-		_draw_sound.stop()
+	if is_instance_valid(_draw_sound): _draw_sound.stop()
 	if not ride.allows(weapon, Input.is_action_pressed("aim")):
 		return
+	loadout.mark_attack(weapon, weapon == Weapon.SPEAR and Input.is_action_pressed("aim"))
 	match weapon:
 		Weapon.SPEAR:
 			if Input.is_action_pressed("aim"):

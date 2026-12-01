@@ -68,6 +68,8 @@ func add_hunt(hunt: Hunt, rng := RandomNumberGenerator.new()) -> void:
 		items[item_id] = maxi(0, items.get(item_id, 0) - hunt.used_items[item_id])
 	_fit_carried()
 	quests.add_hunt(hunt)
+	if not hunt.gathering:
+		quests.renew_hunt_quests()
 	if clan:
 		clan.add_hunt(hunt)
 	for type_id in hunt.type_ids():

@@ -265,16 +265,30 @@ func _quests_accept_progress_claim() -> bool:
 	progress.quests = board
 	var hunt := Hunt.new(2)
 	hunt.record("common_brown", BoarOutcome.Kind.CAPTURED)
-	progress.add_hunt(hunt)  # not accepted yet: does not count
+	progress.add_hunt(hunt)  # not accepted yet: does not count, and the open hunt quests are drawn again
+	var redrawn := board.quests.filter(func(q: Dictionary) -> bool: return q["kind"] in QuestBoard.HUNT_KINDS).size() == QuestBoard.HUNT_SLOTS
+	board.quests = [{"kind": "catch", "amount": 2, "reward": 20, "have": 0, "state": "open"},
+		{"kind": "stick", "amount": 12, "reward": 2, "have": 0, "state": "open"},
+		{"kind": "leader_kill", "amount": 1, "reward": 50, "have": 0, "state": "accepted"},
+		{"kind": "melee", "amount": 1, "reward": 40, "have": 0, "state": "accepted"},
+		{"kind": "bow", "amount": 1, "reward": 45, "have": 0, "state": "accepted"}]
 	board.accept(0)
 	board.accept(1)
 	progress.add_hunt(hunt)
 	var half := not board.can_claim(0, progress.materials)
+	var special := Hunt.new(4)
+	special.record("common_brown", BoarOutcome.Kind.DEAD, false, true)
+	special.record("common_brown", BoarOutcome.Kind.DEAD)
+	special.record("common_brown", BoarOutcome.Kind.CAPTURED)
+	special.weapons_used = {"melee": true}
+	special.returned = true
+	progress.add_hunt(special)
+	var rules: bool = board.quests[2]["have"] == 1 and board.quests[3]["have"] == 1 and board.quests[4]["have"] == 0
 	progress.add_hunt(hunt)
 	progress.materials = {"stick": 30}
 	var before := progress.tusks
 	var claimed := progress.claim_quest(0) and progress.claim_quest(1) and not progress.claim_quest(1)
-	return drawn and kept and half and claimed and progress.tusks == before + 22 and progress.materials["stick"] == 18 \
+	return drawn and kept and redrawn and rules and half and claimed and progress.tusks == before + 22 and progress.materials["stick"] == 18 \
 		and board.claimed_count() == 2
 
 

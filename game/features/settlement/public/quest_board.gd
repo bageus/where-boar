@@ -15,6 +15,12 @@ const KINDS := {
 	"kill": {"text": "Kill %d boars", "amounts": [3, 6], "rewards": [15, 35]},
 	"tusks": {"text": "Earn %d tusks in one hunt", "amounts": [60, 120], "rewards": [20, 40]},
 	"bird": {"text": "Catch %d bird", "amounts": [1], "rewards": [15]},
+	"leader_catch": {"text": "Catch the herd leader alive", "amounts": [1], "rewards": [60]},
+	"leader_kill": {"text": "Kill the herd leader", "amounts": [1], "rewards": [50]},
+	"calm": {"text": "Hunt without a boar escaping", "amounts": [1], "rewards": [40]},
+	"melee": {"text": "Hunt with melee weapons only", "amounts": [1], "rewards": [40]},
+	"net": {"text": "Hunt with the net only", "amounts": [1], "rewards": [40]},
+	"bow": {"text": "Hunt with the bow only", "amounts": [1], "rewards": [45]},
 	"stick": {"text": "Bring %d sticks for the fire", "amounts": [12], "rewards": [2]},
 	"grass": {"text": "Bring %d grass for the boars", "amounts": [12], "rewards": [2]},
 	"stone": {"text": "Bring %d stones for slings", "amounts": [12], "rewards": [2]},
@@ -27,7 +33,11 @@ const KINDS := {
 	"mushroom": {"text": "Bring %d mushrooms", "amounts": [10], "rewards": [2]},
 	"bait": {"text": "Bring %d baits", "amounts": [5], "rewards": [2]},
 }
-const HUNT_KINDS := ["catch", "kill", "tusks", "bird"]
+const HUNT_KINDS := ["catch", "kill", "tusks", "bird", "leader_catch", "leader_kill", "calm", "melee", "net", "bow"]
+## Hunt quests in the pool; they are drawn again after every hunt, the gathering ones every 12 hours (#25).
+const HUNT_SLOTS := 3
+## Boars a hunt must bring in (caught or killed) for the "calm" and "only this weapon" quests (ASSUMPTION).
+const MIN_BOARS := 3
 
 ## Each: {"kind", "amount", "reward", "have" (hunt quests), "state": "open" | "accepted" | "claimed"}.
 var quests: Array[Dictionary] = []
@@ -40,13 +50,27 @@ func renew_if_due(now: int, rng := RandomNumberGenerator.new()) -> void:
 	if now < renews_at and not quests.is_empty():
 		return
 	quests.clear()
-	var kinds := KINDS.keys()
-	for i in POOL_SIZE:
+	_draw(false, POOL_SIZE - HUNT_SLOTS, rng)
+	_draw(true, HUNT_SLOTS, rng)
+	renews_at = now + RENEW_SECONDS
+
+
+## After a hunt: new hunt quests replace the open and claimed ones (accepted ones stay until claimed).
+func renew_hunt_quests(rng := RandomNumberGenerator.new()) -> void:
+	quests = quests.filter(func(q: Dictionary) -> bool: return not q["kind"] in HUNT_KINDS or q["state"] == "accepted")
+	var kept := quests.filter(func(q: Dictionary) -> bool: return q["kind"] in HUNT_KINDS).size()
+	_draw(true, HUNT_SLOTS - kept, rng)
+
+
+## Adds count open quests of kinds not on the board yet, hunt kinds or gathering kinds.
+func _draw(hunt_kinds: bool, count: int, rng: RandomNumberGenerator) -> void:
+	var kinds := KINDS.keys().filter(func(k: String) -> bool:
+		return (k in HUNT_KINDS) == hunt_kinds and not quests.any(func(q: Dictionary) -> bool: return q["kind"] == k))
+	for i in mini(count, kinds.size()):
 		var kind: String = kinds.pop_at(rng.randi() % kinds.size())
 		var pick: int = rng.randi() % KINDS[kind]["amounts"].size()
 		quests.append({"kind": kind, "amount": KINDS[kind]["amounts"][pick], "reward": KINDS[kind]["rewards"][pick],
 			"have": 0, "state": "open"})
-	renews_at = now + RENEW_SECONDS
 
 
 func text(index: int) -> String:
@@ -104,6 +128,20 @@ func progress_with(quest: Dictionary, hunt: RefCounted) -> int:
 			for animal_id in hunt.helpers_caught:
 				birds += hunt.helpers_caught[animal_id]
 			return birds
+		"leader_catch":
+			return 1 if quest["have"] > 0 or hunt.invasion.leader_caught else 0
+		"leader_kill":
+			return 1 if quest["have"] > 0 or hunt.leader_killed else 0
+		"calm", "melee", "net", "bow":
+			if quest["have"] > 0:
+				return 1
+			var boars: int = hunt.count_all(BoarOutcome.Kind.DEAD) + hunt.count_all(BoarOutcome.Kind.CAPTURED)
+			var fits: bool = hunt.returned and not hunt.gathering and boars >= MIN_BOARS
+			if quest["kind"] == "calm":
+				fits = fits and hunt.count_all(BoarOutcome.Kind.ESCAPED) == 0
+			else:
+				fits = fits and hunt.weapons_used.keys() == [quest["kind"]]
+			return 1 if fits else 0
 	return quest["have"]
 
 

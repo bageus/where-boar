@@ -54,6 +54,9 @@ const PORTER_ARROWS := 6
 ## Camp item "item_saddle_<boar type id>" puts a saddle on a caught boar of that type.
 const SADDLE_PREFIX := "item_saddle_"
 
+## Weapon classes used so far this hunt (see Hunt.weapons_used).
+var used_classes: Dictionary = {}
+
 ## Spears carried right now; thrown ones are picked up again.
 var spear_kinds: Array[String] = ["flint"]
 var max_spears := MAX_SPEARS
@@ -132,6 +135,11 @@ func equip(items: Dictionary) -> void:
 	nets = mini(items.get(NET_ID, 0), net_cap)
 	arrows = mini(items.get(ARROW_ID, 0), arrow_cap)
 	stones = mini(items.get(STONE_ID, 0), stone_cap)
+
+
+## Notes a real attack for the "only melee / net / bow" quests; a thrown spear counts as ranged.
+func mark_attack(weapon: Weapon, thrown := false) -> void:
+	used_classes[{Weapon.NET: "net", Weapon.BOW: "bow", Weapon.SLING: "ranged"}.get(weapon, "ranged" if thrown else "melee")] = true
 
 
 func has(weapon: Weapon) -> bool:

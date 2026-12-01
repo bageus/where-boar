@@ -488,6 +488,7 @@ func _on_downed() -> void:
 
 func _end() -> void:
 	hunt.used_items = _hunter.loadout.used.duplicate()
+	hunt.weapons_used = _hunter.loadout.used_classes.duplicate()
 	var held_types := []
 	for boar in $Boars.get_children():
 		if boar.state_name() == "TRAPPED":
