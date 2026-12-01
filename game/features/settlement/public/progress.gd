@@ -32,6 +32,8 @@ var carried: Dictionary = {}
 var materials: Dictionary = {}
 ## The bought hut: its camp slot and its look (one of the five variants, kept for good; issue #22); -1 = none.
 var hut_slot := -1
+## Unix time the burdock-leaf bait in the hut was last taken (issue #57); a new one grows after 24 hours.
+var leaf_taken_at := 0
 var hut_variant := -1
 ## Tusks given to building the forge (issue #11).
 var forge := 0
@@ -349,6 +351,22 @@ func team() -> PackedStringArray:
 	return names
 
 
+## True once a day has passed since the leaf bait was taken (never taken counts as ready).
+func leaf_ready(now: int) -> bool:
+	return now - leaf_taken_at >= ShopCatalog.LEAF_RESPAWN
+
+
+## Takes today's bait off the hut's leaf into the gear; "" when it has not grown back yet.
+func take_leaf_bait(now: int, rng := RandomNumberGenerator.new()) -> String:
+	if not leaf_ready(now):
+		return ""
+	var baits := ShopCatalog.LEAF_BAITS
+	var item_id: String = baits[rng.randi() % baits.size()]
+	items[item_id] = items.get(item_id, 0) + 1
+	leaf_taken_at = now
+	return item_id
+
+
 func owns(item_id: String) -> bool:
 	return items.get(item_id, 0) > 0
 
@@ -357,7 +375,7 @@ func to_dict() -> Dictionary:
 	return {"tusks": tusks, "caught": caught.duplicate(), "items": items.duplicate(), "helpers": helpers.duplicate(),
 		"pen": pen.duplicate(), "hunts": hunts, "kit": true, "companion": companion, "mount": mount,
 		"carried": carried.duplicate(), "materials": materials.duplicate(),
-		"hut_slot": hut_slot, "hut_variant": hut_variant, "forge": forge, "quests": quests.to_dict(),
+		"hut_slot": hut_slot, "leaf_taken_at": leaf_taken_at, "hut_variant": hut_variant, "forge": forge, "quests": quests.to_dict(),
 		"clan": clan.to_dict() if clan else {}, "trophies": trophies.duplicate(), "blessed_until": blessed_until, "enchanted_until": enchanted_until,
 		"paint": paint.duplicate(), "paints": paints.duplicate()}
 
@@ -387,6 +405,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	if slot >= 0 and slot < 6 and variant >= 0 and variant < 5:
 		progress.hut_slot = slot
 		progress.hut_variant = variant
+	progress.leaf_taken_at = maxi(0, int(data.get("leaf_taken_at", 0)))
 	progress.forge = maxi(0, int(data.get("forge", 0)))
 	var saved_quests: Variant = data.get("quests")
 	progress.quests = QuestBoard.from_dict(saved_quests if saved_quests is Dictionary else {})

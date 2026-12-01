@@ -109,6 +109,12 @@ const FORGE_COST := 100000
 ## Clan tent tier prices from Uncommon up (issue #51); tier names as clan.gd TIER_NAMES.
 const CLAN_TENT_PRICES := {"Uncommon": 100000, "Rare": 1000000, "Epic": 10000000, "Legendary": 100000000}
 
+## Huts (issue #74): six stand in camp, only these two are for sale; the rest are taken by other clansmen.
+const HUT_OFFERS := [0, 3]
+## The leaf bait in a bought hut grows back after a day (issue #57); which baits it can bear (ASSUMPTION).
+const LEAF_RESPAWN := 86400
+const LEAF_BAITS := ["item_acorns", "item_red_berries", "item_blueberries", "item_apple"]
+
 ## Gear box (issue #15): how much of each slot the hunter takes on a hunt; a hired helper (porter or tavern
 ## crewman) doubles baits and traps. "weapon" counts kinds (all spears are one), "bait" and "trap" count
 ## pieces. The knife is always carried; "main" is the club; "tool" is one forge upgrade. Items with no slot

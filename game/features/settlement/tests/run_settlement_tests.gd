@@ -33,6 +33,7 @@ func _init() -> void:
 	failures += _check(_quests_accept_progress_claim(), "quests are drawn, accepted, met by hunts or materials and claimed once")
 	failures += _check(_hut_and_board_survive_save(), "the bought hut, forge gifts, materials and quests survive a save")
 	failures += _check(_ride_a_saddled_boar(), "the pens pick which saddled boar is ridden; only its saddle goes on the hunt")
+	failures += _check(_leaf_bait_daily(), "the hut leaf gives one bait a day and the time survives a save")
 	failures += _check(_sell_birds_and_baits(), "cages sell caught birds, the hunting hut sells baits back")
 	failures += _check(_gear_box_caps(), "the gear box packs 2 weapon kinds, 3 baits, 1 trap; a helper doubles baits and traps")
 	print("settlement tests: %d failure(s)" % failures)
@@ -336,6 +337,15 @@ func _ride_a_saddled_boar() -> bool:
 	var back := Progress.from_dict(progress.to_dict())
 	return locked and first and picked and taken.has("item_saddle_armored_black") and not taken.has("item_saddle_runner_grey") \
 		and back.riding() == "armored_black"
+
+
+func _leaf_bait_daily() -> bool:
+	var progress := Progress.new()
+	var first := progress.take_leaf_bait(100000)
+	var again := progress.take_leaf_bait(100000 + 3600)
+	var back: Progress = Progress.from_dict(progress.to_dict())
+	var next: String = back.take_leaf_bait(100000 + ShopCatalog.LEAF_RESPAWN)
+	return first != "" and again == "" and next != "" and back.leaf_taken_at > 100000
 
 
 func _sell_birds_and_baits() -> bool:
