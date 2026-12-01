@@ -22,6 +22,9 @@ var _fly_velocity := Vector3.ZERO
 func _physics_process(_delta: float) -> void:
 	if not _landed:
 		_fly_velocity = linear_velocity
+		# An arrow noses down along its arc (#34).
+		if pickup_kind == "arrow" and _fly_velocity.length() > 1.0:
+			global_transform.basis = Basis.looking_at(_fly_velocity)
 
 
 func _ready() -> void:

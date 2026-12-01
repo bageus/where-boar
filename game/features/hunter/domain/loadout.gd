@@ -60,9 +60,11 @@ var max_spears := MAX_SPEARS
 var spears: int:
 	get:
 		return spear_kinds.size()
+## Seconds left before a spear is back in hand after a throw (#31).
+var rearm := 0.0
 var spear_in_hand: bool:
 	get:
-		return not spear_kinds.is_empty()
+		return not spear_kinds.is_empty() and rearm <= 0.0
 ## Kind of the spear in hand ("" when none).
 var spear_kind: String:
 	get:

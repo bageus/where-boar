@@ -45,7 +45,7 @@ visible = false
 transform = Transform3D(0.2275, -0.1414, -0.625, 0.04835, 0.6651, -0.1329, 0.639, 0, 0.2326, 0, 0, 0)
 
 [node name="Knife" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.1, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.05, 0.05, -0.15)
 visible = false
 
 [node name="Model" parent="Knife" instance=ExtResource("8_knife")]

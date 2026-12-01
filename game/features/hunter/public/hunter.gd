@@ -41,6 +41,7 @@ const CROUCH_SPEED := 2.0
 const JUMP_SPEED := 4.5
 const LUNGE_SPEED := 10.0
 const THROW_SPEED := 18.0
+const SPEAR_REARM_SECONDS := 0.9  # next spear drawn from behind the back after a throw (#31)
 ## Holding the aim charges the throw over AIM_CHARGE_SECONDS; power scales the spear's speed and range.
 const AIM_CHARGE_SECONDS := 1.0
 const WEAK_THROW_SCALE := 0.5
@@ -61,17 +62,16 @@ const CHARGED_WEAPONS := [
 const CHARGED_DAMAGE_SCALE := 2.0
 const CHARGED_RANGE_SCALE := 1.6
 const SLING_SPEED := 24.0
+const ARROW_MIN_SPEED := 3.0  # a click sheds the arrow 1-2 m away; arrows fall, so aim high at far targets (#34)
 const ARROW_SPEED := 40.0
 ## Throw speed caps (owner, 2026-10-28): range net < spear < sling < bow; charge cannot exceed them.
 const NET_SPEED := 10.0
-## A net reaches at most 15 m on flat ground (owner, 2026-11-01). A throw at 45° lands v²/g away at gravity 9.8,
-## so the speed cap is sqrt(15 * 9.8) ≈ 12.12 m/s; shallower throws land nearer.
+## A net reaches at most 15 m on flat ground (owner, 2026-11-01): a 45° throw lands v²/g away, so the cap is sqrt(15 * 9.8).
 const NET_MAX_SPEED := 12.12
 const SPEAR_MAX_SPEED := 22.0
 const SLING_MAX_SPEED := 30.0
 const PICKUP_RADIUS := 2.5
-## Pickups within this distance glow; checked a few times a second to stay cheap.
-const HIGHLIGHT_RADIUS := 8.0
+const HIGHLIGHT_RADIUS := 8.0  # pickups within this distance glow; checked a few times a second
 var _highlight_timer := 0.0
 const EYE_HEIGHT := 1.6
 const CROUCH_EYE_HEIGHT := 1.0
@@ -420,14 +420,15 @@ func _physics_process(delta: float) -> void:
 		speed *= WADE_SPEED_SCALE
 	var aiming := (weapon == Weapon.SPEAR and loadout.spear_in_hand and Input.is_action_pressed("aim")) \
 			or (_holding_attack and weapon in CHARGED_WEAPONS)
+	loadout.rearm = maxf(0.0, loadout.rearm - delta)
 	_aim_power = minf(1.0, _aim_power + delta / AIM_CHARGE_SECONDS) if aiming else 0.0
-	var zoom := aiming and weapon != Weapon.CLUB
-	_camera.fov = lerpf(_camera.fov, _base_fov * (AIM_ZOOM if zoom else 1.0), minf(1.0, 12.0 * delta))
+	_camera.fov = lerpf(_camera.fov, _base_fov * (AIM_ZOOM if aiming and weapon != Weapon.CLUB else 1.0), minf(1.0, 12.0 * delta))
 	_hud.show_throw_power(aiming, _aim_power)
 	var armed: bool = {Weapon.SPEAR: loadout.spear_in_hand, Weapon.NET: loadout.nets > 0,
 			Weapon.SLING: loadout.stones > 0, Weapon.BOW: loadout.arrows > 0}.get(weapon, true)
 	$Camera/Hands.set_spear_kind(loadout.spear_kind)
 	$Camera/Hands.pose(weapon, armed, aiming, _aim_power, delta)
+	$ShadowBody.hold(weapon, armed, loadout.spear_kind)
 	var direction := transform.basis * Vector3(input.x, 0.0, input.y)
 	if is_on_floor():
 		_steer_in_air = false
@@ -476,7 +477,8 @@ func _attack() -> void:
 	match weapon:
 		Weapon.SPEAR:
 			if Input.is_action_pressed("aim"):
-				if loadout.throw_spear():
+				if loadout.spear_in_hand and loadout.throw_spear():
+					loadout.rearm = SPEAR_REARM_SECONDS
 					Sfx.play(self, "spear_shot")
 					var spear := _throw(SpearScene, minf(THROW_SPEED * lerpf(WEAK_THROW_SCALE, STRONG_THROW_SCALE, power), SPEAR_MAX_SPEED))
 					spear.kind = loadout.thrown_kind
@@ -516,7 +518,7 @@ func _attack() -> void:
 				$Camera/Hands.strike()
 				Sfx.play(self, "arrow_shot")
 				Sfx.play(self, "bow_attack", -3.0)
-				var arrow := _throw(ArrowScene, ARROW_SPEED)
+				var arrow := _throw(ArrowScene, lerpf(ARROW_MIN_SPEED, ARROW_SPEED, power))
 				arrow.damage = roundi(arrow.damage * lerpf(1.0, CHARGED_DAMAGE_SCALE, power))
 			else:
 				Sfx.play(self, "no_ammo", -3.0)

@@ -11,12 +11,17 @@ const RAISED := Vector3(0.3, -0.05, -0.3)
 const PULL_BACK := 0.25
 ## Drawing the bow or slingshot: held up near the middle of the view; the string or bands pull back, not the hands.
 const DRAWN := Vector3(0.12, -0.3, -0.55)
+## The bow sits right of and higher than the other weapons so the arrow tip meets the crosshair's height and lies
+## to its right (#33).
+const BOW_REST := Vector3(0.4, -0.15, -0.5)
+const BOW_DRAWN := Vector3(0.46, -0.06, -0.55)
 const RAISED_TILT := 0.25
 const STAB_REACH := 0.45
 const STAB_SECONDS := 0.18
 const FOLLOW_RATE := 14.0
 
 var _striking := false
+var _was_armed := true
 var _spear_kind := "flint"
 
 ## Children in Loadout.Weapon order: spear, net, club, sling, bow, knife.
@@ -42,6 +47,10 @@ func set_spear_kind(kind: String) -> void:
 ## weapon: the selected Loadout.Weapon; armed: false when it is spent (spear thrown, no nets, stones or arrows).
 ## Aiming with power 0..1 raises the spear and draws the bow or slingshot.
 func pose(weapon: int, armed: bool, aiming: bool, power: float, delta: float) -> void:
+	# A fresh spear is drawn up from behind the back after a throw (#31).
+	if weapon == Loadout.Weapon.SPEAR and armed and not _was_armed:
+		position = REST + Vector3(0.1, -0.5, 0.35)
+	_was_armed = armed
 	for i in _models.size():
 		_models[i].visible = i == weapon and (armed or i in [Loadout.Weapon.SLING, Loadout.Weapon.BOW])
 	$Sling/Model.pose(armed, aiming and weapon == Loadout.Weapon.SLING, power, delta)
@@ -51,9 +60,11 @@ func pose(weapon: int, armed: bool, aiming: bool, power: float, delta: float) ->
 	var target := RAISED + Vector3(0.0, 0.0, PULL_BACK * power) if aiming else REST
 	if aiming and weapon in [Loadout.Weapon.SLING, Loadout.Weapon.BOW]:
 		target = DRAWN
+	if weapon == Loadout.Weapon.BOW:
+		target = BOW_DRAWN if aiming else BOW_REST
 	var t := minf(1.0, FOLLOW_RATE * delta)
 	position = position.lerp(target, t)
-	rotation.x = lerpf(rotation.x, RAISED_TILT if aiming and target != DRAWN else 0.0, t)
+	rotation.x = lerpf(rotation.x, RAISED_TILT if aiming and target not in [DRAWN, BOW_DRAWN] else 0.0, t)
 
 
 ## A short jab forward and back (stab, club swing, net cast, sling or bow shot).
