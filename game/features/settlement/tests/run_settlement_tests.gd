@@ -27,6 +27,7 @@ func _init() -> void:
 	failures += _check(_forge_takes_gifts_until_built(), "the forge takes gifts until its cost is reached")
 	failures += _check(_forge_recipes_need_forge_and_metal(), "forge recipes need the built forge, tusks and metal parts")
 	failures += _check(_trophies_paint_and_blessing(), "hunts roll rare trophies, paint is bought and used up, the shaman's clock, all saved")
+	failures += _check(_hunter_spots_and_tent_tiers(), "painted hunter parts cost one coat each and survive a save, clan tent tiers are bought in order")
 	failures += _check(_clan_supplies_refill_and_lend(), "the tent's quiver, basket and weapon stand refill with time, fill the hunter and lend one weapon per hunt")
 	failures += _check(_clan_stew_lasts_and_grows(), "the clan stew is eaten once per buff, which lasts longer and works harder with the level")
 	failures += _check(_clan_needs_hut_and_tent(), "a clan is founded with the hut, its clan tent and a name, rates its hunts and survives a save")
@@ -118,6 +119,24 @@ func _trophies_paint_and_blessing() -> bool:
 		and not Shaman.active(7200 + 600) and Shaman.seconds_left(7200 + 600) == 3000
 	return rare and paint and clock and back.paint == {"hut": "white", "mount": "red"} and back.paints == progress.paints \
 		and back.trophies == {"lucky_coin": 1} and back.blessed_until == 5000
+
+
+func _hunter_spots_and_tent_tiers() -> bool:
+	var progress := Progress.new()
+	progress.tusks = 100000
+	progress.clan = Progress.Clan.new()
+	progress.clan.name = "Tuskers"
+	progress.buy_paint("red")
+	var coat: int = progress.paints["red"]
+	var stroke: bool = progress.paint_part("lanky", "Рот", "red") and progress.paint_part("lanky", "Шея", "white") \
+		and progress.paints["red"] == coat - 1 and not progress.paint_part("lanky", "Рот", "nope")
+	var back := Progress.from_dict(JSON.parse_string(JSON.stringify(progress.to_dict())))
+	var saved: bool = back.spots["lanky"]["Рот"] == ShopCatalog.PAINTS["red"]["color"] and back.spots["lanky"].size() == 2
+	progress.wash_spots("lanky")
+	progress.tusks = 100000
+	var tiers: bool = progress.clan.tier_name() == "New" and progress.buy_tent_tier() and progress.clan.tier_name() == "Uncommon" \
+		and progress.tusks == 0 and not progress.buy_tent_tier() and Progress.Clan.from_dict(progress.clan.to_dict()).tier_name() == "Uncommon"
+	return stroke and saved and progress.spots.is_empty() and tiers
 
 
 func _clan_supplies_refill_and_lend() -> bool:

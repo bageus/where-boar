@@ -53,6 +53,8 @@ var enchanted_until := 0
 ## Beauty hut (issue #18): paint target ("hut", "mount") -> colour id, and colour id -> units of paint bought.
 var paint: Dictionary = {}
 var paints: Dictionary = {}
+## Painted parts of each hunter model: kind -> {part name -> "#rrggbb"}, see HunterPaint.
+var spots: Dictionary = {}
 
 
 ## Adds a finished hunt's tusks, live catches and forest finds and takes spent consumables out of stock.
@@ -162,6 +164,36 @@ func paint_target(target: String, color_id: String) -> bool:
 		paints[color_id] -= 1
 	paint[target] = color_id
 	return true
+
+
+## Paints one part of the hunter of this kind; a paid colour uses one coat (false when out of it).
+func paint_part(kind: String, part: String, color_id: String) -> bool:
+	if not ShopCatalog.PAINTS.has(color_id) or part == "":
+		return false
+	if ShopCatalog.PAINTS[color_id]["price"] > 0:
+		if paints.get(color_id, 0) <= 0:
+			return false
+		paints[color_id] -= 1
+	if not spots.has(kind):
+		spots[kind] = {}
+	spots[kind][part] = ShopCatalog.PAINTS[color_id]["color"]
+	return true
+
+
+## Buys the next clan tent tier with tusks (issue #51); false without a clan, tusks or a higher tier.
+func buy_tent_tier() -> bool:
+	if clan == null:
+		return false
+	var price: int = clan.next_tent_price()
+	if price == 0 or not spend(price):
+		return false
+	clan.bought_tier = maxi(clan.level() + 1, 2)
+	return true
+
+
+## Washes the hunter of this kind back to its own colours.
+func wash_spots(kind: String) -> void:
+	spots.erase(kind)
 
 
 ## Founding a clan takes the hut and its clan tent upgrade and a name (issue #27); false and no clan otherwise.
@@ -377,7 +409,7 @@ func to_dict() -> Dictionary:
 		"carried": carried.duplicate(), "materials": materials.duplicate(),
 		"hut_slot": hut_slot, "leaf_taken_at": leaf_taken_at, "hut_variant": hut_variant, "forge": forge, "quests": quests.to_dict(),
 		"clan": clan.to_dict() if clan else {}, "trophies": trophies.duplicate(), "blessed_until": blessed_until, "enchanted_until": enchanted_until,
-		"paint": paint.duplicate(), "paints": paints.duplicate()}
+		"paint": paint.duplicate(), "paints": paints.duplicate(), "spots": spots.duplicate(true)}
 
 
 ## Unknown or malformed fields fall back to defaults instead of failing the load.
@@ -415,6 +447,14 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	progress.blessed_until = maxi(0, int(data.get("blessed_until", 0)))
 	progress.enchanted_until = maxi(0, int(data.get("enchanted_until", 0)))
 	progress.paints = _counts(data.get("paints", {}))
+	var saved_spots: Variant = data.get("spots")
+	if saved_spots is Dictionary:
+		for kind in saved_spots:
+			if saved_spots[kind] is Dictionary:
+				progress.spots[str(kind)] = {}
+				for part in saved_spots[kind]:
+					if str(saved_spots[kind][part]).is_valid_html_color():
+						progress.spots[str(kind)][str(part)] = str(saved_spots[kind][part])
 	var saved_paint: Variant = data.get("paint")
 	if saved_paint is Dictionary:
 		for target in saved_paint:

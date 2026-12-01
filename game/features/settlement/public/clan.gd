@@ -4,6 +4,7 @@ extends RefCounted
 ## Single player until co-op (GAME_SPEC 19), so the chief is the only member and the join rules are kept
 ## for later; the rating counts the clan's deeds since it was founded. Plain data in and out (to_dict/from_dict).
 
+const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
 
 ## Icons a chief can pick: file names in assets/icon/items/.
 const ICONS: Array[String] = ["tusk", "spear", "bow", "club", "rooster", "turkey", "feather", "flower", "frog", "mushroom"]
@@ -30,6 +31,8 @@ var motto := ""
 var rules: Dictionary = {}
 ## Deeds since founding: rule ids hunts, kills, captures, terminators -> count.
 var deeds := {"hunts": 0, "kills": 0, "captures": 0, "terminators": 0}
+## Tent tier bought with tusks (issue #51); the tent shows the better of this and the rating's tier.
+var bought_tier := 0
 ## Unix time the clan stew's buff wears off (issue #23).
 var stew_until := 0
 ## Tent supplies (issue #50): id -> {"n": stock when last touched, "t": unix time of that}.
@@ -80,7 +83,13 @@ func level() -> int:
 	for i in TIERS.size():
 		if rating() >= TIERS[i]:
 			at = i
-	return at
+	return maxi(at, bought_tier)
+
+
+## Tusks for the next tier above the tent's now (Uncommon and up, in order), 0 when it is the top.
+func next_tent_price() -> int:
+	var next := maxi(level() + 1, 2)
+	return 0 if next >= TIER_NAMES.size() else ShopCatalog.CLAN_TENT_PRICES[TIER_NAMES[next]]
 
 
 func tier_name() -> String:
@@ -136,7 +145,7 @@ func achievements() -> Array[String]:
 
 func to_dict() -> Dictionary:
 	return {"name": name, "icon": icon, "motto": motto, "rules": rules.duplicate(), "deeds": deeds.duplicate(),
-		"stew_until": stew_until, "supplies": supplies.duplicate(true)}
+		"bought_tier": bought_tier, "stew_until": stew_until, "supplies": supplies.duplicate(true)}
 
 
 ## Malformed fields fall back to defaults; an empty name means no clan (null).
@@ -151,6 +160,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	var saved := _counts(data.get("deeds", {}), POINTS)
 	for deed in clan.deeds:
 		clan.deeds[deed] = saved.get(deed, 0)
+	clan.bought_tier = clampi(int(data.get("bought_tier", 0)), 0, TIER_NAMES.size() - 1)
 	clan.stew_until = maxi(0, int(data.get("stew_until", 0)))
 	var saved_supplies: Variant = data.get("supplies")
 	if saved_supplies is Dictionary:
