@@ -184,3 +184,4 @@ Unapproved ideas and possible future features belong here.
 | P3-131 | 3 | Beauty and trophy leftovers (#18, #19): paint the hunter and gear, decoration icons, 3D preview in the beauty window, trophies on the clan tent and hut walls, lime/berry/flower dyes; which birds can be trained (owner: only bought ones; needs a rule for buying birds) | P3-117 | TODO |
 | P3-133 | 3 | Wave 2 level editor (#29 rest, #37, #47, #52): scatter button, brush wheel/RMB, escape zone palette entry, hut and clan tent placement slots, clan deeds editable | P3-101 | DONE |
 | P3-135 | 3 | Wave 2 weapons (#30-#34): shadow holds the weapon, spear re-arm delay, knife point forward, bow right/up of the crosshair, arrow arc by draw strength | P3-130 | DONE |
+| P3-136 | 3 | Hit and hand animations (#44, visuals of #31/#32): untwisted arm poses, strikes toward the centre, bow turned, net/sling/jump/re-arm clips | P3-135 | DONE |

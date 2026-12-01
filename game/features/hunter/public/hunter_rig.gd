@@ -1,15 +1,19 @@
 extends RefCounted
 
 ## The owner's rigged hunters (assets/models/hunter/*.glb, owner 2026-11-23) come without animations: this
-## gives each instance an AnimationPlayer with idle, walk, run, sneak, ride, sit, attack (spear or net throw),
-## strong_attack (two-handed smash), club_swing, club_heavy, thrust (spear or knife), spear_heavy and bow_shot,
-## built from poses on their 24-bone rig (root, pelvis,
+## gives each instance an AnimationPlayer with idle, walk, run, sneak, ride, sit, jump, attack (spear throw),
+## net_throw, strong_attack (two-handed smash), club_swing, club_heavy, thrust (spear or knife), spear_heavy,
+## spear_rearm (a new spear from behind the back), bow_shot and sling_shot, built from poses on their 24-bone rig (root, pelvis,
 ## spine, chest, neck, head, clavicle/upper_arm/forearm/hand/thumb.L|R, thigh/shin/foot/toe.L|R).
 ## Poses are rotations in the model's rest frame (+X the left hand, +Y up, +Z the front), each applied
 ## before the parent's: a bone's local rotation is parent_rest⁻¹ · pose · rest. Right side mirrors left.
 
 const LOOPS: Array[String] = ["idle", "walk", "run", "sneak", "ride", "sit"]
 const LOOSE_TIME := 34.0 / 30.0  # bow_shot: string released, as the cavemen's (tools/rig_cavemen.py)
+## Attack arm poses solved so the arms do not twist (#44, tools/solve_arm_poses.py).
+const Arm = preload("res://game/features/hunter/public/hunter_arm_poses.gd")
+## Re-arming the spear after a throw takes this long (#31, Loadout.rearm).
+const REARM_TIME := 0.9
 const ARM_DOWN := -72.0  # T-pose arms lowered to the sides
 ## Heavy blows (owner, 2026-11-23): the swing's wind-up is held this long, as while the attack is charged.
 const CHARGE_HOLD := 0.8
@@ -111,7 +115,11 @@ static func _build(skeleton: Skeleton3D, path: String) -> AnimationLibrary:
 		"sneak": [1.3, _gait(1.3, 18.0, 25.0, 10.0, 40.0, 0.02, 25.0, -0.16, -45.0, 70.0)],
 		"ride": [0.8, _ride()],
 		"sit": [4.0, _sit(sit_drop)],
+		"jump": [0.8, _jump()],
 		"attack": [1.0, _throw()],
+		"net_throw": [1.0, _net()],
+		"sling_shot": [1.2, _sling()],
+		"spear_rearm": [REARM_TIME, _rearm()],
 		"strong_attack": [1.2, _smash()],
 		"bow_shot": [1.6, _bow()],
 		"club_swing": [1.0, _club()],
@@ -121,6 +129,7 @@ static func _build(skeleton: Skeleton3D, path: String) -> AnimationLibrary:
 	}
 	for clip: String in clips:
 		library.add_animation(clip, _clip(skeleton, path, clips[clip][0], clips[clip][1], clip in LOOPS))
+	library.get_animation("jump").loop_mode = Animation.LOOP_NONE  # stays tucked while airborne
 	return library
 
 
@@ -199,27 +208,60 @@ static func _sit(drop: float) -> Array:
 	return keys
 
 
-## Spear thrown with the right hand: wound up over the shoulder, hurled forward, follow-through.
+## A solved arm key (tools/solve_arm_poses.py) with the torso it was solved for and any other bones.
+static func _arm(key: String, extra := {}) -> Dictionary:
+	var pose: Dictionary = Arm.POSES[key].duplicate()
+	pose.merge(extra, true)
+	return pose
+
+
+## Takeoff crouch with the arms back, spring up with the arms forward, knees tucked in the air.
+static func _jump() -> Array:
+	var tuck := {"thigh.L": rx(-70.0), "shin.L": rx(95.0), "thigh.R": rx(-45.0), "shin.R": rx(75.0),
+			"foot.L": rx(-15.0), "foot.R": rx(-10.0), "upper_arm.L": rx(-25.0) * rz(ARM_DOWN + 45.0), "forearm.L": ry(-30.0),
+			"spine": rx(8.0)}
+	return [
+		[0.0, _stand({"thigh.L": rx(-30.0), "shin.L": rx(55.0), "foot.L": rx(-25.0), "thigh.R": rx(-30.0),
+				"shin.R": rx(55.0), "foot.R": rx(-25.0), "pelvis": -0.08, "spine": rx(15.0),
+				"upper_arm.L": rx(35.0) * rz(ARM_DOWN), "forearm.L": ry(-20.0)})],
+		[0.18, _stand({"foot.L": rx(25.0), "foot.R": rx(25.0), "upper_arm.L": rx(-70.0) * rz(ARM_DOWN + 20.0),
+				"forearm.L": ry(-15.0), "spine": rx(-4.0)})],
+		[0.45, _stand(tuck)],
+		[0.8, _stand(tuck)],
+	]
+
+
+## Spear thrown with the right hand: held back over the shoulder pointing forward, hurled from above the
+## shoulder, follow-through; the left arm points ahead for balance.
 static func _throw() -> Array:
+	var left := {"upper_arm.L": rx(-50.0) * rz(ARM_DOWN + 30.0), "forearm.L": ry(-20.0)}
 	return [
 		[0.0, _stand()],
-		[0.35, _stand({"upper_arm.R": rx(-30.0) * rz(-60.0), "forearm.R": ry(70.0),
-				"upper_arm.L": rx(-50.0) * rz(ARM_DOWN + 30.0), "chest": ry(-25.0), "spine": rx(-8.0)})],
-		# Arms wide of the body: the plump hunter's belly swallowed them close in.
-		[0.55, _stand({"upper_arm.R": rx(-80.0) * rz(-ARM_DOWN - 30.0), "forearm.R": ry(5.0),
-				"upper_arm.L": rx(-20.0) * rz(ARM_DOWN + 15.0), "chest": ry(10.0), "spine": rx(15.0)})],
-		[0.8, _stand({"upper_arm.R": rx(-45.0) * rz(-ARM_DOWN - 30.0), "forearm.R": ry(10.0), "chest": ry(5.0), "spine": rx(18.0)})],
+		[0.35, _stand(_arm("throw_back", left.merged({"spine": rx(-8.0), "chest": ry(-25.0)})))],
+		[0.55, _stand(_arm("throw_release", {"spine": rx(10.0), "chest": ry(10.0), "upper_arm.L": rx(-20.0) * rz(ARM_DOWN + 15.0)}))],
+		[0.8, _stand(_arm("throw_follow", {"spine": rx(18.0), "chest": ry(15.0)}))],
 		[1.0, _stand()],
 	]
 
 
-## Two-handed smash: both arms up over the head, then down in front, bending forward.
+## Net in the right hand: swung back low, tossed up and forward underhand, the hand following it up.
+static func _net() -> Array:
+	var release := _arm("net_release", {"spine": rx(-4.0), "chest": ry(12.0)})
+	return [
+		[0.0, _stand()],
+		[0.3, _stand(_arm("net_back", {"spine": rx(8.0), "chest": ry(-20.0), "upper_arm.L": rx(-30.0) * rz(ARM_DOWN + 10.0)}))],
+		[0.55, _stand(release)], [0.75, _stand(release)], [1.0, _stand()],
+	]
+
+
+## Two-handed smash: both arms up over the head, then down in front, bending forward. The wind-up stays
+## above the head instead of going far back (#44).
 static func _smash() -> Array:
 	return [
 		[0.0, _stand()],
 		# Up through the sides and kept wide over the head: straight up, the arms went through head and belly.
-		[0.2, _stand({"upper_arm.L": rx(-10.0) * rz(-5.0), "forearm.L": ry(-10.0), "spine": rx(-5.0)})],
-		[0.45, _stand({"upper_arm.L": rx(-30.0) * rz(55.0), "forearm.L": ry(-20.0), "spine": rx(-12.0)})],
+		[0.2, _stand({"upper_arm.L": rx(-10.0) * rz(-5.0), "forearm.L": ry(-10.0), "spine": rx(-3.0)})],
+		[0.45, _stand({"upper_arm.L": rx(-15.0) * rz(50.0), "forearm.L": ry(-20.0), "spine": rx(-5.0)})],
 		[0.7, _stand({"upper_arm.L": rx(-75.0) * rz(-40.0), "forearm.L": ry(-10.0), "spine": rx(30.0),
 				"pelvis": -0.08, "thigh.L": rx(-15.0), "shin.L": rx(25.0)})],
 		[0.95, _stand({"upper_arm.L": rx(-70.0) * rz(-40.0), "forearm.L": ry(-10.0), "spine": rx(28.0),
@@ -228,17 +270,14 @@ static func _smash() -> Array:
 	]
 
 
-## Bow arm straight out in front, bow upright; the right fist draws the string back to the cheek with the
-## arrow running on from it, and lets go at LOOSE_TIME. Arm rotations solved for the fist's place and the
-## weapon's direction (tools/solve_arm_poses.py), so they are quaternions, not angles.
+## Body turned right and the head back to the target; bow arm out front with the bow upright (#44: turned
+## round, the string toward the hunter), the right fist draws past the right cheek, not through the head,
+## and lets go at LOOSE_TIME.
 static func _bow() -> Array:
-	var aim := {"upper_arm.L": Quaternion(0.514, 0.636, 0.454, -0.353), "forearm.L": Quaternion(0.000, 0.000, 0.000, 1.000), "hand.L": Quaternion(-0.002, 0.084, 0.095, 0.992), "chest": ry(-20.0), "head": ry(20.0)}
-	var nock := aim.duplicate()
-	nock.merge({"upper_arm.R": Quaternion(0.279, -0.685, -0.652, -0.167), "forearm.R": Quaternion(0.000, -0.000, 0.000, 1.000), "hand.R": Quaternion(0.001, -0.014, 0.009, 1.000)}, true)
-	var drawn := aim.duplicate()
-	drawn.merge({"upper_arm.R": Quaternion(0.305, -0.746, -0.591, 0.028), "forearm.R": Quaternion(0.000, -0.000, 0.000, 1.000), "hand.R": Quaternion(-0.002, -0.167, -0.152, 0.974)}, true)
-	var loose := aim.duplicate()
-	loose.merge({"upper_arm.R": Quaternion(0.391, -0.768, -0.480, 0.165), "forearm.R": Quaternion(0.000, -0.000, 0.000, 1.000), "hand.R": Quaternion(0.001, -0.357, -0.226, 0.906)}, true)
+	var aim := _arm("bow_aim", {"chest": ry(-40.0), "head": ry(40.0)})
+	var nock := _arm("bow_nock", aim)
+	var drawn := _arm("bow_drawn", aim)
+	var loose := _arm("bow_loose", aim)
 	return [
 		[0.0, _stand()], [0.3, _stand(nock)], [0.55, _stand(nock)], [1.0, _stand(drawn)],
 		[LOOSE_TIME - 0.03, _stand(drawn)], [LOOSE_TIME + 0.05, _stand(loose)], [1.4, _stand(loose)],
@@ -246,27 +285,45 @@ static func _bow() -> Array:
 	]
 
 
-## Club in the right hand: raised up and back over the shoulder, club pointing back, then brought down hard
-## in front.
+## Slingshot: the fork out front in the left fist, the right fist pulls the bands back under the right
+## cheek, holds, lets go.
+static func _sling() -> Array:
+	var aim := _arm("sling_aim", {"chest": ry(-25.0), "head": ry(25.0)})
+	var drawn := _arm("sling_drawn", aim)
+	var loose := _arm("sling_loose", aim)
+	return [[0.0, _stand()], [0.3, _stand(drawn)], [0.75, _stand(drawn)], [0.82, _stand(loose)],
+			[1.0, _stand(loose)], [1.2, _stand()]]
+
+
+## Club in the right hand: raised beside the head, club up and a little back, then brought down hard in
+## front of the middle of the body (#44: not off to the side).
 static func _club() -> Array:
-	var raised := {"upper_arm.R": Quaternion(0.580, -0.792, -0.183, 0.056), "forearm.R": Quaternion(0.000, -0.000, 0.000, 1.000), "hand.R": Quaternion(0.002, -0.113, -0.041, 0.993), "chest": ry(-20.0), "spine": rx(-8.0)}
-	var struck := {"upper_arm.R": Quaternion(0.581, 0.043, -0.803, 0.124), "forearm.R": Quaternion(0.000, -0.000, 0.000, 1.000), "hand.R": Quaternion(0.012, -0.439, -0.096, 0.893), "chest": ry(15.0), "spine": rx(18.0), "pelvis": -0.04}
+	var raised := _arm("club_raised", {"chest": ry(-15.0), "spine": rx(-5.0)})
+	var struck := _arm("club_struck", {"chest": ry(18.0), "spine": rx(16.0), "pelvis": -0.04})
 	return [[0.0, _stand()], [0.35, _stand(raised)], [0.5, _stand(struck)], [0.75, _stand(struck)], [1.0, _stand()]]
 
 
-## Spear or knife in the right hand, held low: drawn back by the hip, then jabbed straight forward.
+## Spear or knife in the right hand, held low: drawn back by the hip, then jabbed straight forward in front
+## of the middle of the body (#44).
 static func _thrust() -> Array:
-	var low := {"upper_arm.R": Quaternion(-0.022, 0.208, 0.873, 0.440), "forearm.R": Quaternion(0.000, -0.000, 0.000, 1.000), "hand.R": Quaternion(-0.029, -0.225, -0.657, 0.719)}
-	var jab := {"upper_arm.R": Quaternion(0.554, -0.219, -0.771, -0.226), "forearm.R": Quaternion(0.000, -0.000, 0.000, 1.000), "hand.R": Quaternion(0.009, -0.245, -0.008, 0.969), "chest": ry(10.0), "spine": rx(12.0)}
+	var low := _arm("thrust_low")
+	var jab := _arm("thrust_jab", {"chest": ry(15.0), "spine": rx(10.0)})
 	return [[0.0, _stand()], [0.2, _stand(low)], [0.4, _stand(jab)], [0.6, _stand(jab)], [0.9, _stand()]]
 
 
-## Charged spear: gripped at the middle, raised over the shoulder with the point forward, then driven down
-## and forward like the heavy club blow.
+## Charged spear: gripped overhand above the shoulder with the point forward, then driven down and forward.
 static func _spear_swing() -> Array:
-	var raised := {"upper_arm.R": Quaternion(-0.020, 0.251, -0.793, 0.554), "forearm.R": Quaternion(0.000, -0.000, 0.000, 1.000), "hand.R": Quaternion(0.000, -0.085, -0.057, 0.995), "chest": ry(-20.0), "spine": rx(-6.0)}
-	var struck := {"upper_arm.R": Quaternion(0.512, 0.102, -0.827, 0.210), "forearm.R": Quaternion(0.000, -0.000, 0.000, 1.000), "hand.R": Quaternion(0.008, -0.355, -0.109, 0.928), "chest": ry(15.0), "spine": rx(18.0), "pelvis": -0.04}
+	var raised := _arm("spear_raised", {"chest": ry(-15.0), "spine": rx(-4.0)})
+	var struck := _arm("spear_struck", {"chest": ry(18.0), "spine": rx(16.0), "pelvis": -0.04})
 	return [[0.0, _stand()], [0.35, _stand(raised)], [0.5, _stand(struck)], [0.75, _stand(struck)], [1.0, _stand()]]
+
+
+## A fresh spear after a throw (#31): the right hand reaches over the shoulder behind the back, draws the
+## spear forward and down to the ready.
+static func _rearm() -> Array:
+	var reach := _arm("rearm_reach", {"chest": ry(-20.0), "spine": rx(-4.0), "head": ry(-15.0)})
+	return [[0.0, _stand()], [0.3, _stand(reach)], [0.4, _stand(reach)], [0.7, _stand(_arm("rearm_ready"))],
+			[REARM_TIME, _stand()]]
 
 
 ## keys with key index held for CHARGE_HOLD: the later keys move that much later.

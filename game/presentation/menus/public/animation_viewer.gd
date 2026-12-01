@@ -10,8 +10,8 @@ const MODELS := {
 	"Plump": preload("res://assets/models/hunter/plump_hunter.glb"),
 	"Lanky": preload("res://assets/models/hunter/lanky_hunter.glb"),
 }
-const ANIMATIONS: Array[String] = ["idle", "walk", "run", "sneak", "ride", "attack", "strong_attack", "club_swing",
-		"club_heavy", "thrust", "spear_heavy", "bow_shot"]
+const ANIMATIONS: Array[String] = ["idle", "walk", "run", "sneak", "ride", "jump", "attack", "net_throw",
+		"strong_attack", "club_swing", "club_heavy", "thrust", "spear_heavy", "spear_rearm", "bow_shot", "sling_shot"]
 const BOAR_ANIMATIONS: Array[String] = ["idle", "walk", "run", "eat", "attack", "death", "net"]
 ## Roosters and turkeys (tools/rig_birds.py).
 const BIRDS := {
@@ -33,14 +33,14 @@ const WEAPONS := {
 	"Spear": ["res://assets/models/weapon_new/spear.tscn", "hand_r", Vector3.ZERO, Basis.IDENTITY],
 	"Knife": ["res://assets/models/weapon_new/knife.tscn", "hand_r", Vector3(0, -0.04, 0), Basis.IDENTITY],
 	"Bow": ["res://assets/models/weapon_new/Bow_No_String.glb", "hand_l", Vector3.ZERO,
-			Basis(Vector3(-0.7, 0, 0), Vector3(0, 0.7, 0), Vector3(0, 0, -0.7))],  # grip bulge toward the target
+			Basis.IDENTITY * 0.7],  # limbs bending back toward the hunter (#44: it was held by the string)
 	"Sling": ["res://assets/models/weapon_new/Slingshot_No_Bands.glb", "hand_l", Vector3(0, -0.08, 0),
 			Basis(Vector3(0, 0, -0.6), Vector3(0, 0.6, 0), Vector3(0.6, 0, 0))],  # shots fly toward the fingers
 	"Net": ["res://assets/models/weapon_new/Weighted_Net_Rigged.glb", "hand_r", Vector3.ZERO, Basis.IDENTITY * 0.35],
 }
 ## The weapons each attack clip is made for; any other clip keeps the weapon in hand.
 const CLIP_WEAPONS := {
-	"attack": ["Spear", "Net"], "strong_attack": ["Club"], "club_swing": ["Club"], "club_heavy": ["Club"],
+	"attack": ["Spear"], "net_throw": ["Net"], "spear_rearm": ["Spear"], "sling_shot": ["Sling"], "strong_attack": ["Club"], "club_swing": ["Club"], "club_heavy": ["Club"],
 	"thrust": ["Spear", "Knife"], "spear_heavy": ["Spear"], "bow_shot": ["Bow"],
 }
 

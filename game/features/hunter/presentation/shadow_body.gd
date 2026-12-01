@@ -2,8 +2,9 @@ extends Node3D
 
 ## The hunter's body, seen only through its shadow (owner, 2026-10-29: the hunter cast no shadow on
 ## the buildings): a caveman that never renders but casts a shadow, playing idle, walk, run, sneak or
-## ride to match its parent hunter. Child of the hunter; reads its parent. The first-person view
-## shows only its right arm (hands.gd). Which caveman is the player's choice (hunter_looks.gd).
+## ride to match its parent hunter, jump while airborne and draw a new spear after a throw. Child of the
+## hunter; reads its parent. The first-person view shows only its right arm (hands.gd). Which caveman
+## is the player's choice (hunter_looks.gd).
 
 const Looks = preload("res://game/features/hunter/presentation/hunter_looks.gd")
 const HunterRig = preload("res://game/features/hunter/public/hunter_rig.gd")
@@ -14,8 +15,7 @@ const HELD := {
 	"spear_wood": ["res://assets/models/weapon_new/spear_wood.tscn", "hand.R", Vector3.ZERO, Basis.IDENTITY],
 	"club": ["res://assets/models/weapon_new/club.tscn", "hand.R", Vector3(0, -0.06, 0), Basis.IDENTITY],
 	"knife": ["res://assets/models/weapon_new/knife.tscn", "hand.R", Vector3(0, -0.04, 0), Basis.IDENTITY],
-	"bow": ["res://assets/models/weapon_new/Bow_No_String.glb", "hand.L", Vector3.ZERO,
-			Basis(Vector3(-0.7, 0, 0), Vector3(0, 0.7, 0), Vector3(0, 0, -0.7))],
+	"bow": ["res://assets/models/weapon_new/Bow_No_String.glb", "hand.L", Vector3.ZERO, Basis.IDENTITY * 0.7],
 	"sling": ["res://assets/models/weapon_new/Slingshot_No_Bands.glb", "hand.L", Vector3(0, -0.08, 0),
 			Basis(Vector3(0, 0, -0.6), Vector3(0, 0.6, 0), Vector3(0.6, 0, 0))],
 }
@@ -27,6 +27,7 @@ var _body: Node3D
 var _kind := ""
 var _held: Node3D
 var _held_key := ""
+var _spear_spent := false
 
 @onready var _hunter: CharacterBody3D = get_parent()
 
@@ -51,7 +52,9 @@ func set_kind(kind: String) -> void:
 	add_child(_body)
 	_shadow_only(_body)
 	_player = _body.find_child("AnimationPlayer") as AnimationPlayer
-	_player.animation_finished.connect(func(anim: StringName) -> void: _player.play(anim))
+	_player.animation_finished.connect(func(anim: StringName) -> void:
+		if anim in HunterRig.LOOPS:
+			_player.play(anim))
 
 
 ## Puts the selected weapon in the shadow's hand (#30); empty when spent (or a net).
@@ -61,6 +64,10 @@ func hold(weapon: int, armed: bool, spear_kind: String) -> void:
 		key = "spear" if spear_kind == "flint" else "spear_" + spear_kind
 	if not armed:
 		key = ""
+	# A fresh spear drawn from behind the back after a throw (#31).
+	if weapon == 0 and armed and _spear_spent:
+		_player.play("spear_rearm", 0.1)
+	_spear_spent = weapon == 0 and not armed
 	if key == _held_key:
 		return
 	_held_key = key
@@ -77,12 +84,16 @@ func hold(weapon: int, armed: bool, spear_kind: String) -> void:
 
 func _process(_delta: float) -> void:
 	var speed := Vector2(_hunter.velocity.x, _hunter.velocity.z).length()
+	if _player.current_animation == "spear_rearm":
+		return  # plays out
 	var anim := "idle"
 	if _hunter.ride.is_riding():
 		anim = "ride"
+	elif not _hunter.is_on_floor():
+		anim = "jump"
 	elif speed > MOVING_SPEED:
 		anim = "sneak" if _hunter.crouching else ("run" if speed > RUN_SPEED else "walk")
-	if _player.current_animation != anim:
+	if _player.assigned_animation != anim:  # a finished jump stays tucked until landing
 		_player.play(anim, 0.2)
 
 

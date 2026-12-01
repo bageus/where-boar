@@ -1,6 +1,6 @@
 ---
 task_version: 1
-task_id: P3-131
+task_id: P3-136
 status: DONE
 phase: 3
 owner: AI
@@ -9,6 +9,7 @@ updated: 2026-12-01
 
 # Active Task
 
+Wave 2 (2026-12-01): #44 hit and hand animations (P3-136). Attack arm poses re-solved by a new `tools/solve_arm_poses.py` (upper arm hardly rolls, elbow bends forward only, forearm and wrist roll little, arm and weapon kept out of the head and belly) into the generated `hunter_arm_poses.gd`. Club, thrust, charged spear and throw now land in front of the middle of the body, the heavy wind-ups stay above the head. Bow turned round (string toward the hunter), the drawing fist by the right cheek, not through the head. New clips: `jump`, `net_throw`, `sling_shot`, `spear_rearm` (#31, spear drawn from behind the back in 0.9 s); the shadow plays `jump` in the air and `spear_rearm` after a throw. Knife held point forward in the thrust (#32). Checked in headless renders of all three hunters and the viewer/hunter/hunt smokes; not checked live in the game.
 Wave 2 (2026-12-01): level editor. #29 planning mode was already mostly there; added the scatter button (30 random objects of the open tab), #47 brush feel (wheel resizes, RMB with Raise/Lower shapes the opposite way, MMB looks then), Escape zone as a palette entry on the hunt map, #52 placement slots ("Hut slot", "Clan tent slot" on the camp buildings tab; `core/level_layout/public/placement_slot.gd`, groups `hut_slots` / `clan_tent_slots`, hidden in play, footprint radii 3 / 4.5 m are ASSUMPTION) for the later hut and clan tent work to read, #37 clan edit form edits hunts, kills, captures and terminators. Not done: flowers (no model), loot groups with counts, teleport-to-centre exists. Not checked live.
 Wave 2 (2026-12-01): #54 wild roosters and turkeys on the gathering map (10 flocks of 3+3, `gather_map.gd`; caught by net or E, they go to the pen). #45 planning mode for the gathering map (start screen «Plan gathering map», `show_planning("gather")`, reuses the shared planner: ground brushes, add/move/delete props, Clear level). Limit: trees and finds scattered by `terrain.gd` are not individually movable. #49 moss cushions on cliff rocks (`gatherables._cliff_moss`). Not checked live (headless only).
 Wave 2 (2026-12-01): #30 shadow holds the selected weapon in its hand (`ShadowBody.hold`), #31 spear re-arm delay 0.9 s after a throw (`Loadout.rearm`, spear slides up from below), #32 knife held point forward like the spear, #33 bow shifted right and up (`BOW_REST`/`BOW_DRAWN`, numbers ASSUMPTION), #34 arrow speed 3..40 m/s by draw so a click drops 1-2 m away, arrow noses along its arc. Not verified in a live render (hand offsets, shadow grips); hand animations stay in #44.
