@@ -398,6 +398,7 @@ func _use(station: Node3D) -> void:
 		_box.open()
 		return
 	if station.station_id == "beauty_hut":
+		_beauty.hunter_kind = hunter.get_node("ShadowBody").kind()
 		_beauty.open()
 		return
 	if station.station_id == "hut_bed":  # the lounger starts the clan tent upgrade (issue #75)

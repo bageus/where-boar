@@ -246,6 +246,14 @@ func show_tent() -> void:
 			purchased.emit("stew")
 		show_tent())
 	eat.disabled = left > 0
+	var price: int = clan.next_tent_price()
+	if price > 0:
+		var buy := _button("Buy the %s tent — %d tusks" % [Clan.TIER_NAMES[maxi(clan.level() + 1, 2)], price], func() -> void:
+			if progress.buy_tent_tier():
+				Sfx.ui(self, "buying")
+				purchased.emit("tent")
+			show_tent())
+		buy.disabled = progress.tusks < price
 	_button("Clan totem", show_page)
 	var won := PackedStringArray()
 	for trophy_id in progress.trophies:

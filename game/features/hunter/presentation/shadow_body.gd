@@ -37,6 +37,11 @@ func _ready() -> void:
 		set_kind(Looks.DEFAULT)
 
 
+## The kind worn now (for the beauty hut's painting preview).
+func kind() -> String:
+	return _kind
+
+
 ## Puts on the body of this kind of hunter (bearded, plump, lanky).
 func set_kind(kind: String) -> void:
 	kind = Looks.known(kind)

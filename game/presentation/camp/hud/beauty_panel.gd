@@ -6,6 +6,7 @@ extends PanelContainer
 
 const Progress = preload("res://game/features/settlement/public/progress.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
+const HunterPaint = preload("res://game/features/hunter/public/hunter_paint.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 
 ## Fact: paint was bought or used; the camp repaints and saves.
@@ -16,6 +17,8 @@ signal closed
 const TABS := {"hunter": "Hunter", "mount": "Riding boar", "gear": "Gear", "hut": "Hut"}
 
 var progress: Progress
+## The player's hunter model (settings "character"), set by the camp.
+var hunter_kind := "bearded"
 var _tab := "mount"
 var _color := "white"
 var _body: VBoxContainer
@@ -110,6 +113,8 @@ func _canvas() -> VBoxContainer:
 	var info := Label.new()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	canvas.add_child(info)
+	if _tab == "hunter":
+		return _hunter_canvas(canvas, info)
 	if _tab not in ShopCatalog.PAINT_TARGETS:
 		info.text = "Painting the %s comes later." % TABS[_tab].to_lower()
 		return canvas
@@ -126,6 +131,52 @@ func _canvas() -> VBoxContainer:
 			painted.emit()
 		_refresh())
 	paint.disabled = paid and progress.paints.get(_color, 0) <= 0
+	return canvas
+
+
+## The hunter stands in front of the player in a small 3D view: click any spot of him (tunic, belt, hair, skin...)
+## to paint that part in the chosen colour (a paid colour costs one coat); the buttons turn him round.
+func _hunter_canvas(canvas: VBoxContainer, info: Label) -> VBoxContainer:
+	info.text = "Click a spot on the hunter to paint it %s." % ShopCatalog.PAINTS[_color]["name"].to_lower()
+	var view := SubViewportContainer.new()
+	view.stretch = true
+	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	view.custom_minimum_size = Vector2(0, 360)
+	var port := SubViewport.new()
+	port.own_world_3d = true
+	port.transparent_bg = true
+	view.add_child(port)
+	var model := HunterPaint.body(hunter_kind, progress.spots.get(hunter_kind, {}))
+	port.add_child(model)
+	var camera := Camera3D.new()
+	camera.fov = 40.0
+	port.add_child(camera)
+	camera.position = Vector3(0.0, 1.3, 4.2)
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-30.0, 25.0, 0.0)
+	port.add_child(light)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_CLEAR_COLOR
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.7, 0.7, 0.7)
+	port.add_child(env)
+	view.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			var part := HunterPaint.pick(model, camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
+			if part and progress.paint_part(hunter_kind, part.name, _color):
+				Sfx.ui(self, "buying")
+				painted.emit()
+				_refresh())
+	canvas.add_child(view)
+	var turn := HBoxContainer.new()
+	_add_button(turn, "<", func() -> void: model.rotation.y -= PI / 4.0)
+	_add_button(turn, ">", func() -> void: model.rotation.y += PI / 4.0)
+	_add_button(turn, "Wash off", func() -> void:
+		progress.wash_spots(hunter_kind)
+		painted.emit()
+		_refresh())
+	canvas.add_child(turn)
 	return canvas
 
 
