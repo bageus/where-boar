@@ -9,6 +9,8 @@ updated: 2026-12-01
 
 # Active Task
 
+Wave 2 (2026-12-01): level editor. #29 planning mode was already mostly there; added the scatter button (30 random objects of the open tab), #47 brush feel (wheel resizes, RMB with Raise/Lower shapes the opposite way, MMB looks then), Escape zone as a palette entry on the hunt map, #52 placement slots ("Hut slot", "Clan tent slot" on the camp buildings tab; `core/level_layout/public/placement_slot.gd`, groups `hut_slots` / `clan_tent_slots`, hidden in play, footprint radii 3 / 4.5 m are ASSUMPTION) for the later hut and clan tent work to read, #37 clan edit form edits hunts, kills, captures and terminators. Not done: flowers (no model), loot groups with counts, teleport-to-centre exists. Not checked live.
+
 Wave 1 (2026-12-01): #42 saddle nudged back and deeper, #62 four survival icons cut from the owner's atlas. #58 left open for #55, #63 moved to its own thread.
 
 CI PR #59 (2026-11-28): импорт Godot выполняется до доменных тестов, чтобы на чистом checkout были доступны классы и импортированные ресурсы. Smoke рельефа проверяет столкновение луча именно с Terrain у основания расширенного склона; проверка посадки в просмотрщике использует положение таза в позе ride и масштаб модели, а не высоту корневого узла. Проверки не отключены.

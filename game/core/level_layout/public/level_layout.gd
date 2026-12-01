@@ -66,6 +66,12 @@ static func nature_palette() -> Array[Dictionary]:
 	return entries
 
 
+## Placement slots (issue #52): where a hut or clan tent may stand, not the building itself.
+static func slot_palette() -> Array[Dictionary]:
+	return [{"name": "Hut slot", "res": "res://game/core/level_layout/public/hut_slot.gd", "solid": "", "tab": "buildings"},
+			{"name": "Clan tent slot", "res": "res://game/core/level_layout/public/clan_tent_slot.gd", "solid": "", "tab": "buildings"}]
+
+
 ## A new object from a scene or mesh path, marked as added; null if the path does not load.
 static func make(res: String, solid: String) -> Node3D:
 	var loaded: Resource = load(res) if ResourceLoader.exists(res) else null

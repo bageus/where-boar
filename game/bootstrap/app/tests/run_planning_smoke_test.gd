@@ -8,7 +8,7 @@ const MapScene = preload("res://game/presentation/hunt_map/public/hunt_map.tscn"
 const CampScene = preload("res://game/presentation/camp/public/camp.tscn")
 const Planner = preload("res://game/presentation/planning/public/planner.gd")
 const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
-const EXPECTED_CHECKS := 15
+const EXPECTED_CHECKS := 18
 
 var _frame := 0
 var _failures := 0
@@ -17,6 +17,7 @@ var _main: Node
 var _fresh: Node3D
 var _expect := {}  # node path -> global position in the fresh level
 var _gone := ""
+var _slot_data := {}
 ## Ground point raised by the brush, with its new height.
 var _raised := Vector3.ZERO
 
@@ -114,6 +115,22 @@ func _physics_process(_delta: float) -> bool:
 			_fresh_level(CampScene, _edit("camp"))
 		9:
 			_verify("camp")
+			var camp_planner := _planner()
+			var slot_entry: Dictionary = LevelLayout.slot_palette()[1]
+			camp_planner._add(slot_entry, _main.current.planning_centre() + Vector3(8, 0, 8))
+			var slot_path := String(_main.current.get_path_to(camp_planner._selected))
+			_check(camp_planner._selected.is_in_group("clan_tent_slots") and camp_planner._selected.get_node("Disc").visible, "a clan tent slot is added and shown in planning")
+			_slot_data = camp_planner._layout()
+			var scattered: int = camp_planner._targets.size()
+			camp_planner._palette_entries = LevelLayout.nature_palette().filter(func(e: Dictionary) -> bool: return e["tab"] == "trees")
+			camp_planner._scatter()
+			_check(camp_planner._targets.size() > scattered, "scatter adds objects of the open tab")
+			var bare := Node3D.new()
+			root.add_child(bare)
+			LevelLayout.apply(bare, _slot_data)
+			var slot := bare.get_node_or_null(slot_path.trim_prefix(".")) as Node3D
+			_check(slot != null and slot.is_in_group("clan_tent_slots") and not slot.get_node("Disc").visible, "a saved slot loads back, hidden")
+			bare.queue_free()
 			_planner()._clear()
 			_check(_planner()._targets.all(func(t: Node) -> bool: return not _main.current.planning_removable(t)), "Clear level removes every removable object")
 			_fresh_level(CampScene, _planner()._layout())

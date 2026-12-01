@@ -183,3 +183,4 @@ Run the game from `game/bootstrap/app/main.tscn`: start screen → hunt → resu
 - #40 лес: громкость фоновых птиц в собирательстве -8 → -4 дБ. Лягушки и треск деревьев: нет записей в assets/sfx, нужны от владельца.
 
 2026-12-01 P3-093: добавлены звуки trees_cracking, eating, frog, steps_grass, sip_water_2 (все OGG), подключены.
+- P3-133 (2026-12-01): level editor wave 2: `planner.gd` scatter button, wheel brush size, RMB opposite shaping, MMB look; `placement_slot.gd` (+ `hut_slot.gd`, `clan_tent_slot.gd`) slots in groups `hut_slots`/`clan_tent_slots`, saved like added objects, hidden in play; hunt map "Escape zone" palette entry (palette `parent` key); `clan_panel.gd` edits deeds. Smoke 18 checks.

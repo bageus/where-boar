@@ -205,6 +205,8 @@ func planning_palette() -> Array[Dictionary]:
 		{"name": "Map rock", "res": "res://game/presentation/hunt_map/props/rock.tscn", "solid": "", "tab": "stones"},
 		{"name": "Stone pile (loot)", "res": "res://game/presentation/hunt_map/props/stone_pile.tscn", "solid": "", "tab": "stones"},
 	]
+	entries.append({"name": "Escape zone", "res": "res://game/presentation/hunt_map/props/escape_zone.tscn", "solid": "", "tab": "buildings",
+			"parent": "EscapeZones"})
 	entries.append_array(LevelLayout.nature_palette())
 	return entries
 

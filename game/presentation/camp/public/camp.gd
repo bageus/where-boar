@@ -204,6 +204,7 @@ func planning_palette() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for model: String in PALETTE + CLAN_MODELS:
 		entries.append({"name": model.get_file().capitalize(), "res": BUILDINGS + model + ".glb", "solid": "", "tab": "buildings"})
+	entries.append_array(LevelLayout.slot_palette())
 	entries.append_array(LevelLayout.nature_palette())
 	return entries
 

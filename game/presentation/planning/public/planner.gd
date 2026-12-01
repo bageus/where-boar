@@ -40,9 +40,12 @@ const SCULPT_RATE := 2.0
 const FLATTEN_RATE := 3.0
 const RADIUS_RANGE := Vector2(2.0, 30.0)
 const REDRAW_SECONDS := 0.15
-const HELP := "Fly: WASD, Q/E down/up, Shift faster, hold RMB to look.  LMB: pick and drag over the ground.\n" \
+## Scatter button: how many objects of the open tab go on the ground, within this many metres of the level centre.
+const SCATTER_COUNT := 30
+const SCATTER_RADIUS := 60.0
+const HELP := "Fly: WASD, Q/E down/up, Shift faster, hold RMB (MMB with a ground brush) to look.  LMB: pick and drag over the ground.\n" \
 		+ "Up/Down: raise/lower.  Left/Right: turn (Shift: 90°).  +/-: size.  Ctrl+D: copy.  Del: delete.  Esc: drop.  Ctrl+S: save.\n" \
-		+ "Ground brush: hold LMB to shape, [ / ] brush size; objects under it ride along."
+		+ "Ground brush: hold LMB to shape (Raise/Lower: RMB does the opposite), wheel or [ / ] brush size; objects under it ride along."
 
 var level: Node3D
 
@@ -63,12 +66,15 @@ var _palette := ItemList.new()
 var _tabs := TabBar.new()
 var _brushes := HBoxContainer.new()
 var _status := Label.new()
+var _scatter_button := Button.new()
 var _terrain: Node3D
 ## "" picks objects; else "raise", "lower", "flatten" or "paint:<kind>" (terrain.gd PAINT).
 var _brush := ""
 var _radius := 6.0
 var _ring := MeshInstance3D.new()
 var _sculpting := false
+## RMB held with the Raise or Lower brush: it shapes the other way.
+var _inverted := false
 ## Flatten pulls the ground to the height first clicked.
 var _flat_y := 0.0
 var _redraw_left := 0.0
@@ -107,6 +113,7 @@ func _ready() -> void:
 	_ring.top_level = true
 	_ring.visible = false
 	add_child(_ring)
+	_show_slots()
 	_build_ui()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -139,6 +146,11 @@ func _build_ui() -> void:
 	_palette.size = Vector2(220, 456)
 	_palette.focus_mode = Control.FOCUS_NONE
 	ui.add_child(_palette)
+	_scatter_button.text = "Scatter %d on this tab" % SCATTER_COUNT
+	_scatter_button.position = Vector2(8, 604)
+	_scatter_button.focus_mode = Control.FOCUS_NONE
+	_scatter_button.pressed.connect(_scatter)
+	ui.add_child(_scatter_button)
 	_open_tab(0)
 	var help := Label.new()
 	help.text = HELP
@@ -159,6 +171,7 @@ func _open_tab(index: int) -> void:
 		if entry.get("tab", "buildings") == id:
 			_palette_entries.append(entry)
 			_palette.add_item(entry["name"])
+	_scatter_button.visible = not _palette_entries.is_empty()
 	for button in _brushes.get_children():
 		button.queue_free()
 	if not _terrain:
@@ -249,8 +262,8 @@ func sculpt(at: Vector3, delta: float) -> void:
 				and Vector2(target.global_position.x - at.x, target.global_position.z - at.z).length() < _radius + 1.0:
 			riders[target] = _terrain.height_at(target.global_position.x, target.global_position.z)
 	match _brush:
-		"raise": _terrain.sculpt(at, _radius, SCULPT_RATE * delta)
-		"lower": _terrain.sculpt(at, _radius, -SCULPT_RATE * delta)
+		"raise": _terrain.sculpt(at, _radius, SCULPT_RATE * delta * (-1.0 if _inverted else 1.0))
+		"lower": _terrain.sculpt(at, _radius, -SCULPT_RATE * delta * (-1.0 if _inverted else 1.0))
 		"flatten": _terrain.sculpt(Vector3(at.x, _flat_y, at.z), _radius, FLATTEN_RATE * delta, true)
 		_: _terrain.paint(at, _radius, _brush.trim_prefix("paint:"))
 	for target: Node3D in riders:
@@ -269,11 +282,21 @@ func _target_bodies() -> Array[RID]:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
-		if button.button_index == MOUSE_BUTTON_RIGHT:
+		var shaping := _brush in ["raise", "lower"]
+		if button.button_index == MOUSE_BUTTON_RIGHT and shaping:
+			_inverted = button.pressed
+			_sculpting = button.pressed
+			_flat_y = 0.0
+			if not button.pressed:
+				_terrain.rebuild()
+		elif button.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _brush != "":
+			_resize(1.25 if button.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8)
+		elif button.button_index == (MOUSE_BUTTON_MIDDLE if shaping else MOUSE_BUTTON_RIGHT):
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if button.pressed else Input.MOUSE_MODE_VISIBLE
 		elif button.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = false
 			if _brush != "":
+				_inverted = false
 				_sculpting = button.pressed
 				var hit := _ray(button.position, _see_through) if button.pressed else {}
 				_flat_y = hit.position.y if hit else _flat_y
@@ -292,6 +315,32 @@ func _unhandled_input(event: InputEvent) -> void:
 				_selected.global_position = hit.position + Vector3.UP * _lift
 	elif event is InputEventKey and event.pressed:
 		_key(event as InputEventKey)
+
+
+func _resize(factor: float) -> void:
+	_radius = clampf(_radius * factor, RADIUS_RANGE.x, RADIUS_RANGE.y)
+	_say("Brush size %.0f m" % _radius)
+
+
+## Drops SCATTER_COUNT random objects of the open tab on the ground around the level centre.
+func _scatter() -> void:
+	var centre: Vector3 = level.planning_centre()
+	for i in SCATTER_COUNT:
+		var at := centre + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)).normalized() * sqrt(randf()) * SCATTER_RADIUS
+		var top := at + Vector3.UP * 300.0
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 600.0, RAY_MASK))
+		if hit:
+			_add(_palette_entries.pick_random(), hit.position)
+			_selected.rotation.y = randf() * TAU
+	_pick(null)
+	_say("Scattered %d objects." % SCATTER_COUNT)
+
+
+## Placement slots are hidden in play; here their footprints show.
+func _show_slots() -> void:
+	for slot in get_tree().get_nodes_in_group("placement_slots"):
+		if level.is_ancestor_of(slot):
+			slot.show_footprint()
 
 
 func _click(at: Vector2) -> void:
@@ -314,8 +363,7 @@ func _key(key: InputEventKey) -> void:
 	if key.ctrl_pressed and key.keycode == KEY_S:
 		save()
 	elif key.keycode in [KEY_BRACKETLEFT, KEY_BRACKETRIGHT]:
-		_radius = clampf(_radius * (0.8 if key.keycode == KEY_BRACKETLEFT else 1.25), RADIUS_RANGE.x, RADIUS_RANGE.y)
-		_say("Brush size %.0f m" % _radius)
+		_resize(0.8 if key.keycode == KEY_BRACKETLEFT else 1.25)
 	elif key.keycode == KEY_ESCAPE:
 		_pick(null)
 		_palette.deselect_all()
@@ -368,9 +416,11 @@ func _add(entry: Dictionary, at: Vector3) -> void:
 		_say("Cannot load %s" % entry["res"])
 		return
 	node.name = "Planned%d" % (Time.get_ticks_usec() % 100000000)  # unique; a map tree picks its model by name
-	level.planning_parent().add_child(node)
+	var parent: Node = level.get_node(entry["parent"]) if entry.has("parent") else level.planning_parent()
+	parent.add_child(node)
 	node.global_position = at
 	_targets.append(node)
+	_show_slots()
 	_pick(node)
 
 
@@ -386,6 +436,7 @@ func _copy() -> void:
 	_selected.get_parent().add_child(node)
 	node.global_transform = _selected.global_transform.translated(_camera.global_basis.x * 2.0)
 	_targets.append(node)
+	_show_slots()
 	_pick(node)
 
 

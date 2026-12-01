@@ -132,6 +132,21 @@ func show_form() -> void:
 		row.add_child(label)
 		row.add_child(spin)
 		_box.add_child(row)
+	var deed_spins := {}
+	if clan:  # the chief may correct the clan's record (issue #37)
+		_label("Clan record:")
+		for deed_id in clan.deeds:
+			var row := HBoxContainer.new()
+			var label := Label.new()
+			label.text = Clan.RULES[deed_id]
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var spin := SpinBox.new()
+			spin.max_value = 1000000
+			spin.value = clan.deeds[deed_id]
+			deed_spins[deed_id] = spin
+			row.add_child(label)
+			row.add_child(spin)
+			_box.add_child(row)
 	_members()
 	_label("Icon:")
 	var icons := HFlowContainer.new()
@@ -162,6 +177,8 @@ func show_form() -> void:
 		for rule_id in spins:
 			if spins[rule_id].value > 0:
 				progress.clan.rules[rule_id] = int(spins[rule_id].value)
+		for deed_id in deed_spins:
+			progress.clan.deeds[deed_id] = int(deed_spins[deed_id].value)
 		Sfx.ui(self, "buying")
 		purchased.emit("clan")
 		show_page())
