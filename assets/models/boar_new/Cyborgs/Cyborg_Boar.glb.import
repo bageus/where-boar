@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://csmckdwsmka0o"
-path="res://.godot/imported/Cyborg_Boar.glb-5f04fd8100f868ba64525dd10f0159a0.scn"
+path="res://.godot/imported/Cyborg_Boar.glb-87eb3aa977ee75851e68cebe584ad9f5.scn"
 
 [deps]
 
-source_file="res://assets/models/boar_new/Cyborgs/Cyborg_Boar.glb"
-dest_files=["res://.godot/imported/Cyborg_Boar.glb-5f04fd8100f868ba64525dd10f0159a0.scn"]
+source_file="res://assets/models/boar_new/cyborgs/Cyborg_Boar.glb"
+dest_files=["res://.godot/imported/Cyborg_Boar.glb-87eb3aa977ee75851e68cebe584ad9f5.scn"]
 
 [params]
 
