@@ -68,7 +68,7 @@ func _ambience() -> void:
 	var jungle := SfxLoop.new()
 	jungle.group = "jungle_sound"
 	jungle.max_distance = 0.0
-	jungle.volume_db = -8.0
+	jungle.volume_db = -4.0  # was -8: the forest was barely heard while gathering (issue #40)
 	jungle.paused_boost_db = 8.0
 	add_child(jungle)
 	var cliff := SfxLoop.new()

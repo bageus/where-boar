@@ -174,3 +174,9 @@ Run the game from `game/bootstrap/app/main.tscn`: start screen → hunt → resu
 - P3-102 (2026-11-22): planning mode ground brush on the hunt map: Raise / Lower / Flatten buttons, hold LMB, [ ] brush size; objects under it ride along; heights saved as `heights` ("i,j" -> m) in the layout, applied by `terrain.gd` before it scatters and plants grass (shape duplicated, the .tres stays clean). Grass over sculpted ground hides until reload; scattered stumps/logs/cliffs do not follow (P3-104). The camp ground is a flat box: no brush there.
 - P3-103 (2026-11-22): planning mode ground paint on the hunt map: Grass / Sand / Mud / Rock brushes write `paint` ("i,j" -> kind) into the layout; `terrain.gd` colours those vertices and grows grass only on painted grass (footsteps follow `grassy_at`).
 - Forest finds fix (2026-11-23): finds in reach get the pulsing outline (`Gatherables.glow`, `highlight.gd` now public); stones (pocket 12) and baits (pocket 5, sold at the hunting hut 2 per tusk) are scattered; `PeakBush` bushes (`terrain.gd` BUSHES) carry the berries; mushrooms and grubs sit on flat wood tops sampled from the mesh, not the AABB; grubs 30, bigger; "Can't carry more X"; quest amounts = pockets (12/12/12/12/10/10/4/6/6/10/5), reward 2 tusks. Bait sell prices checked: already half the shop price (no spec), left as is. Not checked: look in the live game.
+
+## Волна 1 (2026-12-01): issues #40, #43, #49
+- #43 разброс лута: ground-находки не ближе 2 м друг к другу (`_spaced`); камни чаще на крутых местах (`_ground_spot`); дикие ягоды на земле уменьшены до 30 и мелкие.
+- #43 ягоды на кустах сидят на реальной вершине куста, а не в воздухе (`_on_shrub`).
+- #49 мох: объёмные зелёные пятна на пнях и брёвнах (`_moss`, MultiMesh, не подбирается). Камни/скалы пока без мха.
+- #40 лес: громкость фоновых птиц в собирательстве -8 → -4 дБ. Лягушки и треск деревьев: нет записей в assets/sfx, нужны от владельца.
