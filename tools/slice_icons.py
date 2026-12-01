@@ -47,6 +47,9 @@ def main() -> None:
 		for i, name in enumerate(names):
 			x, y = (i % cols) * w, (i // cols) * h
 			cut(image.crop((x, y, x + w, y + h))).save(OUT / f"{name}.png")
+	# the owner's feast sheet (2026-12-01): one dish, the bottom-right one, cut by its own box
+	feast = Image.open(ICONS / "SurvivalItemAtlas_Feast.png").convert("RGBA")
+	cut(feast.crop((320, 170, 512, 320))).save(OUT / "feast.png")
 
 
 if __name__ == "__main__":

@@ -1,20 +1,30 @@
 extends CharacterBody3D
 
 ## Skeleton or zombie on a hunt map (issue #55): rises out of the ground, walks at the hunter and strikes him.
-## Rules are in the domain Undead; here only the body, a simple blocky model, and the hunter's hits. Only
-## weapons the hunter has had enchanted at the shaman hut hurt it. Spawned by invasion_director.gd.
+## Rules are in the domain Undead; here only the body (the owner's 02_skeleton and 14_green_boar_rigged models),
+## its clips and the hunter's hits. Only weapons the hunter has had enchanted at the shaman hut hurt it.
+## Spawned by invasion_director.gd.
 
 const Undead = preload("res://game/features/boar/domain/undead.gd")
 const BoarHitbox = preload("res://game/features/boar/public/boar_hitbox.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 
-const SKIN := {Undead.Kind.SKELETON: Color(0.9, 0.88, 0.78), Undead.Kind.ZOMBIE: Color(0.42, 0.58, 0.38)}
-const RAGS := {Undead.Kind.SKELETON: Color(0.8, 0.78, 0.68), Undead.Kind.ZOMBIE: Color(0.25, 0.2, 0.15)}
+const MODELS := {
+	Undead.Kind.SKELETON: preload("res://assets/models/boar_new/02_skeleton.glb"),
+	Undead.Kind.ZOMBIE: preload("res://assets/models/boar_new/14_green_boar_rigged.glb"),
+}
+## The models are about 3 m long as imported; this makes them about a large boar's size (ASSUMPTION).
+const MODEL_SCALE := 0.6
+## The clips each undead has (the importer drops "_loop"); the skeleton has no wake-up, so it rises by a tween.
+const DEATH := {Undead.Kind.SKELETON: "Death_break_apart", Undead.Kind.ZOMBIE: "Death_down"}
+const WALK := "Walk"
+const ATTACK := "Tusk_attack"
+## The walk clip is keyed for this ground speed, m/s (ASSUMPTION).
+const WALK_SPEED := 1.5
+const RISE_DEPTH := 1.5
 const TURN_RATE := 3.0
 const KNOCK_FORCE := 6.0
 const FALL_LIMIT := -30.0
-## The model's height scale: a skeleton is lean, a zombie stocky (ASSUMPTION).
-const WIDTH := {Undead.Kind.SKELETON: 0.7, Undead.Kind.ZOMBIE: 1.1}
 
 ## Fact: a plain weapon struck it (the scene may tell the hunter only enchanted ones work).
 signal shrugged
@@ -25,11 +35,9 @@ var kind: Undead.Kind = Undead.Kind.SKELETON
 var hunter: CharacterBody3D
 var undead: Undead
 
-var _model := Node3D.new()
-var _legs: Array[Node3D] = []
-var _arms: Array[Node3D] = []
+var _model: Node3D
+var _player: AnimationPlayer
 var _hitbox := StaticBody3D.new()
-var _walk := 0.0
 
 
 func _ready() -> void:
@@ -51,69 +59,19 @@ func _ready() -> void:
 	shape.position.y = 1.15
 	_hitbox.add_child(shape)
 	add_child(_hitbox)
-	_build()
+	_model = MODELS[kind].instantiate()
+	_model.scale = Vector3.ONE * MODEL_SCALE
 	add_child(_model)
+	_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_player.get_animation(WALK).loop_mode = Animation.LOOP_LINEAR
 	_rise()
 
 
-func _build() -> void:
-	var w: float = WIDTH[kind]
-	var skin := _material(SKIN[kind])
-	var rags := _material(RAGS[kind])
-	_part(Vector3(0.2 * w, 0.9, 0.0), Vector3(0.18 * w, 0.9, 0.18 * w), skin, _legs, 0.9)
-	_part(Vector3(-0.2 * w, 0.9, 0.0), Vector3(0.18 * w, 0.9, 0.18 * w), skin, _legs, 0.9)
-	var torso := MeshInstance3D.new()
-	torso.mesh = BoxMesh.new()
-	(torso.mesh as BoxMesh).size = Vector3(0.7 * w, 0.8, 0.35 * w)
-	torso.position.y = 1.35
-	torso.material_override = rags
-	_model.add_child(torso)
-	_part(Vector3(0.5 * w, 1.7, 0.0), Vector3(0.14 * w, 0.8, 0.14 * w), skin, _arms, 0.8, -1.2)
-	_part(Vector3(-0.5 * w, 1.7, 0.0), Vector3(0.14 * w, 0.8, 0.14 * w), skin, _arms, 0.8, -1.2)
-	var head := MeshInstance3D.new()
-	head.mesh = SphereMesh.new()
-	(head.mesh as SphereMesh).radius = 0.24
-	(head.mesh as SphereMesh).height = 0.48
-	head.position.y = 2.0
-	head.material_override = skin
-	_model.add_child(head)
-	for side in [-1.0, 1.0]:  # dark eye sockets
-		var eye := MeshInstance3D.new()
-		eye.mesh = SphereMesh.new()
-		(eye.mesh as SphereMesh).radius = 0.05
-		(eye.mesh as SphereMesh).height = 0.1
-		eye.position = Vector3(0.09 * side, 2.04, -0.2)
-		eye.material_override = _material(Color(0.05, 0.02, 0.02) if kind == Undead.Kind.SKELETON else Color(0.9, 0.1, 0.05))
-		_model.add_child(eye)
-
-
-## A limb hinged at its top: pivot at pos, box hanging down; arms start raised forward.
-func _part(pos: Vector3, size: Vector3, material: Material, into: Array[Node3D], drop: float, tilt := 0.0) -> void:
-	var pivot := Node3D.new()
-	pivot.position = pos
-	pivot.rotation.x = tilt
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = BoxMesh.new()
-	(mesh.mesh as BoxMesh).size = size
-	mesh.position.y = -drop / 2.0
-	mesh.material_override = material
-	pivot.add_child(mesh)
-	_model.add_child(pivot)
-	into.append(pivot)
-
-
-static func _material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.9
-	return material
-
-
-## Climbs out of the ground (also after it was brought down).
+## Climbs out of the ground (also after it was brought down): the walk pose, lifted from below.
 func _rise() -> void:
-	_model.rotation.x = 0.0
-	_model.scale = Vector3.ONE
-	_model.position.y = -2.4
+	_player.play(WALK)
+	_player.seek(0.0, true)
+	_model.position.y = -RISE_DEPTH
 	create_tween().tween_property(_model, "position:y", 0.0, Undead.RISE_SECONDS)
 	_hitbox.collision_layer = 32
 	Sfx.play(self, "bump", 0.0, 30.0)
@@ -143,12 +101,8 @@ func knock(_impulse: Vector3, _damage: int = 0, _rammer: Resource = null) -> voi
 ## The skeleton crumbles to a heap of bones, the zombie drops; both lie still until they rise again.
 func _fall() -> void:
 	_hitbox.collision_layer = 0
-	var fall := create_tween()
-	if kind == Undead.Kind.SKELETON:
-		fall.tween_property(_model, "scale:y", 0.12, 0.4)
-	else:
-		fall.tween_property(_model, "rotation:x", -PI / 2.0, 0.6)
-		fall.parallel().tween_property(_model, "position:y", 0.3, 0.6)
+	_player.speed_scale = 1.0
+	_player.play(DEATH[kind])
 
 
 func _physics_process(delta: float) -> void:
@@ -168,21 +122,23 @@ func _physics_process(delta: float) -> void:
 		if undead.strike(dist):
 			hunter.knock(to.normalized() * KNOCK_FORCE, undead.damage())
 			Sfx.play(self, "bump", 0.0, 25.0)
+			_player.speed_scale = 1.0
+			_player.play(ATTACK)
 		elif dist > Undead.REACH * 0.8:
 			speed = undead.speed()
 	var forward := -global_basis.z
 	velocity.x = forward.x * speed
 	velocity.z = forward.z * speed
 	move_and_slide()
-	_swing(delta, speed)
+	_animate(speed)
 
 
-## Legs scissor while it walks; arms hang forward, reaching.
-func _swing(delta: float, speed: float) -> void:
-	if undead.down:
+## Walks at its speed and holds still otherwise; a strike plays to its end, death holds its last frame.
+func _animate(speed: float) -> void:
+	if undead.down or undead.rising() or (_player.current_animation == ATTACK and _player.is_playing()):
 		return
-	_walk += delta * speed * 2.5
-	for i in _legs.size():
-		_legs[i].rotation.x = sin(_walk + PI * i) * 0.6 * minf(speed, 1.0)
-	for arm in _arms:
-		arm.rotation.x = -1.3 + sin(_walk * 0.5) * 0.15
+	if speed > 0.0:
+		_player.play(WALK, 0.2)
+		_player.speed_scale = speed / WALK_SPEED
+	else:
+		_player.pause()
