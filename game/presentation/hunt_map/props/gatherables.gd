@@ -14,13 +14,21 @@ const RANGE := 60.0
 const GROUND := {
 	"Grass_Tufts": [650, Vector2(0.5, 0.9)],
 	"Daisies_6_Colors": [140, Vector2(0.5, 0.9)],
-	"Berries_6_Colors": [90, Vector2(0.25, 0.4)],
+	"Berries_6_Colors": [30, Vector2(0.15, 0.25)],  # few and tiny: wild berries are hard to find (issue #43)
 	"Mushrooms": [80, Vector2(0.4, 0.8)],
 	"Poisonous_Berries": [35, Vector2(0.35, 0.55)],
 	"Feather": [70, Vector2(0.25, 0.55)],
 	"Stone": [130, Vector2(0.8, 1.3)],
 	"Bait": [26, Vector2(1.0, 1.5)],
 }
+## Ground finds keep at least this many metres from each other, so they do not pile up in one spot (issue #43).
+const MIN_GAP := 2.0
+const SPREAD_CELL := 3.0
+## Share of stones that land on the steepest of a few random spots (near rocks and cliffs); the rest land anywhere.
+const STONE_BY_SLOPE := 0.6
+## Moss on stumps and logs (issue #49): a flattened green blob at random points on the bark.
+const MOSS_PATCHES := 90
+const MOSS_COLOUR := Color(0.24, 0.42, 0.14)
 ## Finds that are not an atlas glb in DIR: meshes picked at random.
 const MODEL_FILES := {
 	"Stone": ["res://assets/models/weapon_new/stone_visual.tscn"],
@@ -62,6 +70,8 @@ var _critters: Array[Node3D] = []  # frogs and grubs, with meta "material"
 var _tops := {}  # Mesh -> PackedFloat32Array of the highest upward surface per grid cell (-INF: none)
 var _glow: Node3D  # outline copy of the still find in reach
 var _glit: Node3D  # the critter outlined now
+var _spread := {}  # SPREAD_CELL grid cell -> Array of ground find positions (see _spaced)
+var _faces := {}  # Mesh -> PackedVector3Array of its triangle corners
 
 
 ## `hosts` holds [mesh, Transform3D] lists for "stumps", "logs", "trees" and "shrubs" the terrain placed;
@@ -72,8 +82,8 @@ func populate(terrain: Node3D, hosts: Dictionary, amount := 1.0) -> void:
 	for glb: String in GROUND:
 		var range_: Vector2 = GROUND[glb][1]
 		for _n in roundi(GROUND[glb][0] * _rng.randf_range(0.6, 1.4) * amount):
-			var at: Variant = terrain.free_spot(_rng)
-			if at != null:
+			var at: Variant = _ground_spot(terrain) if glb == "Stone" else terrain.free_spot(_rng)
+			if at != null and _spaced(at):
 				_still(glb, at, range_)
 	for _n in roundi(BERRIES_ON_SHRUBS * _rng.randf_range(0.6, 1.4) * amount):
 		_on_shrub("Berries_6_Colors", hosts.shrubs)
@@ -90,6 +100,7 @@ func populate(terrain: Node3D, hosts: Dictionary, amount := 1.0) -> void:
 		if terrain.grassy_at(at.x, at.z):
 			at.y = terrain.height_at(at.x, at.z)
 			_still("Sticks_3_Variants", at, Vector2(0.4, 0.9))
+	_moss(hosts.stumps + hosts.logs, amount)
 	_bake()
 	for _n in roundi(FROGS * amount):
 		var at: Variant = terrain.free_spot(_rng)
@@ -109,13 +120,92 @@ func _still(glb: String, at: Vector3, scale_range: Vector2, tilt := 0.0) -> void
 	_batches[key].append([meshes[_rng.randi() % meshes.size()], spot, MATERIAL[glb]])
 
 
-## Berries hang on the outside of a bush, in its upper two thirds.
+## Berries hang on the outside of a bush, in its upper two thirds. They sit on a real corner of the bush mesh,
+## pushed a little outward, so they never float in the air beside it.
 func _on_shrub(glb: String, shrubs: Array) -> void:
 	var shrub: Array = shrubs[_rng.randi() % shrubs.size()]
-	var box := (shrub[0] as Mesh).get_aabb()
-	var angle := _rng.randf() * TAU
-	var local := box.get_center() + Vector3(cos(angle) * box.size.x * 0.4, _rng.randf_range(0.3, 0.8) * box.size.y - box.size.y * 0.5, sin(angle) * box.size.z * 0.4)
-	_still(glb, (shrub[1] as Transform3D) * local, Vector2(0.25, 0.4))
+	var mesh: Mesh = shrub[0]
+	var box := mesh.get_aabb()
+	var center := box.get_center()
+	var faces := _corners(mesh)
+	var v := faces[_rng.randi() % faces.size()]
+	for _try in 8:
+		if v.y - box.position.y >= box.size.y * 0.33:
+			break
+		v = faces[_rng.randi() % faces.size()]
+	var out := Vector3(v.x - center.x, 0.0, v.z - center.z).normalized() * 0.08
+	_still(glb, (shrub[1] as Transform3D) * (v + out), Vector2(0.25, 0.4))
+
+
+## A ground spot for a stone: the steepest of a few random ones (near rocks and cliffs), or any of them.
+func _ground_spot(terrain: Node3D) -> Variant:
+	var best: Variant = null
+	var best_slope := -1.0
+	var tries := 4 if _rng.randf() < STONE_BY_SLOPE else 1
+	for _n in tries:
+		var at: Variant = terrain.free_spot(_rng)
+		if at == null:
+			continue
+		var slope: float = absf(terrain.height_at(at.x + 1.0, at.z) - terrain.height_at(at.x - 1.0, at.z)) \
+			+ absf(terrain.height_at(at.x, at.z + 1.0) - terrain.height_at(at.x, at.z - 1.0))
+		if slope > best_slope:
+			best_slope = slope
+			best = at
+	return best
+
+
+## True when no other ground find lies within MIN_GAP of `at`; records `at` when it is accepted.
+func _spaced(at: Vector3) -> bool:
+	var cell := Vector2i(floori(at.x / SPREAD_CELL), floori(at.z / SPREAD_CELL))
+	for dj in range(-1, 2):
+		for di in range(-1, 2):
+			for p: Vector3 in _spread.get(cell + Vector2i(di, dj), []):
+				if Vector2(p.x - at.x, p.z - at.z).length() < MIN_GAP:
+					return false
+	if not _spread.has(cell):
+		_spread[cell] = []
+	_spread[cell].append(at)
+	return true
+
+
+## Moss patches on the bark of stumps and logs: flattened green blobs on random corners of their meshes.
+## Decoration only, not finds, so it is one MultiMesh and is never picked up.
+func _moss(wood: Array, amount: float) -> void:
+	if wood.is_empty():
+		return
+	var blob := SphereMesh.new()
+	blob.radius = 0.5
+	blob.height = 0.3
+	blob.radial_segments = 8
+	blob.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = MOSS_COLOUR
+	mat.roughness = 1.0
+	blob.material = mat
+	var count := roundi(MOSS_PATCHES * _rng.randf_range(0.6, 1.4) * amount)
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = blob
+	multi.instance_count = count
+	for i in count:
+		var host: Array = wood[_rng.randi() % wood.size()]
+		var faces := _corners(host[0])
+		var v := faces[_rng.randi() % faces.size()]
+		var size := _rng.randf_range(0.12, 0.3)
+		var local := Transform3D(Basis.from_euler(Vector3(0.0, _rng.randf() * TAU, 0.0)).scaled(Vector3(size, size * 0.5, size)), v)
+		multi.set_instance_transform(i, (host[1] as Transform3D) * local)
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = multi
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = RANGE
+	add_child(node)
+
+
+## Triangle corners of a mesh in its own space, read once per mesh.
+func _corners(mesh: Mesh) -> PackedVector3Array:
+	if not _faces.has(mesh):
+		_faces[mesh] = mesh.get_faces()
+	return _faces[mesh]
 
 
 ## A random flat point on the real top surface of a stump or log (not a branch tip), or null after a few misses.

@@ -203,9 +203,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_attack()
 	elif event.is_action_pressed("interact"):
 		_take_held_boar()
-		_pick_up()
-		$Rider.toggle()
-		interacted.emit()
+		# Taking a thrown item is the whole E press: the building or station behind it must not react too (#36).
+		if _pick_up() == "":
+			$Rider.toggle()
+			interacted.emit()
 	elif event.is_action_pressed("crouch"):
 		crouching = not crouching and not ride.is_riding()
 	elif event.is_action_pressed("shout"):
@@ -582,11 +583,13 @@ func _build_nearby(delta: float) -> void:
 	_hud.show_build(site)
 
 
-func _pick_up() -> void:
+## Returns what was picked up ("" when nothing).
+func _pick_up() -> String:
 	_thrown = _thrown.filter(func(item) -> bool: return is_instance_valid(item))
 	var gains := Pickup.run(self, _thrown)
 	if gains != "":
 		_hud.show_gain(gains)
+	return gains
 
 
 func _update_hud() -> void:

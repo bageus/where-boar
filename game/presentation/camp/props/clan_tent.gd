@@ -6,7 +6,15 @@ extends RefCounted
 
 const Station = preload("res://game/presentation/camp/props/station.tscn")
 const BUILDINGS := "res://assets/models/buildings/"
-const TENT = preload(BUILDINGS + "Clan tent/01_Prehistoric_Ochre_Clan_Tent.glb")
+## One tent per clan level: New and Common use the first model, then Uncommon to Legendary (issue #51).
+const TIER_TENTS: Array[PackedScene] = [
+	preload(BUILDINGS + "Clan tent/01_Prehistoric_Ochre_Clan_Tent.glb"),
+	preload(BUILDINGS + "Clan tent/01_Prehistoric_Ochre_Clan_Tent.glb"),
+	preload(BUILDINGS + "Clan tent/02_ochre_teal_clan_tent.glb"),
+	preload(BUILDINGS + "Clan tent/03_cobalt_clan_pavilion.glb"),
+	preload(BUILDINGS + "Clan tent/04_burgundy_two_tier_pavilion.glb"),
+	preload(BUILDINGS + "Clan tent/05_golden_boarcrest.glb"),
+]
 const CAULDRON = preload(BUILDINGS + "Tripod_Cauldron_and_Hearth.glb")
 const HearthFire = preload("res://game/presentation/camp/props/hearth_fire.gd")
 const TOTEM = preload(BUILDINGS + "Chunky_Boar_Log_Totem.glb")
@@ -30,7 +38,7 @@ static func raise(stations: Node3D, clan: RefCounted) -> void:
 		tent = Station.instantiate()
 		tent.name = "ClanTent"
 		tent.station_id = "clan_tent"
-		tent.model = TENT
+		tent.model = TIER_TENTS[clan.level()]  # shortcut: a tier change shows on the next camp build, not mid-visit
 		tent.solid = true
 		tent.walk_in = true
 		tent.position = SPOT

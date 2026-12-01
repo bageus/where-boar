@@ -19,6 +19,8 @@ const FLESH_Y := 0.5
 ## velocity is the item's velocity just before the hit (the engine has already bounced it by now).
 static func land(item: RigidBody3D, body: Node, velocity := Vector3.ZERO) -> void:
 	item.set_deferred("freeze", true)
+	# Read before the mask is cleared: the flight ray must see the same layers that reported the hit (#35, buildings).
+	var mask := item.collision_mask
 	item.set_deferred("collision_layer", 0)
 	item.set_deferred("collision_mask", 0)
 	var boar: Node = body if body is BoarBody else body.get_parent()
@@ -26,19 +28,19 @@ static func land(item: RigidBody3D, body: Node, velocity := Vector3.ZERO) -> voi
 		item.holder = boar
 		_stick.call_deferred(item, boar, velocity)
 	elif item.has_node("Collision") and item.get_node("Collision").shape is CapsuleShape3D:
-		_stick_in_ground.call_deferred(item, velocity)
+		_stick_in_ground.call_deferred(item, velocity, mask)
 
 
 ## A missile that hit a tree, rock or the ground: finds the ground below it and stands in it, tip down, never in the air
 ## (owner, 2026-11-01). Stays where it is when no ground is found.
-static func _stick_in_ground(item: RigidBody3D, velocity: Vector3) -> void:
+static func _stick_in_ground(item: RigidBody3D, velocity: Vector3, mask := 1) -> void:
 	if not is_instance_valid(item) or not item.is_inside_tree():
 		return
 	var shape: CapsuleShape3D = item.get_node("Collision").shape
-	# Hit a rock or cliff head on: the tip stays in the very spot it struck, along the flight line (owner, 2026-11-02).
+	# Hit a rock, cliff or building head on: the tip stays in the very spot it struck, along the flight line (owner, 2026-11-02).
 	if velocity.length() > 1.0:
 		var dir := velocity.normalized()
-		var rq := PhysicsRayQueryParameters3D.create(item.global_position - dir * 0.5, item.global_position + dir * 1.2, 1)
+		var rq := PhysicsRayQueryParameters3D.create(item.global_position - dir * 0.5, item.global_position + dir * 1.2, mask)
 		rq.exclude = [item.get_rid()]
 		var rhit := item.get_world_3d().direct_space_state.intersect_ray(rq)
 		if not rhit.is_empty():
