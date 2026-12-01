@@ -5,11 +5,14 @@ extends Node3D
 ## Terminators are children of this node, kept out of $Boars (the cyborg body is its own thread's work).
 
 const TeleportEgg = preload("res://game/presentation/hunt_map/props/teleport_egg.gd")
+const UndeadBody = preload("res://game/features/boar/public/undead_body.gd")
 const CYBORG_PATH := "res://game/features/boar/public/cyborg_body.tscn"
 const VARIANTS := ["cannon", "machinegun"]
 
 ## A terminator left the hunt; killed ones drop loot.
 signal terminator_gone(killed: bool)
+## A plain weapon struck a skeleton or zombie (issue #55).
+signal undead_shrugged
 
 const DUSK_SECONDS := 4.0
 ## Eggs land one after another, this many seconds apart, this far from the hunter (ASSUMPTION).
@@ -35,14 +38,18 @@ static func available() -> bool:
 	return ResourceLoader.exists(CYBORG_PATH)
 
 
-func start(count: int) -> void:
+## kind: "terminators", or "skeletons" / "zombies" that rise from the ground instead (issue #55).
+func start(count: int, kind := "terminators") -> void:
 	_dusk()
 	for boar in boars.get_children():
 		boar.leave()
 	_leave_left = LEAVE_SECONDS
 	for n in count:
-		var egg := TeleportEgg.new()
 		var at := _landing()
+		if kind != "terminators":
+			get_tree().create_timer(n * EGG_GAP, false).timeout.connect(_raise.bind(at, kind))
+			continue
+		var egg := TeleportEgg.new()
 		egg.position = Vector3(at.x, terrain.height_at(at.x, at.y) + TeleportEgg.RADIUS * 0.6, at.y)
 		egg.opened.connect(_spawn.bind(egg.position, VARIANTS[n % VARIANTS.size()]))
 		get_tree().create_timer(n * EGG_GAP, false).timeout.connect(add_child.bind(egg))
@@ -72,6 +79,15 @@ func _landing() -> Vector2:
 	var around := Vector2(hunter.global_position.x, hunter.global_position.z) \
 			+ Vector2.from_angle(randf() * TAU) * randf_range(LAND_NEAR, LAND_FAR)
 	return around.clamp(Vector2.ONE * -MAP_HALF, Vector2.ONE * MAP_HALF)
+
+
+func _raise(at: Vector2, kind: String) -> void:
+	var body := UndeadBody.new()
+	body.zombie = kind == "zombies"
+	body.hunter = hunter
+	body.position = Vector3(at.x, terrain.height_at(at.x, at.y) + 0.1, at.y)
+	body.shrugged.connect(undead_shrugged.emit)
+	add_child(body)
 
 
 func _spawn(at: Vector3, variant: String) -> void:

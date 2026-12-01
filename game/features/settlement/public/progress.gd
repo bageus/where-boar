@@ -44,6 +44,8 @@ var trophies: Dictionary = {}
 var last_trophies: Array[String] = []
 ## Unix time the shaman's blessing wears off (issue #20).
 var blessed_until := 0
+## Unix time the shaman's weapon enchantment wears off (issue #55).
+var enchanted_until := 0
 ## Beauty hut (issue #18): paint target ("hut", "mount") -> colour id, and colour id -> units of paint bought.
 var paint: Dictionary = {}
 var paints: Dictionary = {}
@@ -108,6 +110,9 @@ func buy(item_id: String) -> bool:
 		items[part_id] -= parts[part_id]
 	if item.has("donate"):
 		forge += item["donate"]
+		return true
+	if item.has("enchant"):  # a spell, not a thing: nothing goes into the pack
+		enchanted_until = int(Time.get_unix_time_from_system()) + item["enchant"]
 		return true
 	if item.get("crew", false):  # one crewman per hunt (issue #12)
 		for other in ShopCatalog.ITEMS:
@@ -331,7 +336,7 @@ func to_dict() -> Dictionary:
 		"pen": pen.duplicate(), "hunts": hunts, "kit": true, "companion": companion, "mount": mount,
 		"carried": carried.duplicate(), "materials": materials.duplicate(),
 		"hut_slot": hut_slot, "hut_variant": hut_variant, "forge": forge, "quests": quests.to_dict(),
-		"clan": clan.to_dict() if clan else {}, "trophies": trophies.duplicate(), "blessed_until": blessed_until,
+		"clan": clan.to_dict() if clan else {}, "trophies": trophies.duplicate(), "blessed_until": blessed_until, "enchanted_until": enchanted_until,
 		"paint": paint.duplicate(), "paints": paints.duplicate()}
 
 
@@ -367,6 +372,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	progress.clan = Clan.from_dict(saved_clan if saved_clan is Dictionary else {})
 	progress.trophies = _counts(data.get("trophies", {}))
 	progress.blessed_until = maxi(0, int(data.get("blessed_until", 0)))
+	progress.enchanted_until = maxi(0, int(data.get("enchanted_until", 0)))
 	progress.paints = _counts(data.get("paints", {}))
 	var saved_paint: Variant = data.get("paint")
 	if saved_paint is Dictionary:

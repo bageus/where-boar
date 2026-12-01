@@ -75,6 +75,9 @@ var stew: Dictionary = {}
 ## Injected: the shaman's blessing share of max health (issue #20) and the ridden boar's paint (issue #18,
 ## transparent for none).
 var blessing := 0.0
+## Injected: the shaman enchanted the weapons (issue #55); only they hurt skeletons and zombies.
+var enchanted := false
+var _ward_told := false
 var mount_paint := Color.TRANSPARENT
 var _tip := 0
 var _tip_left := 0.0
@@ -132,7 +135,7 @@ func _ready() -> void:
 	for g in groups:
 		total += GROUP_SIZES[g]
 	hunt = Hunt.new(total)
-	hunt.invasion = Hunt.Invasion.new(hunts_done if InvasionDirector.available() else 0, randf(), randf())
+	hunt.invasion = Hunt.Invasion.new(hunts_done if InvasionDirector.available() else 0, randf(), randf(), randf())
 	for g in groups:
 		_spawn_group(GROUP_SIZES[g], spawns[g].position, zones, g == 0)
 	_invasion = InvasionDirector.new()
@@ -143,6 +146,7 @@ func _ready() -> void:
 	_invasion.world = $Environment
 	_invasion.sun = $Sun
 	_invasion.terminator_gone.connect(_on_terminator_gone)
+	_invasion.undead_shrugged.connect(_on_undead_shrugged)
 	add_child(_invasion)
 	# Spare spawn points get a small flock of wild roosters and turkeys to catch (D024; owner 2026-10-29: more birds).
 	for spot in spawns.slice(groups):
@@ -154,6 +158,7 @@ func _ready() -> void:
 			_add_wild(animal)
 	_hunter.equip(items)
 	_hunter.health.blessing = blessing
+	_hunter.set_meta("enchanted", enchanted)  # read by skeletons and zombies (hunter.gd is at its size limit)
 	_hunter.start_hunt()
 	if _hunter.mount_node() and mount_paint.a > 0.0:
 		(func() -> void: BoarModel.tint(_hunter.mount_node(), mount_paint)).call_deferred()
@@ -415,13 +420,20 @@ func _on_outcome(type_id: String, kind: int, wounded: bool, leader := false) -> 
 		verb = "caught wounded (pays less)"
 	_announce("%s %s" % [type.display_name if type else type_id, verb])
 	if invaded:
-		_invasion.start(hunt.invasion.size)
-		_announce("Terminators are coming! Fight, or run back to camp")
+		_invasion.start(hunt.invasion.size, hunt.invasion.mode)
+		_announce("Terminators are coming! Fight, or run back to camp" if not hunt.invasion.undead() else
+				"The dead rise from the earth! Only enchanted weapons hurt them: run back to camp")
 	elif leader and kind == BoarOutcome.Kind.CAPTURED and hunt.invasion.allowed and not hunt.invasion.started:
 		_announce("The leader is caught: no terminators this hunt")
 	_show_goal()
 	if hunt.is_over():
 		_end()
+
+
+func _on_undead_shrugged() -> void:
+	if not _ward_told and not enchanted:
+		_ward_told = true
+		_announce("Plain weapons cannot hurt the dead: get them enchanted at the shaman hut")
 
 
 func _on_terminator_gone(killed: bool) -> void:
@@ -566,12 +578,13 @@ func _show_goal() -> void:
 
 ## Boar counts for the pause menu (owner, 2026-10-28: stats on Esc, not on screen).
 func stats_text() -> String:
-	return "Boars left: %d\nIn traps: %d\nKilled: %d\nCaught: %d\nEscaped: %d\nTerminators left: %d" % [
+	return "Boars left: %d\nIn traps: %d\nKilled: %d\nCaught: %d\nEscaped: %d\n%s: %d" % [
 		hunt.remaining(),
 		hunt.held,
 		hunt.count_all(BoarOutcome.Kind.DEAD),
 		hunt.count_all(BoarOutcome.Kind.CAPTURED),
 		hunt.count_all(BoarOutcome.Kind.ESCAPED),
+		"Undead" if hunt.invasion.undead() else "Terminators left",
 		hunt.invasion.left,
 	]
 

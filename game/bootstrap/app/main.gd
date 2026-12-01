@@ -197,6 +197,7 @@ func start_hunt() -> void:
 		map.stew = progress.clan.stew_bonus()
 	if progress.blessed_until > int(Time.get_unix_time_from_system()):
 		map.blessing = Shaman.HEALTH_SHARE
+	map.enchanted = progress.enchanted_until > int(Time.get_unix_time_from_system())
 	if progress.paint.has("mount"):
 		map.mount_paint = Color(ShopCatalog.PAINTS[progress.paint["mount"]]["color"])
 	map.hunt_ended.connect(_show_results, CONNECT_DEFERRED)

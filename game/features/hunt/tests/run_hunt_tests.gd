@@ -16,6 +16,7 @@ func _init() -> void:
 	failures += _check(_no_terminators_before_eleventh_hunt(), "no terminators before the 11th hunt")
 	failures += _check(_leader_kill_or_kill_target_calls_them(), "killing the leader or 30-40 boars calls the terminators once")
 	failures += _check(_caught_leader_calls_them_off(), "catching the leader alive calls the terminators off")
+	failures += _check(_undead_modes(), "half the invasions are skeletons or zombies, at most 8, and they stay")
 	failures += _check(_invasion_sizes(), "2-30 terminators, more as hunts go on")
 	failures += _check(_hunt_waits_for_terminators(), "hunt goes on until the terminators are gone; kills drop metal")
 	failures += _check(_pockets_have_limits(), "forest finds fill the pockets up to their limit; unknown finds are refused")
@@ -129,3 +130,10 @@ func _hunt_waits_for_terminators() -> bool:
 	hunt.invasion.record_terminator(true)
 	hunt.invasion.record_terminator(false)
 	return waits and hunt.is_over() and hunt.invasion.loot.get("item_metal_plate", 0) == Invasion.LOOT["item_metal_plate"]
+
+
+func _undead_modes() -> bool:
+	var skeletons := Invasion.new(40, 0.0, 0.99, 0.6)
+	var zombies := Invasion.new(40, 0.0, 0.99, 0.9)
+	return Invasion.new(40, 0.0, 0.99, 0.4).mode == "terminators" and skeletons.mode == "skeletons" and zombies.mode == "zombies" \
+			and skeletons.size == Invasion.UNDEAD_MAX and skeletons.undead() and not Invasion.new(40).undead()

@@ -96,7 +96,7 @@ var planning := false
 
 ## Shop windows' extra line for stations whose own features come later.
 const INFO := {
-	"shaman_hut": "The ritual starts on the hour; stand in the circle round the hut while it lasts.",
+	"shaman_hut": "The ritual starts on the hour; stand in the circle round the hut while it lasts. The shaman also enchants weapons against the dead.",
 }
 
 var _open_station: Node3D
