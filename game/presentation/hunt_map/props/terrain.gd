@@ -418,8 +418,11 @@ func free_spot(rng: RandomNumberGenerator) -> Variant:
 
 ## True where grass grows at a map point; footsteps there rustle (core/sfx footsteps.gd).
 func grassy_at(x: float, z: float) -> bool:
-	var i := clampi(roundi(x + (_shape.map_width - 1) * 0.5), 1, _shape.map_width - 2)
-	var j := clampi(roundi(z + (_shape.map_depth - 1) * 0.5), 1, _shape.map_depth - 2)
+	var i := roundi(x + (_shape.map_width - 1) * 0.5)
+	var j := roundi(z + (_shape.map_depth - 1) * 0.5)
+	# Off the map is never grass: clamping put edge cells in play, so frogs hopped out of bounds (#41).
+	if i < 1 or j < 1 or i > _shape.map_width - 2 or j > _shape.map_depth - 2:
+		return false
 	return _grassy(i, j)
 
 

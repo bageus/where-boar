@@ -127,11 +127,6 @@ func spear_hit(amount: int) -> void:
 		_die()
 
 
-## A net does not hold a cyborg.
-func net_hit() -> void:
-	pass
-
-
 ## Too heavy to be pushed by a club or a ram.
 func knock(_impulse: Vector3, _damage: int = 0, _rammer: Resource = null) -> void:
 	pass

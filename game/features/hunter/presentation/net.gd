@@ -33,6 +33,7 @@ func _on_body_entered(body: Node) -> void:
 		$Model.position.y -= $Collision.shape.radius
 		return
 	# Boars and wild roosters/turkeys both answer net_hit; the hunter does not know helper animals.
+	# Terminators have no net_hit (#38): the net falls over them like the ground.
 	if body.has_method("net_hit"):
 		body.net_hit()
 	Landing.land(self, body)

@@ -36,16 +36,21 @@ func _process(delta: float) -> void:
 			_wait = randf_range(WAIT.x, WAIT.y)
 
 
+## The end and the middle of a hop must both be grass, so it cannot jump across a bank or water (#41).
+func _grassy_hop(to: Vector2) -> bool:
+	return terrain.grassy_at(to.x, to.y) and terrain.grassy_at((_from.x + to.x) * 0.5, (_from.y + to.y) * 0.5)
+
+
 func _hop() -> void:
 	var length := randf_range(0.3, 0.7) if randf() < 0.5 else randf_range(1.2, 2.2)
 	var yaw := rotation.y + randf_range(-1.0, 1.0)
 	var heading := Vector2(-sin(yaw), -cos(yaw))
 	_from = Vector2(position.x, position.z)
 	_to = _from + heading * length
-	if not terrain.grassy_at(_to.x, _to.y):  # water, sand or a cliff ahead: turn back
+	if not _grassy_hop(_to):  # water, sand or a cliff ahead: turn back
 		yaw += PI
 		_to = _from - heading * length
-		if not terrain.grassy_at(_to.x, _to.y):
+		if not _grassy_hop(_to):
 			_wait = 1.0
 			_hops_left = 0
 			return
