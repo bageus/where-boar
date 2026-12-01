@@ -28,6 +28,9 @@ const SPREAD_CELL := 3.0
 const STONE_BY_SLOPE := 0.6
 ## Moss on stumps and logs (issue #49): a flattened green blob at random points on the bark.
 const MOSS_PATCHES := 90
+## Moss cushions on cliff rocks (issue #49): their count and the least upward share of a face that takes one.
+const MOSS_ON_CLIFFS := 160
+const MOSS_UP := 0.5
 const MOSS_COLOUR := Color(0.24, 0.42, 0.14)
 ## Finds that are not an atlas glb in DIR: meshes picked at random.
 const MODEL_FILES := {
@@ -100,7 +103,7 @@ func populate(terrain: Node3D, hosts: Dictionary, amount := 1.0) -> void:
 		if terrain.grassy_at(at.x, at.z):
 			at.y = terrain.height_at(at.x, at.z)
 			_still("Sticks_3_Variants", at, Vector2(0.4, 0.9))
-	_moss(hosts.stumps + hosts.logs, amount)
+	_moss(hosts.stumps + hosts.logs, hosts.get("cliffs", []), amount)
 	_bake()
 	for _n in roundi(FROGS * amount):
 		var at: Variant = terrain.free_spot(_rng)
@@ -170,8 +173,8 @@ func _spaced(at: Vector3) -> bool:
 
 ## Moss patches on the bark of stumps and logs: flattened green blobs on random corners of their meshes.
 ## Decoration only, not finds, so it is one MultiMesh and is never picked up.
-func _moss(wood: Array, amount: float) -> void:
-	if wood.is_empty():
+func _moss(wood: Array, cliffs: Array, amount: float) -> void:
+	if wood.is_empty() and cliffs.is_empty():
 		return
 	var blob := SphereMesh.new()
 	blob.radius = 0.5
@@ -182,11 +185,12 @@ func _moss(wood: Array, amount: float) -> void:
 	mat.albedo_color = MOSS_COLOUR
 	mat.roughness = 1.0
 	blob.material = mat
-	var count := roundi(MOSS_PATCHES * _rng.randf_range(0.6, 1.4) * amount)
+	var count := roundi(MOSS_PATCHES * _rng.randf_range(0.6, 1.4) * amount) if not wood.is_empty() else 0
+	var cliff_count := roundi(MOSS_ON_CLIFFS * _rng.randf_range(0.6, 1.4) * amount) if not cliffs.is_empty() else 0
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = blob
-	multi.instance_count = count
+	multi.instance_count = count + cliff_count
 	for i in count:
 		var host: Array = wood[_rng.randi() % wood.size()]
 		var faces := _corners(host[0])
@@ -194,11 +198,29 @@ func _moss(wood: Array, amount: float) -> void:
 		var size := _rng.randf_range(0.12, 0.3)
 		var local := Transform3D(Basis.from_euler(Vector3(0.0, _rng.randf() * TAU, 0.0)).scaled(Vector3(size, size * 0.5, size)), v)
 		multi.set_instance_transform(i, (host[1] as Transform3D) * local)
+	for i in cliff_count:
+		multi.set_instance_transform(count + i, _cliff_moss(cliffs))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = multi
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = RANGE
 	add_child(node)
+
+
+## A big lumpy moss cushion on an upward-facing triangle of a random cliff rock (looked for a few times; a hidden one if none).
+func _cliff_moss(cliffs: Array) -> Transform3D:
+	var host: Array = cliffs[_rng.randi() % cliffs.size()]
+	var t: Transform3D = host[1]
+	var faces := _corners(host[0])
+	var tri := 0
+	for _try in 20:
+		tri = _rng.randi() % (faces.size() / 3) * 3
+		var n := -(t.basis * (faces[tri + 1] - faces[tri]).cross(faces[tri + 2] - faces[tri])).normalized()  # Godot faces wind clockwise
+		if n.y > MOSS_UP:
+			break
+	var at := t * ((faces[tri] + faces[tri + 1] + faces[tri + 2]) / 3.0)
+	var size := _rng.randf_range(0.5, 1.4)
+	return Transform3D(Basis.from_euler(Vector3(0.0, _rng.randf() * TAU, 0.0)).scaled(Vector3(size, size * 0.6, size)), at)
 
 
 ## Triangle corners of a mesh in its own space, read once per mesh.

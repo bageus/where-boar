@@ -36,6 +36,7 @@ func _physics_process(_delta: float) -> bool:
 			finds += gatherables._batches[key].size()
 		print("gathering woods: %d still finds, %d critters" % [finds, gatherables._critters.size()])
 		_check(finds > 1000, "the woods are full of finds")
+		_check(_map.get_node("Wild").get_child_count() > 20, "roosters and turkeys roam the woods")
 		var hunter: Node3D = _map.get_node("Hunter")
 		_check(absf(hunter.global_position.y - _map.get_node("Terrain").height_at(hunter.global_position.x, hunter.global_position.z)) < 0.5, "the hunter stands on the ground")
 		hunter.global_position = gatherables._critters[0].global_position

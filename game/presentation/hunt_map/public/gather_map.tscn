@@ -56,6 +56,10 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 80, 0, 0)
 [node name="WallWest" parent="." instance=ExtResource("3_wall")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -80, 0, 0)
 
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Wild" type="Node3D" parent="."]
+
 [node name="EscapeZones" type="Node3D" parent="."]
 
 [node name="Hunter" parent="." instance=ExtResource("7_hunter")]

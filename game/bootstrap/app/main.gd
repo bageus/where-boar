@@ -123,6 +123,7 @@ func show_start() -> void:
 	start.get_node("%Start").pressed.connect(show_camp)
 	start.get_node("%Animations").pressed.connect(show_viewer)
 	start.get_node("%PlanHunt").pressed.connect(show_planning.bind("hunt"))
+	start.get_node("%PlanGather").pressed.connect(show_planning.bind("gather"))
 	start.get_node("%PlanCamp").pressed.connect(show_planning.bind("camp"))
 
 
@@ -134,7 +135,7 @@ func show_viewer() -> void:
 
 ## Planning mode (issue #29): the level with no hunter, under a free camera; Save stores its layout.
 func show_planning(level_id: String) -> void:
-	var level: Node3D = (MapScene if level_id == "hunt" else CampScene).instantiate()
+	var level: Node3D = {"hunt": MapScene, "gather": GatherScene}.get(level_id, CampScene).instantiate()
 	level.planning = true
 	level.layout = _layout(level_id)
 	if level_id == "camp":
@@ -206,6 +207,7 @@ func start_hunt() -> void:
 ## The gathering woods: the packed gear goes along, the finds come back like a hunt's (not counted as one).
 func start_gather() -> void:
 	var map := GatherScene.instantiate()
+	map.layout = _layout("gather")
 	map.items = progress.hunt_items()
 	map.quests = progress.quests
 	map.materials = progress.materials

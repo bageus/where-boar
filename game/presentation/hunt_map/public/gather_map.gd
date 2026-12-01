@@ -9,6 +9,11 @@ const SfxLoop = preload("res://game/core/sfx/public/sfx_loop.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 const QuestTracker = preload("res://game/presentation/hunt_map/hud/quest_tracker.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
+const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
+const WILD_SCENES := [
+	preload("res://game/features/companions/public/wild_rooster.tscn"),
+	preload("res://game/features/companions/public/wild_turkey.tscn"),
+]
 
 ## Fact: the hunter went back to camp or was downed; hunt.gathering is set, so it is not counted as a hunt.
 signal hunt_ended(hunt: Hunt)
@@ -21,6 +26,10 @@ const GATHER_AHEAD := 0.9
 const CLIFF_SLOPE := 0.9
 const CLIFF_GRID := 4.0
 const HALF := 80.0
+## Flocks of roosters and as many turkeys, each scattered this wide around a free spot, metres (ASSUMPTION, issue #54).
+const FLOCKS := 10
+const WILD_PER_FLOCK := 3
+const WILD_SPREAD := 4.0
 
 var hunt := Hunt.new()
 ## Camp gear (item_id -> count), injected before the map enters the tree.
@@ -29,9 +38,18 @@ var _cliffs: Array[Vector3] = []
 ## The camp's quest board and materials, injected before the map enters the tree.
 var quests: RefCounted
 var materials: Dictionary = {}
+## Injected: the planned layout (planning mode, issues #29, #45) and planning mode itself (no hunter, no HUD).
+var layout: Dictionary = {}
+var planning := false
 
 @onready var _hunter: CharacterBody3D = $Hunter
 @onready var _terrain: StaticBody3D = $Terrain
+
+
+## The ground must take its planned heights and paint before it dresses itself in its own _ready.
+func _enter_tree() -> void:
+	$Terrain.height_edits = layout.get("heights", {})
+	$Terrain.ground_paint = layout.get("paint", {})
 
 
 func _ready() -> void:
@@ -40,11 +58,20 @@ func _ready() -> void:
 	add_child(SunFx.new())
 	add_child(AmbientFx.new())
 	add_child(DayNight.new())
-	BakedShadow.bake(self, $Sun, [$Terrain, $Surroundings], Vector3.ZERO, 240.0)
+	LevelLayout.apply(self, layout)
+	if planning:
+		$ReturnPoint.position.y = _terrain.height_at($ReturnPoint.position.x, $ReturnPoint.position.z) + 0.1
+		$Hunter.free()
+		$Hud.hide()
+		set_process(false)
+		set_process_unhandled_input(false)
+		return
+	BakedShadow.bake(self, $Sun, [$Terrain, $Surroundings, $Props], Vector3.ZERO, 240.0)
 	for node: Node3D in [_hunter, $ReturnPoint]:
 		node.position.y = _terrain.height_at(node.position.x, node.position.z) + 0.1
 	_find_cliffs()
 	_ambience()
+	_spawn_birds()
 	_hunter.equip(items)
 	_hunter.start_hunt()
 	_hunter.health.armor = _hunter.loadout.armor
@@ -61,6 +88,26 @@ func _ready() -> void:
 		tracker.hunting = false
 		tracker.map = self
 		$Hud.add_child(tracker)
+
+
+## Wild roosters and turkeys in flocks on open grass: caught by net or by hand (E), they go to the camp pen (issue #54).
+func _spawn_birds() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for _flock in FLOCKS:
+		var spot: Variant = _terrain.free_spot(rng)
+		if spot == null:
+			continue
+		for w in WILD_PER_FLOCK * WILD_SCENES.size():
+			var animal: CharacterBody3D = WILD_SCENES[w % WILD_SCENES.size()].instantiate()
+			animal.hunter = _hunter
+			var at := Vector2(spot.x, spot.z) + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.0, WILD_SPREAD)
+			animal.position = Vector3(at.x, _terrain.height_at(at.x, at.y) + 0.3, at.y)
+			animal.caught.connect(func(animal_id: String) -> void:
+				hunt.helpers_caught[animal_id] = hunt.helpers_caught.get(animal_id, 0) + 1
+				_hunter.show_gain("Caught a %s for the pen" % animal_id))
+			animal.killed.connect(func(animal_id: String) -> void: _hunter.show_gain("Killed a %s" % animal_id))
+			$Wild.add_child(animal)
 
 
 ## Jungle birds all around, as on the hunt and in camp; the wind near the crags (owner: sounds from both).
@@ -105,6 +152,10 @@ func _process(_delta: float) -> void:
 
 
 func _on_interacted() -> void:
+	for animal in $Wild.get_children():
+		if animal.try_grab(_hunter.global_position):
+			Sfx.play(_hunter, "pickup_bird")
+			return
 	if hunt.returned:
 		return
 	if _hunter.global_position.distance_to($ReturnPoint.global_position) <= RETURN_RADIUS:
@@ -148,3 +199,36 @@ func stats_text() -> String:
 	for material_id: String in Hunt.POCKET:
 		lines.append("%s: %d/%d" % [ShopCatalog.MATERIAL_NAMES[material_id], hunt.gathered.get(material_id, 0), Hunt.POCKET[material_id]])
 	return "\n".join(lines)
+
+
+## Planning mode (issue #45): the props added by hand and the return point move; the woods themselves are
+## scattered by the ground (shortcut: single scattered trees and finds cannot be moved, only the ground and added objects).
+func planning_targets() -> Array[Node]:
+	var nodes: Array[Node] = $Props.get_children()
+	nodes.append($ReturnPoint)
+	return nodes
+
+
+func planning_parent() -> Node3D:
+	return $Props
+
+
+func planning_terrain() -> Node3D:
+	return _terrain
+
+
+func planning_centre() -> Vector3:
+	return Vector3(0.0, _terrain.height_at(0.0, 0.0), 0.0)
+
+
+func planning_palette() -> Array[Dictionary]:
+	return LevelLayout.nature_palette()
+
+
+## "Clear level" takes away the cliffs and woods around the grounds.
+func planning_decor() -> Array[Node]:
+	return [$Surroundings]
+
+
+func planning_removable(node: Node) -> bool:
+	return node.get_parent() == $Props

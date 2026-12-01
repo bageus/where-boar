@@ -153,13 +153,13 @@ func _ready() -> void:
 	_scatter(FERNS, roundi(FERN_COUNT * density), Vector2(1.0, 1.6), false, 16, false, 1.5 / sqrt(density))
 	var shrubs := _scatter(BUSHES, roundi(BUSH_COUNT * density), Vector2(1.0, 1.5), false, 17, false, 2.5 / sqrt(density), BUSH_RANGE)
 	_plant_grass()
-	_place_cliff_rocks()
+	var cliffs := _place_cliff_rocks()
 	if Engine.is_editor_hint():
 		return
 	var gatherables := Gatherables.new()
 	gatherables.name = "Gatherables"
 	add_child(gatherables)
-	gatherables.populate(self, {"stumps": stumps, "logs": logs, "trees": trees, "shrubs": shrubs}, loot)
+	gatherables.populate(self, {"stumps": stumps, "logs": logs, "trees": trees, "shrubs": shrubs, "cliffs": cliffs}, loot)
 
 
 ## Planning brush: ground within radius of at rises by amount (lowers when negative), or with flatten moves
@@ -295,7 +295,8 @@ func _plant_grass() -> void:
 
 
 ## Broad cliff walls half sunk into every steep stretch, so cliffs read as one rocky face.
-func _place_cliff_rocks() -> void:
+## Returns [mesh, Transform3D] of every cliff rock placed (moss grows on them, gatherables.gd).
+func _place_cliff_rocks() -> Array:
 	var w := _shape.map_width
 	var d := _shape.map_depth
 	var rng := RandomNumberGenerator.new()
@@ -327,8 +328,12 @@ func _place_cliff_rocks() -> void:
 			shape.shape = hulls[k]
 			shape.transform = spot
 			add_child(shape)
+	var placed := []
 	for k in CLIFF_ROCKS.size():
 		_add_multimesh(CLIFF_ROCKS[k], spots[k], Vector3.ZERO, null, 0.0)
+		for spot: Transform3D in spots[k]:
+			placed.append([CLIFF_ROCKS[k], spot])
+	return placed
 
 
 ## Puts count copies of meshes on open grass, clear of everything else by clear metres. A solid one gets a
