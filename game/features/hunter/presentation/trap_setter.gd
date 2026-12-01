@@ -40,7 +40,7 @@ func _ready() -> void:
 	_player = body.find_child("AnimationPlayer") as AnimationPlayer
 	_player.animation_finished.connect(func(anim: StringName) -> void: _player.play(anim))
 	var steps := Footsteps.new()
-	steps.grass = "character_step_grass"
+	steps.grass = "steps_grass"
 	steps.volume_db = -10.0
 	add_child(steps)
 

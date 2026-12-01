@@ -2,6 +2,8 @@ extends Node3D
 
 ## A frog: waits, then makes 1-3 hops of random length in random directions (owner 2026-11-22), staying on the grass.
 
+const Sfx = preload("res://game/core/sfx/public/sfx.gd")
+
 const WAIT := Vector2(1.0, 6.0)
 const HOP_ANIM_SECONDS := 1.5  # length of the imported Jump clip
 
@@ -42,6 +44,8 @@ func _grassy_hop(to: Vector2) -> bool:
 
 
 func _hop() -> void:
+	if randf() < 0.4:  # croaks heard only near the frog (owner, 2026-12-01)
+		Sfx.play(self, "frog", -4.0, 14.0)
 	var length := randf_range(0.3, 0.7) if randf() < 0.5 else randf_range(1.2, 2.2)
 	var yaw := rotation.y + randf_range(-1.0, 1.0)
 	var heading := Vector2(-sin(yaw), -cos(yaw))

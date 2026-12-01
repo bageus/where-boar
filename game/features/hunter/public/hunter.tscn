@@ -251,7 +251,7 @@ volume_db = -4.0
 
 [node name="Footsteps" type="Node3D" parent="."]
 script = ExtResource("7_steps")
-grass = "character_step_grass"
+grass = "steps_grass"
 bush = "character_bush"
 volume_db = -6.0
 

@@ -274,6 +274,14 @@ func _ambience() -> void:
 	river.group = "river_sound"
 	river.max_distance = 25.0
 	add_child(river)
+	# Trees creak in the wind now and then (owner, 2026-12-01, #40).
+	var creak := Timer.new()
+	creak.one_shot = true
+	creak.timeout.connect(func() -> void:
+		Sfx.ui(self, "trees_cracking", -8.0)
+		creak.start(randf_range(5.0, 14.0)))
+	add_child(creak)
+	creak.start(randf_range(3.0, 8.0))
 
 
 ## Puts the river sound on the point of the river nearest the hunter (each segment is a box, river_segment.tscn).

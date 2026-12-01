@@ -244,6 +244,8 @@ func _sell(counts: Dictionary) -> void:
 func _buy(item_id: String) -> void:
 	if progress.buy(item_id):
 		Sfx.ui(self, "buying")
+		if _shop_id == "campfire":  # food is eaten on the spot (owner, 2026-12-01)
+			Sfx.ui(self, "eating")
 		purchased.emit(item_id)
 	_refresh()
 
