@@ -189,4 +189,4 @@ Unapproved ideas and possible future features belong here.
 | P3-138 | 3 | Clan tent furniture (#23, #50): quiver, stone basket, weapon stands, trophy shelves; leftovers: trophy models, hut shelf, beds, top-6 tents | P3-136 | DONE |
 | P3-139 | 3 | Huts and economy (#74-#76, #57, #21 rest): 2 of 6 huts for sale and glowing, others occupied; lounger opens the clan tent upgrade; daily bait on the hut leaf; sure-question before selling caught birds. #19, #20, rest of #21 were done in P3-117/P3-123 | P3-122 | DONE |
 | P3-140 | 3 | Trophies on shelves in the clan tent and hut (#19, #50): 1-3 per board by size, skeleton/zombie boar figures, caged rare birds hook | P3-139 | DONE |
-| P3-141 | 3 | Rare birds (#81-#86): golden rooster/turkey, kiwi (loot collector, quest), crow, falcon, golden kiwi/crow/falcon as trophies | P3-140 | DONE |
+| P3-141 | 3 | Rare birds (#81-#86): golden rooster/turkey, kiwi (loot collector, quest), crow, falcon, golden birds 10%, trophies only | P3-140 | DONE |

@@ -131,14 +131,13 @@ const SELL := {
 	"shaman_hut": {"poison_berry": 6, "larva": 4, "frog": 6},
 	"pens": {"grass": 12, "mushroom": 10},
 	# ASSUMPTION (D013): a caught bird sells for a few tusks, a bait for half its price.
-	"cages": {"rooster": [1, 10], "turkey": [1, 15], "golden_rooster": [1, 60], "golden_turkey": [1, 60], "kiwi": [1, 30],
-		"golden_kiwi": [1, 120], "crow": [1, 60], "golden_crow": [1, 120], "falcon": [1, 60], "golden_falcon": [1, 120]},
+	"cages": {"rooster": [1, 10], "turkey": [1, 15], "kiwi": [1, 30], "crow": [1, 60], "falcon": [1, 60]},
 	"hunting_hut": {"bait": 2, "item_acorns": [2, 5], "item_red_berries": [1, 3], "item_blueberries": [1, 3], "item_apple": [1, 4],
 		"item_pear": [1, 4], "item_bananas": [1, 5], "item_mandarin": [1, 5], "item_mango": [1, 6], "item_mixed_berries": [1, 7]},
 }
 ## Ids SELL takes out of the cages (Progress.helpers) rather than the forest finds.
 ## Rare birds (issues #81-#86): id -> name. Prices: the kiwi sells for 2x a turkey, the crow and falcon for 2x a kiwi (issue),
-## golden ones 2x the plain price (ASSUMPTION; the golden rooster/turkey as the crow).
+## golden birds are trophies and are not sold (owner).
 const RARE_BIRDS := {"golden_rooster": "Golden roosters", "golden_turkey": "Golden turkeys", "kiwi": "Kiwis", "golden_kiwi": "Golden kiwis",
 	"crow": "Crows", "golden_crow": "Golden crows", "falcon": "Falcons", "golden_falcon": "Golden falcons"}
 const BIRD_IDS := ["rooster", "turkey", "golden_rooster", "golden_turkey", "kiwi", "golden_kiwi", "crow", "golden_crow", "falcon", "golden_falcon"]

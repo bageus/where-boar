@@ -16,9 +16,9 @@ const BIRDS := {
 	"falcon": {"name": "Falcon", "base": "turkey", "scale": 0.5, "tint": Color(0.5, 0.38, 0.28), "speed": 1.0},
 	"golden_falcon": {"name": "Golden falcon", "base": "turkey", "scale": 0.5, "tint": Color(1.0, 0.8, 0.2), "speed": 1.0},
 }
-## Chance per trip once the condition holds (ASSUMPTION for the golden rooster/turkey: "not always").
-const CHANCE := {"golden_rooster": 0.3, "golden_turkey": 0.3, "kiwi": 0.03, "golden_kiwi": 0.01, "crow": 0.02,
-	"golden_crow": 0.01, "falcon": 0.02, "golden_falcon": 0.01}
+## Chance per trip once the condition holds (golden birds 10%, owner).
+const CHANCE := {"golden_rooster": 0.1, "golden_turkey": 0.1, "kiwi": 0.03, "golden_kiwi": 0.1, "crow": 0.02,
+	"golden_crow": 0.1, "falcon": 0.02, "golden_falcon": 0.1}
 ## Golden bird -> the plain bird 100 of which must have been caught.
 const GOLDEN_OF := {"golden_rooster": "rooster", "golden_turkey": "turkey", "golden_kiwi": "kiwi", "golden_crow": "crow", "golden_falcon": "falcon"}
 const PERCHERS := ["crow", "golden_crow", "falcon", "golden_falcon"]
