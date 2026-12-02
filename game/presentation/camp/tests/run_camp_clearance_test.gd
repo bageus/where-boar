@@ -30,14 +30,28 @@ func _process(_delta: float) -> bool:
 	for a in keys.size():
 		for b in range(a + 1, keys.size()):
 			# Tent and hut boxes are loose at the corners: compare their inner 60 %.
-			# The cage rack stands against the tilted common tent and the chest against the totem on purpose (issue #80): their boxes overlap.
-			if [keys[a], keys[b]] in [["Longhouse", "Cages"], ["Cages", "Longhouse"], ["Totem", "Chest"], ["Chest", "Totem"]]:
+			# The chest stands against the totem on purpose (issue #80): their boxes overlap.
+			if [keys[a], keys[b]] in [["Totem", "Chest"], ["Chest", "Totem"]]:
 				continue
 			if _inner(boxes[keys[a]]).intersects(_inner(boxes[keys[b]])):
 				_fail("buildings overlap: %s / %s" % [keys[a], keys[b]])
 		for rock: Rect2 in _camp.get_node("Scenery").rim_rocks:
 			if _inner(boxes[keys[a]]).intersects(_inner(rock)):
 				_fail("%s inside a rim rock at %s" % [keys[a], rock.get_center()])
+	var tents: Array[Rect2] = []
+	for tent: Node3D in _camp.get_node("ClanHill").tents:
+		var box := _footprint(tent)
+		tents.append(box)
+		for rock: Rect2 in _camp.get_node("Scenery").rim_rocks:
+			if box.grow(-box.size.x * 0.1).intersects(rock):
+				_fail("clan tent at %s inside a rim rock at %s" % [box.get_center(), rock.get_center()])
+		for key in keys:
+			if _inner(box).intersects(_inner(boxes[key])):
+				_fail("clan tent at %s overlaps %s" % [box.get_center(), key])
+	for a in tents.size():
+		for b in range(a + 1, tents.size()):
+			if _inner(tents[a]).intersects(_inner(tents[b])):
+				_fail("clan tents overlap: %s / %s" % [tents[a].get_center(), tents[b].get_center()])
 	for t: Array in ShopDisplay.TRAP_SPOTS:
 		var trap := _trap_rect(t)
 		for key in keys:

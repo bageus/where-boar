@@ -1,18 +1,21 @@
 extends RefCounted
 
-## What stands inside the player's own hut (issue #76): a bed (E opens the clan tent upgrade, #75), a
-## two trophy shelves, a burdock leaf with the day's bait (#57). Plain shapes
-## for the bed and leaf; spots are fractions of the hut's footprint (ASSUMPTION, not checked live).
+## What stands inside a hut (issue #76): a bed, two shelves and a burdock leaf. In the player's own hut the bed
+## (E opens the clan tent upgrade, #75) and the leaf (the day's bait, #57) are used and the shelves hold trophies; in
+## the others they are scenery. Plain shapes for the bed and leaf; spots are fractions of the hut's footprint (ASSUMPTION, not checked live).
 
 const Station = preload("res://game/presentation/camp/props/station.tscn")
-const BED_AT := Vector2(0.0, -0.3)
-const LEAF_AT := Vector2(0.28, 0.2)
+const StationCode = preload("res://game/presentation/camp/props/station.gd")
+## The huts are A-frames: the walls lean in, so the furniture stays in the middle strip of the floor (fractions of
+## the footprint, the door side +z left free) and the shelves are a fifth of the width.
+const BED_AT := Vector2(-0.18, 0.05)
+const LEAF_AT := Vector2(0.2, 0.05)
 const TrophyShelf = preload("res://game/presentation/camp/props/trophy_shelf.gd")
-const SHELF_WIDTH := 0.3  # of the footprint's width
+const SHELF_WIDTH := 0.2  # of the footprint's width
 ## A tall and a low shelf at the back corners (issue #19); the bed sits between them.
 const SHELVES: Array = [
-	{"model": preload("res://assets/models/furniture/shelf_3.glb"), "tiers": 3, "at": Vector2(-0.34, -0.38)},
-	{"model": preload("res://assets/models/furniture/shelf_2.glb"), "tiers": 2, "at": Vector2(0.34, -0.38)},
+	{"model": preload("res://assets/models/furniture/shelf_3.glb"), "tiers": 3, "at": Vector2(-0.17, -0.34)},
+	{"model": preload("res://assets/models/furniture/shelf_2.glb"), "tiers": 2, "at": Vector2(0.17, -0.34)},
 ]
 
 
@@ -27,8 +30,6 @@ static func build(stations: Node3D, hut: Node3D, mine: bool, trophies: Array = [
 	if decor:
 		hut.remove_child(decor)
 		decor.queue_free()
-	if not mine:
-		return
 	var box: CollisionShape3D = hut.get_node("Body/Collision")
 	var size := (box.shape as BoxShape3D).size
 	decor = Node3D.new()
@@ -37,13 +38,20 @@ static func build(stations: Node3D, hut: Node3D, mine: bool, trophies: Array = [
 	var floor_y := box.position.y - size.y * 0.5 + 0.05
 	var at := func(spot: Vector2) -> Vector3:
 		return Vector3(box.position.x + spot.x * size.x, floor_y, box.position.z + spot.y * size.z)
-	var left := trophies
+	var left := trophies if mine else []
 	for shelf in SHELVES:  # trophy shelves on the back wall, as wide as a share of the hut
 		var node: Node3D = shelf["model"].instantiate()
+		StationCode.paint_vertex_colors(node)
 		left = TrophyShelf.stock(node, shelf["tiers"], left)
 		node.position = at.call(shelf["at"])
 		node.scale = Vector3.ONE * minf(SHELF_WIDTH * size.x / 2.0, 0.8 * size.y / (TrophyShelf.TIER_Y + TrophyShelf.TIER_STEP * shelf["tiers"]))
 		decor.add_child(node)
+	if not mine:  # scenery: the same bed and leaf, nothing to use
+		for part: Array in [[_bed(), BED_AT], [_leaf(), LEAF_AT]]:
+			var piece: Node3D = part[0].instantiate()
+			piece.position = at.call(part[1])
+			decor.add_child(piece)
+		return
 	_station(stations, hut, "HutBed", "hut_bed", "Lounger", _bed(), at.call(BED_AT))
 	var leaf := _station(stations, hut, "HutLeaf", "hut_leaf", "Burdock leaf", _leaf(), at.call(LEAF_AT))
 	leaf.set_meta("hut_leaf", true)

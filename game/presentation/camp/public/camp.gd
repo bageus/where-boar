@@ -48,6 +48,9 @@ const PALETTE := ["Prehistoric_Communal_Longhouse", "Burdock_Hut_Variants/01_Cor
 	"Prehistoric_Hunting_Stall", "boar_pen", "Prehistoric_Six_Cage_Rack", "Prehistoric_Hide_Canopy_Tavern",
 	"Bird_Bear_Boar_Totem", "Primitive_Stick_Chest", "Prehistoric_Quest_Board", "Prehistoric_Beauty_Hut", "Shaman_Hide_Hut",
 	"Primitive_Workshop_Construction_Site", "Primitive_Blacksmith_Shelter"]
+const LONGHOUSE_SCALE := 1.4
+const CAGE_SCALE := 0.7
+const CAGE_PUSH := 3.0  # metres the rack moves away from the common tent
 const PEN_ANIMALS := {
 	"rooster": preload("res://game/features/companions/public/wild_rooster.tscn"),
 	"turkey": preload("res://game/features/companions/public/wild_turkey.tscn"),
@@ -119,6 +122,7 @@ var _hunt_invited := PackedStringArray()
 
 func _ready() -> void:
 	LevelLayout.apply(self, layout)
+	_fit_common_tent()
 	if planning:
 		hunter.free()
 		$Hud.hide()
@@ -178,6 +182,16 @@ func _ready() -> void:
 	BakedShadow.bake(self, $Sun, [get_node_or_null("Scenery"), get_node_or_null("Dressing"), get_node_or_null("ClanHill"), $Stations, $Longhouse].filter(
 			func(n: Node) -> bool: return n != null),
 			Vector3(-10.0, 0.0, -20.0), 120.0, -0.3)  # the wall and drop-off rocks reach far below the camp
+
+
+## Owner 2026-12-02: the common tent is bigger (the hunter's head touched its beam in the doorway; scale is an
+## ASSUMPTION) and the cage rack 30 % smaller; the rack moves out so it no longer stands inside the bigger tent.
+func _fit_common_tent() -> void:
+	var cages: Node3D = $Stations/Cages
+	var away: Vector3 = (cages.position - $Longhouse.position) * Vector3(1.0, 0.0, 1.0)
+	$Longhouse.scale = Vector3.ONE * LONGHOUSE_SCALE
+	cages.scale = Vector3.ONE * CAGE_SCALE
+	cages.position += away.normalized() * CAGE_PUSH
 
 
 func _add_clan_hill() -> void:

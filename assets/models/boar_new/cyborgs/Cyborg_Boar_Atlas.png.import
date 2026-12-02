@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwedobm8fikek"
-path="res://.godot/imported/Cyborg_Boar_Atlas.png-e11d18513b032ce9d080c6362f9d5f1a.ctex"
+path="res://.godot/imported/Cyborg_Boar_Atlas.png-e4be99a4cb3c4c0fd4658d0d89423c18.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/models/boar_new/cyborgs/Cyborg_Boar_Atlas.png"
-dest_files=["res://.godot/imported/Cyborg_Boar_Atlas.png-e11d18513b032ce9d080c6362f9d5f1a.ctex"]
+source_file="res://assets/models/boar_new/Cyborgs/Cyborg_Boar_Atlas.png"
+dest_files=["res://.godot/imported/Cyborg_Boar_Atlas.png-e4be99a4cb3c4c0fd4658d0d89423c18.ctex"]
 
 [params]
 
