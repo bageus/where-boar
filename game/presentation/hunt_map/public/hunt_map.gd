@@ -45,7 +45,6 @@ const SCOUT_CHECK_SECONDS := 0.5
 const BATCH_CELL := 80.0
 ## Stone piles (pebbles 0.2 m across) are drawn within this many metres (owner, 2026-11-07: 8 FPS on the hunt).
 const PILE_RANGE := 45.0
-const LEADER_SCALE := 1.3
 const TIPS := [
 	"Boars flee when you get close. Caps Lock toggles sneaking.",
 	"Hit a boar with the spear (LMB), or hold RMB and click to throw it. Press E to pick it up.",
@@ -70,7 +69,7 @@ var _scouting := false
 var _scout_left := 0.0
 ## Injected: the player's first hunt shows tips (section 16).
 var first_hunt := false
-## Injected: hunts finished before this one; terminators can come from the 11th on (issue 8).
+## Injected: hunts finished before this one; 30-40 kills call terminators from the 11th on, the leader's death always (issues 8, #87).
 var hunts_done := 0
 ## Injected: the clan stew's shares while it lasts (issue #23), {} otherwise.
 var stew: Dictionary = {}
@@ -323,7 +322,7 @@ func _process(delta: float) -> void:
 	_tip += 1
 
 
-## Spawns size boars in a ring around centre; a group of two or more shares one herd array. With leader, its first boar is the herd leader: bigger, and killing it calls the terminators (issue 8).
+## Spawns size boars in a ring around centre; a group of two or more shares one herd array. With leader, its first boar is the herd leader: bigger, crowned, and killing it calls the terminators (issues 8, #87).
 func _spawn_group(size: int, centre: Vector3, zones: Array[Vector2], leader := false) -> void:
 	var herd: Array[Node3D] = []
 	for i in size:
@@ -340,7 +339,7 @@ func _spawn_group(size: int, centre: Vector3, zones: Array[Vector2], leader := f
 		boar.position.y = _terrain.height_at(boar.position.x, boar.position.z) + 0.5
 		boar.outcome_reached.connect(_on_outcome.bind(leader and i == 0))
 		if leader and i == 0:
-			boar.get_node("Model").scale *= LEADER_SCALE
+			boar.add_child(preload("res://game/presentation/hunt_map/props/leader_mark.gd").new())
 		boar.held_changed.connect(_on_held_changed)
 		boar.get_node("Sounds").hit.connect(_music.engage)
 		$Boars.add_child(boar)
@@ -425,7 +424,7 @@ func _on_outcome(type_id: String, kind: int, wounded: bool, leader := false) -> 
 		hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, true, hunt, _on_helper_caught) if hunt.invasion.undead() else [])  # crows, #85
 		_announce("Terminators are coming! Fight, or run back to camp" if not hunt.invasion.undead() else
 				"The dead rise from the earth! Only enchanted weapons hurt them: run back to camp")
-	elif leader and kind == BoarOutcome.Kind.CAPTURED and hunt.invasion.allowed and not hunt.invasion.started:
+	elif leader and kind == BoarOutcome.Kind.CAPTURED and not hunt.invasion.started:
 		_announce("The leader is caught: no terminators this hunt")
 	_show_goal()
 	if hunt.is_over():

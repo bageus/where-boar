@@ -191,3 +191,5 @@ Unapproved ideas and possible future features belong here.
 | P3-140 | 3 | Trophies on shelves in the clan tent and hut (#19, #50): 1-3 per board by size, skeleton/zombie boar figures, caged rare birds hook | P3-139 | DONE |
 | P3-141 | 3 | Rare birds (#81-#86): golden rooster/turkey, kiwi (loot collector, quest), crow, falcon, golden birds 10%, trophies only | P3-140 | DONE |
 | P3-142 | 3 | Camp rearranged (#80): totem/chest centre, buildings round the cliff side, clan hill with a tent of each clan model, trodden ground | P3-141 | DONE |
+| P3-143 | 3 | Herd leader with a crown on every hunt; killing it calls terminators in big white eggs with lightning (#87) | P3-142 | DONE |
+| P3-144 | 3 | Huts: all six for sale; restore prices; start balance 50M (#22) | P3-143 | DONE |

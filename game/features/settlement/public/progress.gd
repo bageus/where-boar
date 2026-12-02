@@ -8,6 +8,8 @@ const QuestBoard = preload("res://game/features/settlement/public/quest_board.gd
 const Clan = preload("res://game/features/settlement/public/clan.gd")
 const Trophies = preload("res://game/features/settlement/public/trophies.gd")
 
+## Tusks a fresh save starts with (owner request 2026-12-02, ASSUMPTION: start balance, not a cheat).
+const START_TUSKS := 50000000
 const PEN_MAX := 5
 const SADDLE := "item_saddle_"
 
@@ -184,17 +186,6 @@ func paint_part(kind: String, part: String, color_id: String) -> bool:
 	if not spots.has(kind):
 		spots[kind] = {}
 	spots[kind][part] = ShopCatalog.PAINTS[color_id]["color"]
-	return true
-
-
-## Buys the next clan tent tier with tusks (issue #51); false without a clan, tusks or a higher tier.
-func buy_tent_tier() -> bool:
-	if clan == null:
-		return false
-	var price: int = clan.next_tent_price()
-	if price == 0 or not spend(price):
-		return false
-	clan.bought_tier = maxi(clan.level() + 1, 2)
 	return true
 
 
@@ -423,7 +414,7 @@ func to_dict() -> Dictionary:
 ## Unknown or malformed fields fall back to defaults instead of failing the load.
 static func from_dict(data: Dictionary) -> RefCounted:
 	var progress := new()
-	progress.tusks = maxi(0, int(data.get("tusks", 0)))
+	progress.tusks = maxi(0, int(data.get("tusks", START_TUSKS)))
 	progress.hunts = maxi(0, int(data.get("hunts", 0)))
 	progress.caught = _counts(data.get("caught", {}))
 	progress.items = _counts(data.get("items", {}))

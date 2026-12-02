@@ -1,7 +1,8 @@
 extends RefCounted
 
-## Terminator invasion (owner, issue 8): from the 11th hunt on, killing the herd leader or 30-40 boars
-## calls 2-30 terminators down in teleport eggs; catching the leader alive calls them off for the hunt.
+## Terminator invasion (owner, issue 8): killing the herd leader calls terminators down in teleport eggs on any
+## hunt (owner, issue #87); from the 11th hunt on, 30-40 kills call them (or the dead) too. Catching the leader
+## alive calls them off for the hunt.
 ## Each terminator killed drops metal tusks, plates and components (kept as camp items).
 
 const MIN_HUNTS := 10
@@ -22,8 +23,10 @@ const UNDEAD_MAX := 8
 ## "terminators", "skeletons" or "zombies".
 var mode := "terminators"
 
-## False before the 11th hunt: no terminators at all.
+## False before the 11th hunt: only the leader's death calls the terminators.
 var allowed := false
+## Terminators the leader's death calls (never undead, issue #87).
+var _terminators := 0
 var kill_target := 0
 ## Terminators that come when the invasion starts.
 var size := 0
@@ -42,8 +45,9 @@ var loot: Dictionary = {}
 func _init(hunts_done: int = 0, kills_roll: float = 0.0, size_roll: float = 0.0, mode_roll: float = 0.0) -> void:
 	allowed = hunts_done >= MIN_HUNTS
 	kill_target = KILLS_MIN + mini(int(kills_roll * (KILLS_MAX - KILLS_MIN + 1)), KILLS_MAX - KILLS_MIN)
-	var most := mini(COUNT_MAX, COUNT_MIN + (hunts_done - MIN_HUNTS + 1) * COUNT_STEP)
-	size = COUNT_MIN + mini(int(size_roll * (most - COUNT_MIN + 1)), most - COUNT_MIN) if allowed else 0
+	var most := mini(COUNT_MAX, COUNT_MIN + maxi(0, hunts_done - MIN_HUNTS + 1) * COUNT_STEP)
+	_terminators = COUNT_MIN + mini(int(size_roll * (most - COUNT_MIN + 1)), most - COUNT_MIN)
+	size = _terminators if allowed else 0
 	if mode_roll >= UNDEAD_SHARE:
 		mode = "skeletons" if mode_roll < (1.0 + UNDEAD_SHARE) / 2.0 else "zombies"
 		size = mini(size, UNDEAD_MAX)
@@ -59,8 +63,11 @@ func record_boar(dead: bool, captured: bool, leader: bool) -> bool:
 		leader_caught = true
 	if dead:
 		kills += 1
-	if started or not allowed or leader_caught or not dead or not (leader or kills >= kill_target):
+	if started or leader_caught or not dead or not (leader or (allowed and kills >= kill_target)):
 		return false
+	if leader:
+		mode = "terminators"
+		size = _terminators
 	started = true
 	left = size
 	return true

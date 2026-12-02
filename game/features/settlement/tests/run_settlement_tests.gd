@@ -124,7 +124,6 @@ func _trophies_paint_and_blessing() -> bool:
 
 func _hunter_spots_and_tent_tiers() -> bool:
 	var progress := Progress.new()
-	progress.tusks = 100000
 	progress.clan = Progress.Clan.new()
 	progress.clan.name = "Tuskers"
 	progress.buy_paint("red")
@@ -134,10 +133,7 @@ func _hunter_spots_and_tent_tiers() -> bool:
 	var back := Progress.from_dict(JSON.parse_string(JSON.stringify(progress.to_dict())))
 	var saved: bool = back.spots["lanky"]["Рот"] == ShopCatalog.PAINTS["red"]["color"] and back.spots["lanky"].size() == 2
 	progress.wash_spots("lanky")
-	progress.tusks = 100000
-	var tiers: bool = progress.clan.tier_name() == "New" and progress.buy_tent_tier() and progress.clan.tier_name() == "Uncommon" \
-		and progress.tusks == 0 and not progress.buy_tent_tier() and Progress.Clan.from_dict(progress.clan.to_dict()).tier_name() == "Uncommon"
-	return stroke and saved and progress.spots.is_empty() and tiers
+	return stroke and saved and progress.spots.is_empty()
 
 
 func _clan_supplies_refill_and_lend() -> bool:
