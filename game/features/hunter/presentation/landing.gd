@@ -87,8 +87,29 @@ static func _stick(item: RigidBody3D, boar: Node3D, velocity: Vector3) -> void:
 		item.global_basis = Basis.looking_at(dir_in, up_in)
 		var half_len: float = item.get_node("Collision").shape.height * 0.5 if capsule else 0.0
 		item.global_position = tip - dir_in * half_len
-	item.reparent(boar)
+	item.reparent(_nearest_bone(boar, item.global_position))
 	item.top_level = false
+
+
+## A socket on the boar's bone nearest point, so a stuck item tilts with the body when it falls on its side
+## (owner, 2026-12-02: the arrow hung in the air); the boar itself when its model has no skeleton.
+static func _nearest_bone(boar: Node3D, point: Vector3) -> Node3D:
+	var skeleton := boar.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skeleton == null:
+		return boar
+	var best := 0
+	for b in skeleton.get_bone_count():
+		if (skeleton.global_transform * skeleton.get_bone_global_pose(b)).origin.distance_to(point) \
+				< (skeleton.global_transform * skeleton.get_bone_global_pose(best)).origin.distance_to(point):
+			best = b
+	var socket := skeleton.get_node_or_null("Stuck_%d" % best) as Node3D
+	if socket == null:
+		socket = BoneAttachment3D.new()
+		socket.name = "Stuck_%d" % best
+		socket.bone_idx = best
+		skeleton.add_child(socket)
+		socket.transform = skeleton.get_bone_global_pose(best)  # in place now, before the next pose update
+	return socket
 
 
 ## Where the line from point along velocity first enters the boar's body capsule (world coordinates), or {}.

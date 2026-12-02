@@ -5,7 +5,9 @@ extends Node3D
 ## attack and death once.
 
 const WALK_SPEED := 1.5  # ground speed the walk cycle was keyed for, m/s (ASSUMPTION)
-const RUN_SPEED := 9.0
+## Ground speed the run cycle was keyed for (owner, 2026-12-02: legs too slow, boars slid at 9.0). The
+## boar_new run clips last 0.71-0.88 s, so a boar about 2 m long covers some 3.6 m a cycle.
+const RUN_SPEED := 4.5
 const RUN_FROM := 4.0
 
 const Saddle = preload("res://assets/models/weapon_new/boar_saddle.glb")

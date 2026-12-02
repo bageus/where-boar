@@ -10,10 +10,15 @@ const HunterRig = preload("res://game/features/hunter/public/hunter_rig.gd")
 const Helper = preload("res://assets/models/hunter/young_hunter.glb")
 const Hammer = preload("res://assets/models/weapon_new/Stone_Hammer.glb")
 const Backpack = preload("res://assets/models/weapon_new/wooden_frame_backpack.glb")
-## Gear on the rigged helper, in bone space. The backpack's frame spans y 0..0.95 and z -0.34..0.46 (straps
-## in front), the hammer's handle runs along x with the head at +x; the grip is a little before its middle.
-const BACKPACK_ON_CHEST := Transform3D(Basis.IDENTITY * 0.7, Vector3(0.0, -0.4, 0.0))
-const HAMMER_IN_HAND := Transform3D(Basis(Vector3.UP, PI) * 0.8, Vector3.ZERO)
+## Backpack in the chest bone's space (owner, 2026-12-02: it sat badly). Its frame's wearer side is at z 0.18
+## and the straps reach z 0.46 and y 0.70; the helper's chest spans z -0.17..0.12 and the shoulder tops are at
+## y 1.64 (chest bone at y 1.395, z -0.013, all before the model's height scale): the frame touches the back,
+## the straps lie over the shoulders and the chest.
+const BACKPACK_ON_CHEST := Transform3D(Basis(Vector3.RIGHT, 0.35) * Basis(Vector3(0.65, 0.0, 0.0), Vector3(0.0, 0.8, 0.0), Vector3(0.0, 0.0, 0.8)), Vector3(0.0, -0.255, -0.285))
+## Hammer in the fist (HunterRig.hold): its handle runs along x with the head at +x, so a quarter turn puts the
+## handle out of the thumb side; held near the handle's end.
+const HAMMER_GRIP := Vector3(-0.36, 0.0, 0.0)
+const HAMMER_TURN := Basis(Vector3.BACK, -PI / 2.0) * 0.8
 const Footsteps = preload("res://game/core/sfx/public/footsteps.gd")
 
 const WALK_SPEED := 3.5
@@ -36,7 +41,7 @@ func _ready() -> void:
 	add_child(body)
 	if scene == Helper:
 		_wear(body, "chest", Backpack, BACKPACK_ON_CHEST)
-		_wear(body, "hand.R", Hammer, HAMMER_IN_HAND)
+		HunterRig.hold(body.find_child("Skeleton3D"), "hand.R", Hammer.instantiate(), HAMMER_GRIP, HAMMER_TURN)
 	_player = body.find_child("AnimationPlayer") as AnimationPlayer
 	_player.animation_finished.connect(func(anim: StringName) -> void: _player.play(anim))
 	var steps := Footsteps.new()

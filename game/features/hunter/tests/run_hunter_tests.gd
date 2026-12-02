@@ -7,6 +7,7 @@ const ForgeTools = preload("res://game/features/hunter/domain/forge_tools.gd")
 const Ride = preload("res://game/features/hunter/domain/ride.gd")
 const BoarTypes = preload("res://game/features/boar/public/boar_types.gd")
 const RadialMenu = preload("res://game/features/hunter/presentation/radial_menu.gd")
+const Landing = preload("res://game/features/hunter/presentation/landing.gd")
 
 
 func _init() -> void:
@@ -31,6 +32,7 @@ func _init() -> void:
 	failures += _check(_saddles_from_items(), "saddled mount types come from camp items")
 	failures += _check(_forge_tools(), "forge upgrades: booster ramps and resets, war cry stuns, spark and cry recharge, thrower spears, shock armor")
 	failures += _check(_radial_choice(), "the ring menu picks the choice the mouse points at")
+	failures += _check(_stuck_item_rides_nearest_bone(), "a stuck arrow rides the boar's nearest bone")
 	print("hunter tests: %d failure(s)" % failures)
 	quit(1 if failures else 0)
 
@@ -254,3 +256,24 @@ func _forge_tools() -> bool:
 	return start < 1.1 and is_equal_approx(fast, ForgeTools.BOOST_MAX) and reset == 1.0 and stunned and waits and tools.use_cry() \
 		and loadout.tool == "item_booster" and loadout.shock_armor and loadout.stun_sling and loadout.has(Loadout.Weapon.SLING) \
 		and loadout.spear_kind == "iron" and Loadout.SPEAR_DAMAGE["iron"] == 3
+
+
+func _stuck_item_rides_nearest_bone() -> bool:
+	var boar := Node3D.new()
+	root.add_child(boar)
+	var skeleton := Skeleton3D.new()
+	skeleton.name = "Skeleton3D"
+	boar.add_child(skeleton)
+	skeleton.add_bone("hips")
+	skeleton.add_bone("head")
+	skeleton.set_bone_rest(1, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 1.0)))
+	skeleton.reset_bone_poses()
+	var socket := Landing._nearest_bone(boar, Vector3(0.1, 0.0, 0.9))
+	var again := Landing._nearest_bone(boar, Vector3(0.0, 0.2, 1.1))
+	var bare := Node3D.new()
+	var ok: bool = socket is BoneAttachment3D and socket.bone_idx == 1 and again == socket \
+			and socket.transform.origin.is_equal_approx(Vector3(0.0, 0.0, 1.0)) \
+			and Landing._nearest_bone(bare, Vector3.ZERO) == bare
+	boar.free()
+	bare.free()
+	return ok

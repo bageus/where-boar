@@ -152,7 +152,11 @@ static func mirror(q: Quaternion) -> Quaternion:
 
 ## Arms down, elbows a little bent; extra overrides bones (".L" entries also set ".R" mirrored unless given).
 static func _stand(extra := {}) -> Dictionary:
-	var pose := {"upper_arm.L": rz(ARM_DOWN), "forearm.L": ry(-12.0)}
+	# Legs, spine and pelvis keyed at rest too: a clip without their tracks left them frozen mid-stride
+	# after walking (owner, 2026-12-02: the helper stood in a half step).
+	var pose := {"upper_arm.L": rz(ARM_DOWN), "forearm.L": ry(-12.0), "thigh.L": Quaternion.IDENTITY,
+			"shin.L": Quaternion.IDENTITY, "foot.L": Quaternion.IDENTITY, "spine": Quaternion.IDENTITY,
+			"chest": Quaternion.IDENTITY, "head": Quaternion.IDENTITY, "pelvis": 0.0}
 	pose.merge(extra, true)
 	for bone: String in pose.keys():
 		if bone.ends_with(".L") and not pose.has(bone.trim_suffix(".L") + ".R"):
