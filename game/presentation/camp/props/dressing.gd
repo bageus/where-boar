@@ -27,7 +27,7 @@ const PLANTS_PER_BUILDING := 6
 const FIRE_WORN_RADIUS := 4.2
 const DOOR_WORN_RADIUS := 2.4
 const PATH_WORN_RADIUS := 1.3
-const MAX_WORN := 16  # the shader's array size
+const MAX_WORN := 32  # the shader's array size
 
 
 ## World XZ boxes of every plant placed by dress(), for tests/run_camp_clearance_test.gd.
@@ -54,8 +54,10 @@ func _ready() -> void:
 func dress(fire: Vector3, gate_sign: Vector3, buildings: Array[Node3D], rocks: Array[Rect2] = []) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 13
-	var worn := PackedVector4Array([_strip(fire, fire), _strip(gate_sign, Vector3(GATE.x, 0.0, GATE.y))])
-	var radii := PackedFloat32Array([FIRE_WORN_RADIUS, PATH_WORN_RADIUS * 1.4])
+	# Trodden hardest round the totem, the chest, the fire and the common tent (issue #80), then a path to the gate.
+	var worn := PackedVector4Array([_strip(fire, fire), _strip(gate_sign, Vector3(GATE.x, 0.0, GATE.y)),
+			_strip(Vector3.ZERO, fire), _strip(Vector3.ZERO, Vector3.ZERO)])
+	var radii := PackedFloat32Array([FIRE_WORN_RADIUS, PATH_WORN_RADIUS * 1.4, FIRE_WORN_RADIUS, FIRE_WORN_RADIUS])
 	var ferns: Array[Array] = [[], [], []]
 	var bushes: Array[Array] = [[], [], []]
 	var solids: Array[Rect2] = []
@@ -67,7 +69,7 @@ func dress(fire: Vector3, gate_sign: Vector3, buildings: Array[Node3D], rocks: A
 		var centre := box.get_center() * Vector3(1, 0, 1)
 		var door := building.global_transform * ((centre + Vector3(0.0, 0.0, box.size.z * 0.5 + 0.8)) / building.scale)
 		if worn.size() + 2 <= MAX_WORN:
-			worn.append_array([_strip(door, door), _strip(door, fire)])
+			worn.append_array([_strip(door, door), _strip(door, Vector3.ZERO)])
 			radii.append_array([DOOR_WORN_RADIUS, PATH_WORN_RADIUS])
 		for n in PLANTS_PER_BUILDING:
 			# Round the sides and the back only: angle 0 is straight out of the door.

@@ -38,9 +38,9 @@ const RING_SKIP_BACK := 14.0
 const FURNITURE_SCALE := 0.13
 const RING_RADIUS := 0.72
 ## Free ground between the campfire, the hunting hut and the tavern; the door faces the campfire.
-const SPOT := Vector3(8.0, 0.0, 6.0)
-const YAW := -2.2
-const CHEST_SPOT := Vector3(11.8, 0.0, 8.2)
+const SPOT := Vector3(-13.5, 0.7, -4.0)  # the clan hill's middle (clan_hill.gd)
+const YAW := 1.28
+const CHEST_SPOT := Vector3(-8.5, 0.7, -1.0)
 ## Inside, in the tent model's units: the cauldron in the middle, the totem at the back.
 const CAULDRON_AT := Vector3(-0.3, 0.0, 0.0)
 const TOTEM_AT := Vector3(-0.3, 0.0, -1.7)

@@ -19,6 +19,7 @@ const ClanPanel = preload("res://game/presentation/camp/hud/clan_panel.gd")
 const PenWander = preload("res://game/presentation/camp/props/pen_wander.gd")
 const HearthFire = preload("res://game/presentation/camp/props/hearth_fire.gd")
 const ClanTent = preload("res://game/presentation/camp/props/clan_tent.gd")
+const ClanHill = preload("res://game/presentation/camp/props/clan_hill.gd")
 const HutInterior = preload("res://game/presentation/camp/props/hut_interior.gd")
 const TrophyShelf = preload("res://game/presentation/camp/props/trophy_shelf.gd")
 const ShamanRitual = preload("res://game/presentation/camp/props/shaman_ritual.gd")
@@ -161,6 +162,7 @@ func _ready() -> void:
 	_hunt_circle()
 	_dress_huts()
 	_dress_forge()
+	_add_clan_hill()
 	if progress.clan:
 		ClanTent.raise($Stations, progress.clan, _trophy_items())
 	_show_progress()
@@ -169,13 +171,22 @@ func _ready() -> void:
 	_ambience()
 	_dress()
 	# The camp ground and the forest floor behind the palisade.
-	BakedShadow.bake(self, $Sun, [get_node_or_null("Scenery"), get_node_or_null("Dressing"), $Stations, $Longhouse].filter(
+	BakedShadow.bake(self, $Sun, [get_node_or_null("Scenery"), get_node_or_null("Dressing"), get_node_or_null("ClanHill"), $Stations, $Longhouse].filter(
 			func(n: Node) -> bool: return n != null),
 			Vector3(-10.0, 0.0, -20.0), 120.0, -0.3)  # the wall and drop-off rocks reach far below the camp
 
 
+func _add_clan_hill() -> void:
+	var hill := ClanHill.new()
+	hill.name = "ClanHill"
+	hill.demo_tents = progress.clan == null
+	add_child(hill)
+
+
 func _dress() -> void:
 	var buildings: Array[Node3D] = [$Longhouse]
+	if has_node("ClanHill"):
+		buildings.append_array($ClanHill.tents)
 	for station: Node3D in $Stations.get_children():
 		if station.name not in ["StartHunt", "Campfire"]:
 			buildings.append(station)
@@ -336,7 +347,7 @@ func _show_progress() -> void:
 	if not finds.is_empty():
 		lines.append(" ".join(finds))
 	if progress.hunts == 0:
-		lines.append("First time? Walk to Start hunt (north) and press E.\nShops: Armory (west), Hunting hut (east), Campfire, Tavern (south-east), Pens and Cages (south-west), Well (water), Quests (by the gate).")
+		lines.append("First time? Walk to Start hunt (north) and press E.\nShops: Armory and Hunting hut (east), Campfire, Tavern, Pens and Cages (south), Shaman and Beauty hut (towards the cliff), Forge and Clan hill (west), Well (water), Quests (by the gate).")
 	$Hud/Progress.text = "[right]%s[/right]" % "\n".join(lines)
 	# Quests done of all on the board, green once all are done (issue #25).
 	progress.quests.renew_if_due(int(Time.get_unix_time_from_system()))

@@ -12,8 +12,8 @@ uniform float south_split = 2.0;
 uniform sampler2D mottle : filter_linear_mipmap, repeat_enable;
 uniform int worn_count = 0;
 // Each worn strip runs from xy to zw (a patch when they match) with the radius in worn_radius.
-uniform vec4 worn_from_to[16];
-uniform float worn_radius[16];
+uniform vec4 worn_from_to[32];
+uniform float worn_radius[32];
 
 varying vec3 world;
 
