@@ -19,7 +19,7 @@ const PEBBLE_MESHES: Array[Mesh] = [
 	preload("res://assets/nature/meshes/peak/PeakRock4.res"), preload("res://assets/nature/meshes/peak/PeakRock6.res"),
 	preload("res://assets/nature/meshes/peak/PeakRock8.res"),
 ]
-const HALF := 42.0  # the camp's dirt square, as in ground.tscn and ground.gdshader (owner 2026-12-02: was 25, grown for the new layout, issue #80)
+const HALF := 37.0  # the camp's dirt square, as in ground.tscn and ground.gdshader (owner 2026-12-02: was 25, 74 m for the new layout, issue #80)
 const SOUTH_SPLIT := 2.0
 const GATE := Vector2(0.0, -HALF)
 const PEBBLES := 90
@@ -29,8 +29,10 @@ const DOOR_WORN_RADIUS := 2.4
 const PATH_WORN_RADIUS := 1.3
 const MAX_WORN := 48
 ## The huts stand in two rows facing each other along z = HUT_PATH_Z, x from HUT_PATH_X (issue #80).
-const HUT_PATH_Z := -31.5
-const HUT_PATH_X := Vector2(-38.0, -12.0)  # the shader's array size
+## The totem, the middle of the buildings (camp.tscn); the ground is trodden hardest round it.
+const TOTEM := Vector3(6.0, 0.0, -6.0)
+const HUT_PATH_Z := -29.05
+const HUT_PATH_X := Vector2(-34.0, -10.0)  # the shader's array size
 
 
 ## World XZ boxes of every plant placed by dress(), for tests/run_camp_clearance_test.gd.
@@ -59,7 +61,7 @@ func dress(fire: Vector3, gate_sign: Vector3, buildings: Array[Node3D], rocks: A
 	rng.seed = 13
 	# Trodden hardest round the totem, the chest, the fire and the common tent (issue #80), then a path to the gate.
 	var worn := PackedVector4Array([_strip(fire, fire), _strip(gate_sign, Vector3(GATE.x, 0.0, GATE.y)),
-			_strip(Vector3.ZERO, fire), _strip(Vector3.ZERO, Vector3.ZERO),
+			_strip(TOTEM, fire), _strip(TOTEM, TOTEM),
 			_strip(Vector3(HUT_PATH_X.x, 0.0, HUT_PATH_Z), Vector3(HUT_PATH_X.y, 0.0, HUT_PATH_Z)),
 			_strip(Vector3(HUT_PATH_X.y, 0.0, HUT_PATH_Z), gate_sign)])
 	var radii := PackedFloat32Array([FIRE_WORN_RADIUS, PATH_WORN_RADIUS * 1.4, FIRE_WORN_RADIUS, FIRE_WORN_RADIUS,
@@ -75,7 +77,7 @@ func dress(fire: Vector3, gate_sign: Vector3, buildings: Array[Node3D], rocks: A
 		var box := _footprint(building)
 		var centre := box.get_center() * Vector3(1, 0, 1)
 		var door := building.global_transform * ((centre + Vector3(0.0, 0.0, box.size.z * 0.5 + 0.8)) / building.scale)
-		var target := Vector3.ZERO
+		var target := TOTEM
 		var on_hill: bool = building.get_parent() != null and building.get_parent().name == "ClanHill"
 		if building.name.begins_with("Hut"):
 			target = Vector3(door.x, 0.0, HUT_PATH_Z)  # a branch from the huts' path to each door

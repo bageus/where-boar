@@ -46,7 +46,8 @@ func _process(delta: float) -> void:
 	_wait = 0.5
 	var now := int(Time.get_unix_time_from_system())
 	var on := Shaman.active(now)
-	_circle.visible = on
+	_circle.visible = true  # the zone is always marked (issue #80); brighter while the ritual lasts
+	_circle.material_override.albedo_color = Color(0.55, 1.0, 0.75, 0.35 if on else 0.22)
 	_mist.visible = on
 	var left := Shaman.seconds_left(now)
 	var blessed_for: int = progress.blessed_until - now
