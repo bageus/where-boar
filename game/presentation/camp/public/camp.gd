@@ -128,6 +128,10 @@ func _ready() -> void:
 	add_child(SunFx.new())
 	var ambient := AmbientFx.new()
 	ambient.campfire = $Stations/Campfire
+	for flame: Node3D in [$Stations/Campfire/Flame, $Stations/Tavern/Flame]:  # red coals under the scene's flames
+		var coals := HearthFire.coals_mesh(0.5 * flame.scale.x)
+		coals.position = flame.position + Vector3(0.0, 0.03, 0.0)
+		flame.get_parent().add_child(coals)
 	add_child(ambient)
 	add_child(DayNight.new())
 	hunter.interacted.connect(_on_interacted)
@@ -296,7 +300,7 @@ func _ambience() -> void:
 
 func _process(delta: float) -> void:
 	var reach: Node3D = null if _window_open() else _station_in_reach()
-	var name_line := "" if reach == null else (reach.title if reach.title != "" else reach.station_id.capitalize()).split("\n")[0]
+	var name_line: String = "" if reach == null else (reach.title if reach.title != "" else reach.station_id.capitalize()).split("\n")[0]
 	hunter.point_at(reach, name_line, reach != null and _is_my_hut(reach))
 	if _hunt_left >= 0.0:
 		_hunt_left -= delta

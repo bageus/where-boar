@@ -12,17 +12,22 @@ static func light(parent: Node3D, pos: Vector3, size: float, coal_radius := 0.5)
 	fire.name = "HearthFire"
 	fire.position = pos
 	fire.scale = Vector3.ONE * size
-	var coals := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = coal_radius
-	disc.bottom_radius = coal_radius
-	disc.height = 0.05
-	disc.material = EMBERS
-	coals.mesh = disc
-	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fire.add_child(coals)
+	fire.add_child(coals_mesh(coal_radius))
 	var flame: Node3D = FLAME.instantiate()
 	flame.position.y = 0.02
 	fire.add_child(flame)
 	parent.add_child(fire)
 	return fire
+
+
+## A disc of glowing red coals; also put under flames that sit in the scene (campfire brazier, tavern hearth).
+static func coals_mesh(radius: float) -> MeshInstance3D:
+	var coals := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = radius
+	disc.bottom_radius = radius
+	disc.height = 0.05
+	disc.material = EMBERS
+	coals.mesh = disc
+	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return coals
