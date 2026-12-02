@@ -19,14 +19,14 @@ const WATER_Y := -45.0
 ## The land spans x from START_X eastwards (under the camp too, so it shows below the south drop)
 ## and z across the whole view; trees grow from TREES_X on, clear of the cliff.
 const START_X := -150.0
-const TREES_X := 45.0
+const TREES_X := 62.0
 const SIZE := Vector2(850.0, 900.0)
 const CELLS := Vector2i(170, 180)
 const TREE_COUNT := 1400
 ## Extra trees in the near valley, in front of the camp's drop-off but beyond the rocks (to x, z = 58), with
 ## no meadow patches left out, so the view below has no bare stretch.
 const NEAR_TREES := 450
-const NEAR_FROM := 58.0
+const NEAR_FROM := 75.0
 const NEAR_SPAN := Rect2(-40.0, -70.0, 150.0, 180.0)
 const TREE_CELL := 300.0
 const GRASS := Color(0.3, 0.55, 0.18)

@@ -38,10 +38,10 @@ const RING_SKIP_BACK := 14.0
 const FURNITURE_SCALE := 0.13
 const RING_RADIUS := 0.72
 ## Free ground between the campfire, the hunting hut and the tavern; the door faces the campfire.
-## The first slot of the clan hill (clan_hill.gd slot 0: centre (-12, 12), ring 7.5, hill 0.7 high); the door faces the hill's square.
-const SPOT := Vector3(-4.87, 0.7, 9.68)
+## Slot 0 of the clan hill (clan_hill.gd: centre (-19, 19), ring 15, hill 0.7 high); the door faces the trodden square.
+const SPOT := Vector3(-4.73, 0.7, 14.37)
 const YAW := -1.2566
-const CHEST_SPOT := Vector3(-9.2, 0.7, 11.3)
+const CHEST_SPOT := Vector3(-9.95, 0.7, 18.4)
 ## Inside, in the tent model's units: the cauldron in the middle, the totem at the back.
 const CAULDRON_AT := Vector3(-0.3, 0.0, 0.0)
 const TOTEM_AT := Vector3(-0.3, 0.0, -1.7)
@@ -50,9 +50,13 @@ const TIER_COLORS: Array[Color] = [Color.WHITE, Color(0.85, 0.85, 0.85), Color(0
 	Color(0.75, 0.45, 1.0), Color(1.0, 0.65, 0.2)]
 
 
-## Tent scale by clan level (issue #80: was 1.3 + 0.08 per level; the hill's slots are cut for the legendary one at 1.05).
+## Tent scale by clan level (issue #80): door opening of each model times this is about 2.7 m, so the tallest
+## hunter (2.54 m) walks in without his head in the cloth. Measured door heights at scale 1: 1.7, 1.5, 1.7, 1.9, 2.1 m.
+const TIER_SCALES: Array[float] = [1.6, 1.6, 1.8, 1.6, 1.45, 1.3]
+
+
 static func tent_scale(level: int) -> float:
-	return 0.9 + 0.03 * level
+	return TIER_SCALES[level]
 
 
 ## Adds the tent and its chest to stations (once); the tent is the "clan_tent" station.

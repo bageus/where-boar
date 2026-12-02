@@ -53,7 +53,7 @@ fog_depth_begin = 45.0
 fog_depth_end = 650.0
 
 [sub_resource type="BoxShape3D" id="Shape_side"]
-size = Vector3(1, 8, 60)
+size = Vector3(1, 8, 90)
 
 [sub_resource type="BoxShape3D" id="Shape_longhouse_wall"]
 size = Vector3(0.3, 5.6, 10.2)
@@ -89,23 +89,23 @@ script = ExtResource("17_vista")
 [node name="Bounds" type="StaticBody3D" parent="."]
 
 [node name="West" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 4, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42, 4, 0)
 shape = SubResource("Shape_side")
 
 [node name="East" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 4, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 4, 0)
 shape = SubResource("Shape_side")
 
 [node name="North" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 4, -25)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 4, -42)
 shape = SubResource("Shape_side")
 
 [node name="South" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 4, 25)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 4, 42)
 shape = SubResource("Shape_side")
 
 [node name="Longhouse" type="StaticBody3D" parent="."]
-transform = Transform3D(-0.6854, 0, 0.7282, 0, 1, 0, -0.7282, 0, -0.6854, 17, 0, 16)
+transform = Transform3D(-0.4226, 0, -0.9063, 0, 1, 0, 0.9063, 0, -0.4226, 10, 0, 31.5)
 
 [node name="WallEast" type="CollisionShape3D" parent="Longhouse"]
 transform = Transform3D(0.7521, -0.6590, 0, 0.6590, 0.7521, 0, 0, 0, 1, 1.840, 2.100, 0)
@@ -120,14 +120,14 @@ shape = SubResource("Shape_longhouse_wall")
 [node name="Stations" type="Node3D" parent="."]
 
 [node name="StartHunt" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.8, 0, -0, 0, 0.8, 0, 0, 0, 0.8, 3.5, 0, -19)
+transform = Transform3D(0.8, 0, -0, 0, 0.8, 0, 0, 0, 0.8, 0, 0, -30)
 station_id = "start_hunt"
 title = "Start hunt"
 model = ExtResource("10_signpost")
 
 
 [node name="QuestBoard" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.9487, 0, -0.3162, 0, 1, 0, 0.3162, 0, 0.9487, -2.828, 0, -8.485)
+transform = Transform3D(0.7064, 0, 0.7078, 0, 1, 0, -0.7078, 0, 0.7064, 22.85, 0, -22.8)
 station_id = "quests"
 title = "Quests"
 model = ExtResource("32_board")
@@ -135,7 +135,7 @@ solid = true
 
 
 [node name="Totem" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 0, 0, 0)
+transform = Transform3D(0.2095, 0, -0.9778, 0, 1, 0, 0.9778, 0, 0.2095, 0, 0, 0)
 station_id = "totem"
 title = "Clan totem"
 model = ExtResource("30_totem")
@@ -143,7 +143,7 @@ solid = true
 
 
 [node name="Chest" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.4243, 0, -0.4243, 0, 0.6, 0, 0.4243, 0, 0.4243, 2.546, 0, -1.414)
+transform = Transform3D(-0.5996, 0, -0.02365, 0, 0.6, 0, 0.02365, 0, -0.5996, -1.173, 0, -0.2514)
 station_id = "chest"
 title = "Chest"
 model = ExtResource("31_chest")
@@ -151,7 +151,7 @@ solid = true
 
 
 [node name="WeaponShop" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.862, 0, 0.5071, 0, 1, 0, -0.5071, 0, 0.862, 10, 0, -17)
+transform = Transform3D(0.8576, 0, 0.5145, 0, 1, 0, -0.5145, 0, 0.8576, 32, 0, -36)
 station_id = "weapon_shop"
 title = "Armory"
 model = ExtResource("11_weapon_stall")
@@ -159,7 +159,7 @@ solid = true
 
 
 [node name="Forge" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.8975, 0, -0.06648, 0, 0.9, 0, 0.06648, 0, 0.8975, -1, 0, -13.5)
+transform = Transform3D(0.602, 0, -0.6689, 0, 0.9, 0, 0.6689, 0, 0.602, 16, 0, -35)
 station_id = "forge"
 title = "Forge (being built)"
 model = ExtResource("35_forge_site")
@@ -167,7 +167,7 @@ solid = true
 
 
 [node name="HuntingHut" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.2651, 0, 0.9642, 0, 1, 0, -0.9642, 0, 0.2651, 20, 0, -5.5)
+transform = Transform3D(-0.09053, 0, 0.9959, 0, 1, 0, -0.9959, 0, -0.09053, 37, 0, -25)
 station_id = "hunting_hut"
 title = "Hunting hut"
 model = ExtResource("12_hunter_stall")
@@ -178,7 +178,7 @@ solid = true
 script = ExtResource("90_display")
 
 [node name="Cages" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(-0.9063, 0, 0.4226, 0, 1, 0, -0.4226, 0, -0.9063, 2.5, 0, 15.5)
+transform = Transform3D(-0.9063, 0, 0.4226, 0, 1, 0, -0.4226, 0, -0.9063, 7.213, 0, 27.89)
 station_id = "cages"
 title = "Cages (take a rooster or turkey on the hunt)"
 model = ExtResource("14_cage_rack")
@@ -186,7 +186,7 @@ solid = true
 
 
 [node name="Campfire" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 3.5, 0, 10)
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 19, 0, 24)
 station_id = "campfire"
 title = "Campfire (meal for the next hunt)"
 model = ExtResource("9_campfire")
@@ -197,7 +197,7 @@ solid = true
 transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0.06, 0)
 
 [node name="Tavern" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(-0.9063, 0, 0.4226, 0, 1, 0, -0.4226, 0, -0.9063, 7, 0, 20)
+transform = Transform3D(-0.2941, 0, 0.9558, 0, 1, 0, -0.9558, 0, -0.2941, 32, 0, 28)
 station_id = "tavern"
 title = "Tavern (hire helpers)"
 model = ExtResource("15_tavern")
@@ -208,7 +208,7 @@ solid = true
 transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 1.4, 0.75, -0.9)
 
 [node name="Pens" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.009074, 0, -0.5499, 0, 0.55, 0, 0.5499, 0, 0.009074, -14, 0, -4)
+transform = Transform3D(0.2234, 0, -0.5026, 0, 0.55, 0, 0.5026, 0, 0.2234, -27, 0, -12)
 station_id = "pens"
 title = "Pens (saddle a boar)"
 model = ExtResource("13_boar_pen")
@@ -216,14 +216,14 @@ solid = true
 
 
 [node name="Well" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(-0.04756, 0, 0.9988, 0, 1, 0, -0.9988, 0, -0.04756, 7.425, 0, 0.3536)
+transform = Transform3D(0.9999, 0, -0, 0, 1, 0, 0, 0, 0.9999, 26, 0, -26)
 station_id = "well"
 title = "Well (fill the water bag)"
 model = ExtResource("16_well")
 
 
 [node name="Shaman" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(-0.2577, 0, 0.9662, 0, 1, 0, -0.9662, 0, -0.2577, 15, 0, 4)
+transform = Transform3D(-0.2095, 0, 0.9778, 0, 1, 0, -0.9778, 0, -0.2095, 28, 0, 6)
 station_id = "shaman_hut"
 title = "Shaman hut"
 model = ExtResource("34_shaman")
@@ -231,7 +231,7 @@ solid = true
 
 
 [node name="Beauty" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.4831, 0, 0.6377, 0, 0.8, 0, -0.6377, 0, 0.4831, 16.5, 0, -12.5)
+transform = Transform3D(-0.64, 0, 0.48, 0, 0.8, 0, -0.48, 0, -0.64, 35, 0, -14)
 station_id = "beauty_hut"
 title = "Beauty hut"
 model = ExtResource("33_beauty")
@@ -239,7 +239,7 @@ solid = true
 
 
 [node name="Hut1" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.75, 0, -0, 0, 0.75, 0, 0, 0, 0.75, -17, 0, -22)
+transform = Transform3D(0.75, 0, -0, 0, 0.75, 0, 0, 0, 0.75, -34, 0, -36)
 station_id = "hut"
 title = "For sale"
 model = ExtResource("4_round_tent")
@@ -248,7 +248,7 @@ walk_in = true
 
 
 [node name="Hut2" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.75, 0, -0, 0, 0.75, 0, 0, 0, 0.75, -11.5, 0, -22)
+transform = Transform3D(0.75, 0, -0, 0, 0.75, 0, 0, 0, 0.75, -25, 0, -36)
 station_id = "hut"
 title = "For sale"
 model = ExtResource("4_round_tent")
@@ -257,7 +257,7 @@ walk_in = true
 
 
 [node name="Hut3" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(0.75, 0, -0, 0, 0.75, 0, 0, 0, 0.75, -6, 0, -22)
+transform = Transform3D(0.75, 0, -0, 0, 0.75, 0, 0, 0, 0.75, -16, 0, -36)
 station_id = "hut"
 title = "For sale"
 model = ExtResource("4_round_tent")
@@ -266,7 +266,7 @@ walk_in = true
 
 
 [node name="Hut4" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(-0.75, 0, -9.185e-17, 0, 0.75, 0, 9.185e-17, 0, -0.75, -17, 0, -13.5)
+transform = Transform3D(-0.75, 0, -9.185e-17, 0, 0.75, 0, 9.185e-17, 0, -0.75, -34, 0, -27)
 station_id = "hut"
 title = "For sale"
 model = ExtResource("4_round_tent")
@@ -275,7 +275,7 @@ walk_in = true
 
 
 [node name="Hut5" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(-0.7499, 0, -9.184e-17, 0, 0.75, 0, 9.184e-17, 0, -0.7499, -11.5, 0, -13.5)
+transform = Transform3D(-0.7499, 0, -9.184e-17, 0, 0.75, 0, 9.184e-17, 0, -0.7499, -25, 0, -27)
 station_id = "hut"
 title = "For sale"
 model = ExtResource("4_round_tent")
@@ -284,7 +284,7 @@ walk_in = true
 
 
 [node name="Hut6" parent="Stations" instance=ExtResource("5_station")]
-transform = Transform3D(-0.75, 0, -9.185e-17, 0, 0.75, 0, 9.185e-17, 0, -0.75, -6, 0, -13.5)
+transform = Transform3D(-0.75, 0, -9.185e-17, 0, 0.75, 0, 9.185e-17, 0, -0.75, -16, 0, -27)
 station_id = "hut"
 title = "For sale"
 model = ExtResource("4_round_tent")

@@ -19,7 +19,7 @@ const PEBBLE_MESHES: Array[Mesh] = [
 	preload("res://assets/nature/meshes/peak/PeakRock4.res"), preload("res://assets/nature/meshes/peak/PeakRock6.res"),
 	preload("res://assets/nature/meshes/peak/PeakRock8.res"),
 ]
-const HALF := 25.0  # the camp's dirt square, as in ground.tscn and ground.gdshader (owner 2026-11-22: was 17, too tight for the new buildings)
+const HALF := 42.0  # the camp's dirt square, as in ground.tscn and ground.gdshader (owner 2026-12-02: was 25, grown for the new layout, issue #80)
 const SOUTH_SPLIT := 2.0
 const GATE := Vector2(0.0, -HALF)
 const PEBBLES := 90
@@ -29,8 +29,8 @@ const DOOR_WORN_RADIUS := 2.4
 const PATH_WORN_RADIUS := 1.3
 const MAX_WORN := 48
 ## The huts stand in two rows facing each other along z = HUT_PATH_Z, x from HUT_PATH_X (issue #80).
-const HUT_PATH_Z := -17.75
-const HUT_PATH_X := Vector2(-20.0, -4.0)  # the shader's array size
+const HUT_PATH_Z := -31.5
+const HUT_PATH_X := Vector2(-38.0, -12.0)  # the shader's array size
 
 
 ## World XZ boxes of every plant placed by dress(), for tests/run_camp_clearance_test.gd.
@@ -84,7 +84,7 @@ func dress(fire: Vector3, gate_sign: Vector3, buildings: Array[Node3D], rocks: A
 			if not plaza_done and worn.size() + 1 <= MAX_WORN:
 				plaza_done = true
 				worn.append(_strip(target, target))
-				radii.append(3.2)
+				radii.append(5.0)
 		if worn.size() + 2 <= MAX_WORN:
 			worn.append_array([_strip(door, door), _strip(door, target)])
 			radii.append_array([DOOR_WORN_RADIUS, PATH_WORN_RADIUS])
