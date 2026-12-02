@@ -45,8 +45,10 @@ func _ready() -> void:
 
 
 ## The "E" keycap above the stamina bar pulses while something in reach can be used.
-func show_interact(on: bool) -> void:
+func show_interact(on: bool, label := "") -> void:
 	var prompt: Control = $InteractPrompt
+	$InteractName.text = label
+	$InteractName.visible = on and label != ""
 	if _prompt_pulse:
 		_prompt_pulse.kill()
 	prompt.visible = on

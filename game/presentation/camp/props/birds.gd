@@ -65,8 +65,9 @@ func _process(delta: float) -> void:
 		var to: Vector3 = bird["to"]
 		var at := from.lerp(to, t) + Vector3.UP * lift * sin(PI * t)
 		var ahead := from.lerp(to, minf(1.0, t + 0.02)) + Vector3.UP * lift * sin(PI * minf(1.0, t + 0.02))
-		if not at.is_equal_approx(ahead):
-			node.look_at_from_position(at, at + (ahead - at) * Vector3(1, 0.3, 1), Vector3.UP)
+		var dir := (ahead - at) * Vector3(1, 0.3, 1)
+		if dir.length_squared() > 0.0001 and absf(dir.normalized().y) < 0.99:
+			node.look_at_from_position(at, at + dir, Vector3.UP)
 		node.position = at
 		# Hard flapping near the ground, glides on the way.
 		var glide := sin(PI * t)

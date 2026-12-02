@@ -28,6 +28,16 @@ var _spear_kind := "flint"
 @onready var _models: Array[Node] = [$Spear, $Net, $Club, $Sling, $Bow, $Knife]
 
 
+func _ready() -> void:
+	_no_shadows()
+
+
+## The first-person weapons are virtual: only the shadow body's copy casts the shadow.
+func _no_shadows() -> void:
+	for mesh: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 ## Swaps the spear model in hand to the kind carried (flint, bone, wood).
 func set_spear_kind(kind: String) -> void:
 	if kind == "" or kind == _spear_kind:
@@ -42,6 +52,7 @@ func set_spear_kind(kind: String) -> void:
 	parent.add_child(model)
 	parent.move_child(model, index)
 	model.name = "Model"
+	_no_shadows()
 
 
 ## weapon: the selected Loadout.Weapon; armed: false when it is spent (spear thrown, no nets, stones or arrows).

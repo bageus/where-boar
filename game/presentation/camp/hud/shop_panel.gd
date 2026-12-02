@@ -117,6 +117,8 @@ func _item_rows() -> void:
 		if item.has("requires_item") and not progress.unlocked(item_id):
 			continue  # the clan tent upgrade shows once the hut is bought
 		var locked := "" if progress.unlocked(item_id) else ("  (saddle it first)" if item.has("mount") else "  (catch one first)")
+		if item_id == "item_water" and not progress.owns("item_water_bag"):
+			locked = "  (needs the Water bag: sips show 0 without it)"
 		var taken := "taken" if item.has("companion") else ("riding" if item.has("mount") else ("owned" if item["unique"] else "max"))
 		var price_text: String = taken if owned else ("free" if ShopCatalog.price(item_id) == 0 else "%d tusks" % ShopCatalog.price(item_id))
 		var short := "" if owned or progress.tusks >= ShopCatalog.price(item_id) else "  (not enough tusks)"
@@ -133,7 +135,7 @@ func _item_rows() -> void:
 			button.text = "%s%s" % [price_text, count]
 		else:
 			button.text = "%s — %s%s%s%s" % [item["name"], price_text, count, locked, short]
-		button.disabled = owned or short != "" or locked != "" or (item.has("donate") and progress.forge_built())
+		button.disabled = owned or short != "" or (locked != "" and item_id != "item_water") or (item.has("donate") and progress.forge_built())
 		button.pressed.connect(_buy.bind(item_id))
 		%Items.add_child(button)
 

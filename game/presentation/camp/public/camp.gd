@@ -295,7 +295,9 @@ func _ambience() -> void:
 
 
 func _process(delta: float) -> void:
-	hunter.point_at(null if _window_open() else _station_in_reach())
+	var reach: Node3D = null if _window_open() else _station_in_reach()
+	var name_line := "" if reach == null else (reach.title if reach.title != "" else reach.station_id.capitalize()).split("\n")[0]
+	hunter.point_at(reach, name_line, reach != null and _is_my_hut(reach))
 	if _hunt_left >= 0.0:
 		_hunt_left -= delta
 		_countdown.text = "The hunt starts in %d s: stay in the circle" % ceili(_hunt_left)
