@@ -38,15 +38,21 @@ const RING_SKIP_BACK := 14.0
 const FURNITURE_SCALE := 0.13
 const RING_RADIUS := 0.72
 ## Free ground between the campfire, the hunting hut and the tavern; the door faces the campfire.
-const SPOT := Vector3(-13.5, 0.7, -4.0)  # the clan hill's middle (clan_hill.gd)
-const YAW := 1.28
-const CHEST_SPOT := Vector3(-8.5, 0.7, -1.0)
+## The first slot of the clan hill (clan_hill.gd slot 0: centre (-12, 12), ring 7.5, hill 0.7 high); the door faces the hill's square.
+const SPOT := Vector3(-4.87, 0.7, 9.68)
+const YAW := -1.2566
+const CHEST_SPOT := Vector3(-9.2, 0.7, 11.3)
 ## Inside, in the tent model's units: the cauldron in the middle, the totem at the back.
 const CAULDRON_AT := Vector3(-0.3, 0.0, 0.0)
 const TOTEM_AT := Vector3(-0.3, 0.0, -1.7)
 ## Sign colours by clan level: New, Common, Uncommon, Rare, Epic, Legendary.
 const TIER_COLORS: Array[Color] = [Color.WHITE, Color(0.85, 0.85, 0.85), Color(0.45, 1.0, 0.4), Color(0.4, 0.65, 1.0),
 	Color(0.75, 0.45, 1.0), Color(1.0, 0.65, 0.2)]
+
+
+## Tent scale by clan level (issue #80: was 1.3 + 0.08 per level; the hill's slots are cut for the legendary one at 1.05).
+static func tent_scale(level: int) -> float:
+	return 0.9 + 0.03 * level
 
 
 ## Adds the tent and its chest to stations (once); the tent is the "clan_tent" station.
@@ -79,9 +85,9 @@ static func raise(stations: Node3D, clan: RefCounted, trophies: Array = []) -> v
 		chest.rotation.y = YAW
 		chest.scale = Vector3.ONE * 0.6
 		stations.add_child(chest)
-		tent.scale = Vector3.ONE * (1.3 + 0.08 * clan.level())  # 30% bigger than first drawn (issue #23)
+		tent.scale = Vector3.ONE * tent_scale(clan.level())
 		_furnish(stations, tent, clan, trophies)
-	tent.scale = Vector3.ONE * (1.3 + 0.08 * clan.level())
+	tent.scale = Vector3.ONE * tent_scale(clan.level())
 	tent.title = "%s\n%s tent" % [clan.name, clan.tier_name()]
 	tent.get_node("Label").text = tent.title
 	tent.get_node("Label").modulate = TIER_COLORS[clan.level()]
@@ -119,7 +125,7 @@ static func _furnish(stations: Node3D, tent: Node3D, clan: RefCounted, trophies:
 		parts.append(["", SHELVES[i % SHELVES.size()]])
 	var angles := _ring(parts.size())
 	var unplaced := trophies.duplicate()
-	tent.scale = Vector3.ONE * (1.3 + 0.08 * clan.level())
+	tent.scale = Vector3.ONE * tent_scale(clan.level())
 	for i in parts.size():
 		var at := Vector3(sin(angles[i]) * size.x, 0.0, cos(angles[i]) * size.y)  # angle 0: the door side, +z
 		var yaw := atan2(-at.x, -at.z)  # faces the middle

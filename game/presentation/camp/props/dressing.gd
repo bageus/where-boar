@@ -27,7 +27,10 @@ const PLANTS_PER_BUILDING := 6
 const FIRE_WORN_RADIUS := 4.2
 const DOOR_WORN_RADIUS := 2.4
 const PATH_WORN_RADIUS := 1.3
-const MAX_WORN := 32  # the shader's array size
+const MAX_WORN := 48
+## The huts stand in two rows facing each other along z = HUT_PATH_Z, x from HUT_PATH_X (issue #80).
+const HUT_PATH_Z := -17.75
+const HUT_PATH_X := Vector2(-20.0, -4.0)  # the shader's array size
 
 
 ## World XZ boxes of every plant placed by dress(), for tests/run_camp_clearance_test.gd.
@@ -56,20 +59,34 @@ func dress(fire: Vector3, gate_sign: Vector3, buildings: Array[Node3D], rocks: A
 	rng.seed = 13
 	# Trodden hardest round the totem, the chest, the fire and the common tent (issue #80), then a path to the gate.
 	var worn := PackedVector4Array([_strip(fire, fire), _strip(gate_sign, Vector3(GATE.x, 0.0, GATE.y)),
-			_strip(Vector3.ZERO, fire), _strip(Vector3.ZERO, Vector3.ZERO)])
-	var radii := PackedFloat32Array([FIRE_WORN_RADIUS, PATH_WORN_RADIUS * 1.4, FIRE_WORN_RADIUS, FIRE_WORN_RADIUS])
+			_strip(Vector3.ZERO, fire), _strip(Vector3.ZERO, Vector3.ZERO),
+			_strip(Vector3(HUT_PATH_X.x, 0.0, HUT_PATH_Z), Vector3(HUT_PATH_X.y, 0.0, HUT_PATH_Z)),
+			_strip(Vector3(HUT_PATH_X.y, 0.0, HUT_PATH_Z), gate_sign)])
+	var radii := PackedFloat32Array([FIRE_WORN_RADIUS, PATH_WORN_RADIUS * 1.4, FIRE_WORN_RADIUS, FIRE_WORN_RADIUS,
+			PATH_WORN_RADIUS * 1.3, PATH_WORN_RADIUS])
 	var ferns: Array[Array] = [[], [], []]
 	var bushes: Array[Array] = [[], [], []]
 	var solids: Array[Rect2] = []
 	for building in buildings:
 		solids.append(_world_footprint(building))
 	solids.append(ShopDisplay.TRAP_ZONE)
+	var plaza_done := false
 	for building in buildings:
 		var box := _footprint(building)
 		var centre := box.get_center() * Vector3(1, 0, 1)
 		var door := building.global_transform * ((centre + Vector3(0.0, 0.0, box.size.z * 0.5 + 0.8)) / building.scale)
+		var target := Vector3.ZERO
+		var on_hill: bool = building.get_parent() != null and building.get_parent().name == "ClanHill"
+		if building.name.begins_with("Hut"):
+			target = Vector3(door.x, 0.0, HUT_PATH_Z)  # a branch from the huts' path to each door
+		elif on_hill:
+			target = building.get_parent().position  # the hill's trodden square
+			if not plaza_done and worn.size() + 1 <= MAX_WORN:
+				plaza_done = true
+				worn.append(_strip(target, target))
+				radii.append(3.2)
 		if worn.size() + 2 <= MAX_WORN:
-			worn.append_array([_strip(door, door), _strip(door, Vector3.ZERO)])
+			worn.append_array([_strip(door, door), _strip(door, target)])
 			radii.append_array([DOOR_WORN_RADIUS, PATH_WORN_RADIUS])
 		for n in PLANTS_PER_BUILDING:
 			# Round the sides and the back only: angle 0 is straight out of the door.

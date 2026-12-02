@@ -13,12 +13,9 @@ const TRAP_MODELS := {
 }
 ## Traps around the hunting hut, in camp (world) coordinates so they clear the tents, the tavern and each
 ## other: [file, x, z, yaw, scale]. East and south of the hut, nowhere near the way from the campfire.
-const TRAP_SPOTS := [
-	["pit", 21.5, -3.5, 0.0, 0.6], ["snare", 21.8, 2.5, 0.3, 1.0], ["fence", 22.0, -0.5, PI / 2, 0.8],
-	["tripwire", 21.5, -6.0, PI / 2, 1.0], ["cage", 22.0, 5.0, 0.0, 0.7],
-]
+const TRAP_SPOTS := []  # issue #80: display traps removed
 ## The strip they stand in, kept free of rim rocks (scenery.gd) and of plants (dressing.gd): x, z, width, depth.
-const TRAP_ZONE := Rect2(20.5, -7.5, 3.8, 14.0)
+const TRAP_ZONE := Rect2()
 
 
 func _ready() -> void:
