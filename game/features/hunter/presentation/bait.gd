@@ -36,6 +36,10 @@ func _ready() -> void:
 	attract_radius = kind[0]
 	var model: Node3D = load(MODELS_DIR + MODELS[item_id] + ".glb").instantiate()
 	model.scale = Vector3.ONE * 1.5
+	# The glTF import leaves vertex colours unused, so the fruit came out white.
+	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			(m.mesh.surface_get_material(i) as BaseMaterial3D).vertex_color_use_as_albedo = true
 	add_child(model)
 	get_tree().create_timer(kind[1]).timeout.connect(queue_free)
 

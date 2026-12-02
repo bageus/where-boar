@@ -290,6 +290,8 @@ func _load_meshes(glb: String) -> Array:
 			for instance: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 				var mesh := ArrayMesh.new()
 				for surface in instance.mesh.get_surface_count():
+					if instance.mesh.surface_get_format(surface) & Mesh.ARRAY_FORMAT_COLOR:  # glTF import leaves vertex colours unused
+						(instance.get_active_material(surface) as BaseMaterial3D).vertex_color_use_as_albedo = true
 					var tool := SurfaceTool.new()
 					tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 					tool.append_from(instance.mesh, surface, instance.transform)

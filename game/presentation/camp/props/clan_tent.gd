@@ -4,7 +4,8 @@ extends RefCounted
 ## and the clan totem (one E window for both), a second chest stands by the door. It grows and its sign
 ## takes the tier colour as the clan's rating climbs.
 
-const Station = preload("res://game/presentation/camp/props/station.tscn")
+const StationScene = preload("res://game/presentation/camp/props/station.tscn")
+const Station = preload("res://game/presentation/camp/props/station.gd")
 const BUILDINGS := "res://assets/models/buildings/"
 ## One tent per clan level: New and Common use the first model, then Uncommon to Legendary (issue #51).
 const TIER_TENTS: Array[PackedScene] = [
@@ -30,21 +31,29 @@ const SHELVES: Array = [[preload(FURNITURE + "shelf_4.glb"), 4], [preload(FURNIT
 const SUPPLIES := {"quiver": "Quiver", "basket": "Stone basket", "weapons": "Weapon stands"}
 ## Trophies a shelf holds (ASSUMPTION): a shelf more stands when they no longer fit.
 const SHELF_TROPHIES := 6
-## Furniture ring: angles round the tent from the door (+z) in degrees; the back (totem) and the door are left free.
-const RING_FROM := 40.0
-const RING_TO := 320.0
-const RING_SKIP_BACK := 14.0
-## Furniture is this share of the tent's half width (the models are about 2 m tall), standing at RING_RADIUS of the tent.
-const FURNITURE_SCALE := 0.13
-const RING_RADIUS := 0.72
-## Free ground between the campfire, the hunting hut and the tavern; the door faces the campfire.
-## Slot 0 of the clan hill (clan_hill.gd, ClanHill.slot(0)); the door faces the trodden square, the chest stands to the right of the door.
+## Slot 0 of the clan hill (clan_hill.gd, ClanHill.slot(0)): the founded clan's tent; the door faces the trodden square.
 const SPOT := Vector3(-16.88, 0.7, 28.30)
 const YAW := 2.9709
-const CHEST_SPOT := Vector3(-18.32, 0.7, 21.96)
-## Inside, in the tent model's units: the cauldron in the middle, the totem at the back.
-const CAULDRON_AT := Vector3(-0.3, 0.0, 0.0)
-const TOTEM_AT := Vector3(-0.3, 0.0, -1.7)
+## Furniture is this share of the free floor's half width (the models are about 2 m tall), then fitted so pieces do not touch.
+const FURNITURE_SCALE := 0.19
+## Inside each tent, in its model's units, by clan level (the first two levels share a model): `floor` the walking
+## height (the pavilions have a raised deck), `rx`/`rz` the free half sizes of the floor, `cz` its centre, `hearth` the
+## hearth's scale (the epic deck has a round opening in the middle, the hearth stands in it), `chest` the spot beside
+## the entrance outside (right of it, seen from outside, +x).
+const INTERIORS: Array[Dictionary] = [
+	{"floor": 0.03, "rx": 1.5, "rz": 1.55, "cz": 0.0, "hearth": 0.4, "chest": Vector2(2.1, 3.0)},
+	{"floor": 0.03, "rx": 1.5, "rz": 1.55, "cz": 0.0, "hearth": 0.4, "chest": Vector2(2.1, 3.0)},
+	{"floor": 0.05, "rx": 1.45, "rz": 1.9, "cz": -0.15, "hearth": 0.4, "chest": Vector2(2.1, 4.1)},
+	{"floor": 0.05, "rx": 2.3, "rz": 2.3, "cz": -0.1, "hearth": 0.45, "chest": Vector2(2.8, 4.7)},
+	{"floor": 0.61, "rx": 2.9, "rz": 2.9, "cz": 0.0, "hearth": 0.5, "chest": Vector2(4.6, 4.3)},
+	{"floor": 0.40, "rx": 3.1, "rz": 3.1, "cz": 0.0, "hearth": 0.5, "chest": Vector2(5.0, 3.6)},
+]
+## Where the hearth's centre is in the cauldron model's units.
+const HEARTH_CENTRE := Vector3(0.0, 0.0, -0.28)
+const INNER := 0.85  # furniture stands at this share of the free floor
+const DOOR_ANGLE := 50.0  # quiver and basket flank the entrance at this angle from the door (+z), degrees
+## Angle ranges (from the door, degrees) for the other furniture: right and left of the totem at the back.
+const SIDE_ARCS := [Vector2(85.0, 140.0), Vector2(220.0, 275.0)]
 ## Sign colours by clan level: New, Common, Uncommon, Rare, Epic, Legendary.
 const TIER_COLORS: Array[Color] = [Color.WHITE, Color(0.85, 0.85, 0.85), Color(0.45, 1.0, 0.4), Color(0.4, 0.65, 1.0),
 	Color(0.75, 0.45, 1.0), Color(1.0, 0.65, 0.2)]
@@ -59,37 +68,78 @@ static func tent_scale(level: int) -> float:
 	return TIER_SCALES[level]
 
 
+## Furniture spots inside the tent of this level, in the tent model's units: a dictionary of `scale` (of every piece)
+## and `spots`, one Vector3(x, z, yaw) for the quiver, the basket and then `extra` more pieces (stands, shelves).
+## Quiver left and basket right of the entrance, the rest right and left of the totem at the back, all facing the
+## middle and spaced so the pieces do not touch.
+static func plan(level: int, extra: int) -> Dictionary:
+	var room: Dictionary = INTERIORS[level]
+	var rx: float = room["rx"] * INNER
+	var rz: float = room["rz"] * INNER
+	var angles: Array[float] = [-DOOR_ANGLE, DOOR_ANGLE]
+	var right := ceili(extra / 2.0)
+	for side in 2:
+		var count := right if side == 0 else extra - right
+		var arc: Vector2 = SIDE_ARCS[side]
+		for j in count:
+			angles.append(lerpf(arc.x, arc.y, (j + 0.5) / count))
+	var spots: Array[Vector3] = []
+	var gap := INF  # the closest two pieces, as the crow flies
+	var points: Array[Vector2] = []
+	for a in angles:
+		var at := Vector2(sin(deg_to_rad(a)) * rx, cos(deg_to_rad(a)) * rz + room["cz"])
+		for other in points:
+			gap = minf(gap, at.distance_to(other))
+		points.append(at)
+		spots.append(Vector3(at.x, at.y, atan2(-at.x, -(at.y - room["cz"]))))
+	return {"scale": minf(FURNITURE_SCALE * room["rx"], gap / 2.4), "spots": spots}
+
+
+## Hearth (in the deck's opening on the epic tent) and totem, standing on the floor of the tent.
+static func _core(tent: Node3D, level: int) -> void:
+	var room: Dictionary = INTERIORS[level]
+	var hearth_scale: float = room["hearth"]
+	var decor: Node3D = CAULDRON.instantiate()
+	Station.paint_vertex_colors(decor)
+	decor.scale = Vector3.ONE * hearth_scale
+	decor.position = Vector3(0.0, room["floor"], room["cz"]) - HEARTH_CENTRE * hearth_scale
+	if level == 4:
+		decor.position.y = 0.0  # on the ground at the bottom of the deck's opening
+	tent.add_child(decor)
+	HearthFire.light(decor, Vector3(0.0, 0.12, HEARTH_CENTRE.z), 1.1, 0.55)
+	var totem: Node3D = TOTEM.instantiate()
+	Station.paint_vertex_colors(totem)
+	totem.scale = Vector3.ONE * 0.7
+	totem.position = Vector3(0.0, room["floor"], room["cz"] - room["rz"] * 0.95)
+	tent.add_child(totem)
+
+
 ## Adds the tent and its chest to stations (once); the tent is the "clan_tent" station.
 static func raise(stations: Node3D, clan: RefCounted, trophies: Array = []) -> void:
 	var tent: Node3D = stations.get_node_or_null("ClanTent")
 	if not tent:
-		tent = Station.instantiate()
+		var level: int = clan.level()
+		tent = StationScene.instantiate()
 		tent.name = "ClanTent"
 		tent.station_id = "clan_tent"
-		tent.model = TIER_TENTS[clan.level()]  # shortcut: a tier change shows on the next camp build, not mid-visit
+		tent.model = TIER_TENTS[level]  # shortcut: a tier change shows on the next camp build, not mid-visit
 		tent.solid = true
 		tent.walk_in = true
 		tent.position = SPOT
 		tent.rotation.y = YAW
 		stations.add_child(tent)
-		for part: Array in [[CAULDRON, CAULDRON_AT, 0.55], [TOTEM, TOTEM_AT, 0.7]]:
-			var decor: Node3D = part[0].instantiate()
-			decor.position = part[1]
-			decor.scale = Vector3.ONE * part[2]
-			tent.add_child(decor)
-			if part[0] == CAULDRON:
-				HearthFire.light(decor, Vector3(0.0, 0.12, -0.28), 1.1, 0.55)
-		var chest: Node3D = Station.instantiate()
+		_core(tent, level)
+		var chest: Node3D = StationScene.instantiate()
 		chest.name = "ClanChest"
 		chest.station_id = "chest"
 		chest.title = "Clan chest"
 		chest.model = CHEST
 		chest.solid = true
-		chest.position = CHEST_SPOT
-		chest.rotation.y = YAW
 		chest.scale = Vector3.ONE * 0.6
 		stations.add_child(chest)
-		tent.scale = Vector3.ONE * tent_scale(clan.level())
+		tent.scale = Vector3.ONE * tent_scale(level)
+		chest.position = SPOT + Basis(Vector3.UP, YAW) * (_chest_at(level) * tent_scale(level))
+		chest.rotation.y = tent.rotation.y
 		_furnish(stations, tent, clan, trophies)
 	tent.scale = Vector3.ONE * tent_scale(clan.level())
 	tent.title = "%s\n%s tent" % [clan.name, clan.tier_name()]
@@ -97,28 +147,36 @@ static func raise(stations: Node3D, clan: RefCounted, trophies: Array = []) -> v
 	tent.get_node("Label").modulate = TIER_COLORS[clan.level()]
 
 
-## Slot angles (radians from the door, round the back) for the furniture, in order.
-static func _ring(count: int) -> Array[float]:
-	var angles: Array[float] = []
-	var valid: Array[float] = []
-	for i in 400:
-		var a := lerpf(RING_FROM, RING_TO, i / 399.0)
-		if absf(a - 180.0) > RING_SKIP_BACK:
-			valid.append(a)
-	for i in count:
-		angles.append(deg_to_rad(valid[roundi(i * (valid.size() - 1) / float(maxi(count - 1, 1)))]))
-	return angles
+static func _chest_at(level: int) -> Vector3:
+	var at: Vector2 = INTERIORS[level]["chest"]
+	return Vector3(at.x, 0.0, at.y)
 
 
-## Quiver, stone basket, the weapon stands and the trophy shelves (issue #50), spread round the tent wall.
+## A tent of the hill that nobody owns: the same furniture as a real one, as plain scenery (one stand, one shelf).
+static func furnish_demo(tent: Node3D, level: int) -> void:
+	_core(tent, level)
+	var layout := plan(level, 2)
+	var pieces: Array = [QUIVER, BASKET, STAND, SHELVES[1][0]]
+	for i in pieces.size():
+		var spot: Vector3 = layout["spots"][i]
+		var decor: Node3D = pieces[i].instantiate()
+		Station.paint_vertex_colors(decor)
+		decor.position = Vector3(spot.x, INTERIORS[level]["floor"], spot.y)
+		decor.rotation.y = spot.z
+		decor.scale = Vector3.ONE * layout["scale"]
+		tent.add_child(decor)
+	var chest: Node3D = CHEST.instantiate()
+	Station.paint_vertex_colors(chest)
+	chest.position = _chest_at(level)
+	chest.scale = Vector3.ONE * 0.6 / tent_scale(level)
+	tent.add_child(chest)
+
+
+## Quiver, stone basket, the weapon stands and the trophy shelves (issue #50), spaced round the tent wall.
 ## Stations to use sit at the furniture's world spot; shelves are scenery that fill with the trophies won.
 static func _furnish(stations: Node3D, tent: Node3D, clan: RefCounted, trophies: Array) -> void:
-	var box := AABB()
-	for mesh: MeshInstance3D in tent.get_node("Model").find_children("*", "MeshInstance3D", true, false):
-		var local := mesh.transform * mesh.get_aabb()
-		box = local if box.size == Vector3.ZERO else box.merge(local)
-	var size := Vector2(box.size.x, box.size.z) * 0.5 * RING_RADIUS
-	var scale := FURNITURE_SCALE * box.size.x * 0.5
+	var level: int = clan.level()
+	var floor_y: float = INTERIORS[level]["floor"]
 	var stands: int = clan.weapon_stands()
 	var shelves: Dictionary = clan.shelves()
 	var shelf_count: int = clampi(ceili(trophies.size() / float(SHELF_TROPHIES)), shelves["start"], shelves["start"] + shelves["reserved"])
@@ -127,16 +185,19 @@ static func _furnish(stations: Node3D, tent: Node3D, clan: RefCounted, trophies:
 		parts.append(["weapons" if i == 0 else "", STAND])
 	for i in shelf_count:
 		parts.append(["", SHELVES[i % SHELVES.size()]])
-	var angles := _ring(parts.size())
+	var layout := plan(level, parts.size() - 2)
+	var scale: float = layout["scale"]
 	var unplaced := trophies.duplicate()
-	tent.scale = Vector3.ONE * tent_scale(clan.level())
+	tent.scale = Vector3.ONE * tent_scale(level)
 	for i in parts.size():
-		var at := Vector3(sin(angles[i]) * size.x, 0.0, cos(angles[i]) * size.y)  # angle 0: the door side, +z
-		var yaw := atan2(-at.x, -at.z)  # faces the middle
+		var spot: Vector3 = layout["spots"][i]
+		var at := Vector3(spot.x, floor_y, spot.y)
+		var yaw := spot.z
 		var id: String = parts[i][0]
 		if id == "":
 			var shelf: bool = parts[i][1] is Array
 			var decor: Node3D = (parts[i][1][0] if shelf else parts[i][1]).instantiate()
+			Station.paint_vertex_colors(decor)
 			if shelf:
 				unplaced = TrophyShelf.stock(decor, parts[i][1][1], unplaced)
 			decor.position = at
@@ -144,7 +205,7 @@ static func _furnish(stations: Node3D, tent: Node3D, clan: RefCounted, trophies:
 			decor.scale = Vector3.ONE * scale
 			tent.add_child(decor)
 			continue
-		var station: Node3D = Station.instantiate()
+		var station: Node3D = StationScene.instantiate()
 		station.name = "Clan" + id.capitalize()
 		station.station_id = id
 		station.model = parts[i][1]

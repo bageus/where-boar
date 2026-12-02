@@ -8,6 +8,7 @@ const TeleportEgg = preload("res://game/presentation/hunt_map/props/teleport_egg
 const UndeadBody = preload("res://game/features/boar/public/undead_body.gd")
 const CYBORG_PATH := "res://game/features/boar/public/cyborg_body.tscn"
 const VARIANTS := ["cannon", "machinegun"]
+const MODELS := ["res://assets/models/boar_new/cyborgs/Cyborg_Boar.glb", "res://assets/models/boar_new/cyborgs/Cyborg_Boar_Machinegun.glb"]
 
 ## A terminator left the hunt; killed ones drop loot.
 signal terminator_gone(killed: bool)
@@ -58,6 +59,32 @@ func start(count: int, kind := "terminators") -> void:
 
 func _ready() -> void:
 	set_process(false)
+	if world == null or not available():
+		return
+	# Warm everything the invasion needs now, so its first frames do not freeze (owner, 2026-12-02): the map's
+	# environment is copied and fog switched on (density 0) so no shader variant changes at dusk, the cyborg
+	# scene is loaded in the background, and the models and egg are drawn once, tiny, in front of the camera.
+	world.environment = world.environment.duplicate(true)
+	world.environment.fog_enabled = true
+	world.environment.fog_density = 0.0
+	ResourceLoader.load_threaded_request(CYBORG_PATH)
+	get_tree().create_timer(1.5, false).timeout.connect(_prewarm)
+
+
+func _prewarm() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var holder := Node3D.new()
+	holder.position = Vector3(0, 0, -2)
+	holder.scale = Vector3.ONE * 0.001
+	camera.add_child(holder)
+	for path in MODELS:
+		holder.add_child((load(path) as PackedScene).instantiate())
+	holder.add_child(TeleportEgg.new())
+	for n in 4:
+		await get_tree().process_frame
+	holder.queue_free()
 
 
 func _process(delta: float) -> void:
@@ -103,7 +130,6 @@ func _spawn(at: Vector3, variant: String) -> void:
 ## Red dusk: the sky, sun and shade turn red over DUSK_SECONDS; the map's environment is copied first
 ## because the scene's resources are shared with the next hunt.
 func _dusk() -> void:
-	world.environment = world.environment.duplicate(true)
 	var environment := world.environment
 	var sky := environment.sky.sky_material as ProceduralSkyMaterial
 	var tween := create_tween().set_parallel()

@@ -66,11 +66,13 @@ func _ready() -> void:
 		if i == 0 and not demo_tents:
 			continue
 		var tent: Node3D = models[i].instantiate()
+		Station.paint_vertex_colors(tent)
 		tent.position = slot(i) - CENTRE + Vector3(0.0, HEIGHT, 0.0)
 		tent.rotation.y = ANGLES[i] + PI  # the door (+z) looks at the square
 		tent.scale = Vector3.ONE * ClanTent.tent_scale(levels[i])
 		var body := StaticBody3D.new()
 		tent.add_child(body)
 		Station.add_mesh_collision(body, tent)
+		ClanTent.furnish_demo(tent, levels[i])
 		add_child(tent)
 		tents.append(tent)

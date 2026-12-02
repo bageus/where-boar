@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://di4n68r8042mf"
-path="res://.godot/imported/Cyborg_Boar_Machinegun.glb-ea3b5a8ae24e07794b9a6e27b6d36235.scn"
+uid="uid://csmckdwsmka0o"
+path="res://.godot/imported/Cyborg_Boar.glb-87eb3aa977ee75851e68cebe584ad9f5.scn"
 
 [deps]
 
-source_file="res://assets/models/boar_new/Cyborgs/Cyborg_Boar_Machinegun.glb"
-dest_files=["res://.godot/imported/Cyborg_Boar_Machinegun.glb-ea3b5a8ae24e07794b9a6e27b6d36235.scn"]
+source_file="res://assets/models/boar_new/cyborgs/Cyborg_Boar.glb"
+dest_files=["res://.godot/imported/Cyborg_Boar.glb-87eb3aa977ee75851e68cebe584ad9f5.scn"]
 
 [params]
 

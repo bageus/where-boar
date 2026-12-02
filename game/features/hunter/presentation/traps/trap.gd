@@ -86,6 +86,10 @@ func _put_fruit() -> void:
 	var fruit: Node3D = CageFruit.instantiate()
 	fruit.position = Vector3(0.0, 0.0, -0.6)
 	fruit.scale = Vector3.ONE * 1.5
+	# The glTF import leaves vertex colours unused, so the fruit came out white.
+	for m: MeshInstance3D in fruit.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			(m.mesh.surface_get_material(i) as BaseMaterial3D).vertex_color_use_as_albedo = true
 	add_child(fruit)
 
 

@@ -45,10 +45,13 @@ func _physics_process(_delta: float) -> bool:
 		return false
 	if _frame == 122:
 		_check(_main.current.name == "ResultsScreen", "returning to camp shows results")
-		_check("caught 1" in _main.current.get_node("%Summary").text or "caught 2" in _main.current.get_node("%Summary").text, "results list the caught boars")
+		var types_text := ""
+		for label: Label in _main.current.get_node("%Types").find_children("*", "Label", true, false):
+			types_text += label.text
+		_check("caught 1" in types_text or "caught 2" in types_text, "results list the caught boars")
 		_check(_hunt.count_all(BoarOutcome.Kind.CAPTURED) == 2 and _hunt.held == 0, "the trapped boar counts as caught at hunt end")
 		_check(FileAccess.file_exists(_main.save_store.path), "results are saved")
-		_check("Gathered:" in _main.current.get_node("%Summary").text, "results list the forest finds")
+		_check("Gathered:" in _main.current.get_node("%Loot").text, "results list the forest finds")
 		_main.current.get_node("%Again").pressed.emit()
 		_check(_main.current.name == "Camp" and "Tusks:" in _main.current.get_node("Hud/Progress").text, "results lead back to camp")
 		_buy_club(_main.current)

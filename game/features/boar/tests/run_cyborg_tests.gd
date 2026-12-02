@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Cyborg = preload("res://game/features/boar/domain/cyborg.gd")
+const CyborgRules = preload("res://game/features/boar/domain/cyborg.gd")
 
 
 func _init() -> void:
@@ -25,7 +25,7 @@ func _check(ok: bool, name: String) -> int:
 
 
 func _armor_soaks_before_health() -> bool:
-	var c := Cyborg.new(Cyborg.Gun.CANNON, 30, 50)
+	var c := CyborgRules.new(CyborgRules.Gun.CANNON, 30, 50)
 	c.take_hit(20)
 	var first := c.armor == 10 and c.health == 50
 	c.take_hit(20)
@@ -35,23 +35,23 @@ func _armor_soaks_before_health() -> bool:
 
 
 func _slower_than_hunter() -> bool:
-	return Cyborg.CHASE_SPEED < 4.0
+	return CyborgRules.CHASE_SPEED < 4.0
 
 
 func _turret_clamped_to_90() -> bool:
-	var side := Cyborg.turret_target(Vector2.ZERO, Vector2.RIGHT, Vector2(0, 5))
-	var behind := Cyborg.turret_target(Vector2.ZERO, Vector2.RIGHT, Vector2(-5, 1))
+	var side := CyborgRules.turret_target(Vector2.ZERO, Vector2.RIGHT, Vector2(0, 5))
+	var behind := CyborgRules.turret_target(Vector2.ZERO, Vector2.RIGHT, Vector2(-5, 1))
 	return is_equal_approx(side, PI / 2) and is_equal_approx(absf(behind), PI / 2)
 
 
-func _chasing(gun: Cyborg.Gun) -> Cyborg:
-	var c := Cyborg.new(gun, 10, 10)
-	c.think(Cyborg.NOTICE_TIME, Vector2.ZERO, Vector2(10, 0), true)
+func _chasing(gun: CyborgRules.Gun) -> CyborgRules:
+	var c := CyborgRules.new(gun, 10, 10)
+	c.think(CyborgRules.NOTICE_TIME, Vector2.ZERO, Vector2(10, 0), true)
 	return c
 
 
 func _cannon_cooldown() -> bool:
-	var c := _chasing(Cyborg.Gun.CANNON)
+	var c := _chasing(CyborgRules.Gun.CANNON)
 	var shots := 0
 	for i in 40:  # 4 s at 0.1
 		shots += c.update_turret(0.1, Vector2.ZERO, Vector2.RIGHT, Vector2(10, 0), 0.0)
@@ -62,43 +62,43 @@ func _cannon_cooldown() -> bool:
 
 
 func _machinegun_bursts() -> bool:
-	var c := _chasing(Cyborg.Gun.MACHINEGUN)
+	var c := _chasing(CyborgRules.Gun.MACHINEGUN)
 	var shots := 0
 	for i in 30:
 		shots += c.update_turret(0.05, Vector2.ZERO, Vector2.RIGHT, Vector2(10, 0), 0.0)
-	return shots == Cyborg.BURST_ROUNDS
+	return shots == CyborgRules.BURST_ROUNDS
 
 
 func _seen_hiding_is_searched() -> bool:
-	var c := _chasing(Cyborg.Gun.CANNON)
+	var c := _chasing(CyborgRules.Gun.CANNON)
 	var target := c.think(0.1, Vector2.ZERO, Vector2(12, 0), false)  # stepped into a bush
-	var searching := c.state == Cyborg.State.SEARCH and target == Vector2(10, 0)
+	var searching := c.state == CyborgRules.State.SEARCH and target == Vector2(10, 0)
 	c.think(0.1, Vector2(11, 0), Vector2(12, 0), false)
-	return searching and c.state == Cyborg.State.CHASE
+	return searching and c.state == CyborgRules.State.CHASE
 
 
 func _gives_up_after_search() -> bool:
-	var c := _chasing(Cyborg.Gun.CANNON)
+	var c := _chasing(CyborgRules.Gun.CANNON)
 	c.think(0.1, Vector2.ZERO, Vector2(30, 0), false)
 	for i in 100:
 		c.think(0.1, Vector2(10, 0), Vector2(30, 0), false)
-	return c.state == Cyborg.State.PATROL and c.speed() == Cyborg.PATROL_SPEED
+	return c.state == CyborgRules.State.PATROL and c.speed() == CyborgRules.PATROL_SPEED
 
 
 func _hit_makes_it_hunt() -> bool:
-	var c := Cyborg.new(Cyborg.Gun.CANNON, 10, 10)
+	var c := CyborgRules.new(CyborgRules.Gun.CANNON, 10, 10)
 	c.take_hit(1, Vector2(5, 5))
-	return c.state == Cyborg.State.SEARCH and c.last_seen == Vector2(5, 5)
+	return c.state == CyborgRules.State.SEARCH and c.last_seen == Vector2(5, 5)
 
 
 func _marks_follow_certainty() -> bool:
-	var c := Cyborg.new(Cyborg.Gun.CANNON, 10, 10)
-	var patrol := c.mark() == Cyborg.Mark.SEARCH
+	var c := CyborgRules.new(CyborgRules.Gun.CANNON, 10, 10)
+	var patrol := c.mark() == CyborgRules.Mark.SEARCH
 	var stands := c.think(0.5, Vector2.ZERO, Vector2(10, 0), true) == Vector2.INF
-	var doubt := c.state == Cyborg.State.NOTICE and c.mark() == Cyborg.Mark.DOUBT
+	var doubt := c.state == CyborgRules.State.NOTICE and c.mark() == CyborgRules.Mark.DOUBT
 	c.think(0.6, Vector2.ZERO, Vector2(10, 0), true)
-	var sure := c.state == Cyborg.State.CHASE and c.mark() == Cyborg.Mark.SURE
+	var sure := c.state == CyborgRules.State.CHASE and c.mark() == CyborgRules.Mark.SURE
 	c.think(0.1, Vector2.ZERO, Vector2(10, 0), false)
-	var lost := c.mark() == Cyborg.Mark.DOUBT
-	c.think(Cyborg.DOUBT_TIME, Vector2.ZERO, Vector2(10, 0), false)
-	return patrol and stands and doubt and sure and lost and c.mark() == Cyborg.Mark.SEARCH
+	var lost := c.mark() == CyborgRules.Mark.DOUBT
+	c.think(CyborgRules.DOUBT_TIME, Vector2.ZERO, Vector2(10, 0), false)
+	return patrol and stands and doubt and sure and lost and c.mark() == CyborgRules.Mark.SEARCH

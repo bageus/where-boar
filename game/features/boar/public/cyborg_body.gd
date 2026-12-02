@@ -5,15 +5,15 @@ extends CharacterBody3D
 ## tall grass hide the hunter, but seen going in, the cyborg walks in after him and searches.
 ## Spawned by the invasion (game/presentation/hunt_map/props/invasion_director.gd).
 
-const Cyborg = preload("res://game/features/boar/domain/cyborg.gd")
+const CyborgRules = preload("res://game/features/boar/domain/cyborg.gd")
 const Surroundings = preload("res://game/features/boar/presentation/boar_surroundings.gd")
 const CyborgShot = preload("res://game/features/boar/presentation/cyborg_shot.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 const Footsteps = preload("res://game/core/sfx/public/footsteps.gd")
 
 const MODELS := {
-	"cannon": preload("res://assets/models/boar_new/Cyborgs/Cyborg_Boar.glb"),
-	"machinegun": preload("res://assets/models/boar_new/Cyborgs/Cyborg_Boar_Machinegun.glb"),
+	"cannon": preload("res://assets/models/boar_new/cyborgs/Cyborg_Boar.glb"),
+	"machinegun": preload("res://assets/models/boar_new/cyborgs/Cyborg_Boar_Machinegun.glb"),
 }
 const FIRE_ANIMS := {"cannon": "Cannon_Fire", "machinegun": "Machinegun_Burst"}
 const SHOT_SOUNDS := {"cannon": "turret_energy", "machinegun": "turret_machinegun"}
@@ -39,9 +39,9 @@ const PATROL_SECONDS := 8.0
 const FALL_LIMIT := -30.0
 const CORPSE_SECONDS := 4.0
 ## Mark over the head (owner, 2026-11-22): magnifier or "?" with running dots under it, eye with none.
-const MARK_ICONS := {Cyborg.Mark.SEARCH: preload("res://assets/ui/cyborg_marks/magnifier.svg"),
-		Cyborg.Mark.DOUBT: preload("res://assets/ui/cyborg_marks/question.svg"),
-		Cyborg.Mark.SURE: preload("res://assets/ui/cyborg_marks/eye.svg")}
+const MARK_ICONS := {CyborgRules.Mark.SEARCH: preload("res://assets/ui/cyborg_marks/magnifier.svg"),
+		CyborgRules.Mark.DOUBT: preload("res://assets/ui/cyborg_marks/question.svg"),
+		CyborgRules.Mark.SURE: preload("res://assets/ui/cyborg_marks/eye.svg")}
 const MARK_HEIGHT := 2.95
 const DOTS_PER_SECOND := 3.0
 
@@ -52,7 +52,7 @@ signal outcome_reached(type_id: String, kind: int, wounded: bool)
 @export var variant := "cannon"
 ## Injected by the scene that spawns the cyborg.
 var hunter: Node3D
-var cyborg: Cyborg
+var cyborg: CyborgRules
 
 var _model: Node3D
 var _player: AnimationPlayer
@@ -72,7 +72,7 @@ var _text: Label3D
 
 
 func _ready() -> void:
-	cyborg = Cyborg.new(Cyborg.Gun.CANNON if variant == "cannon" else Cyborg.Gun.MACHINEGUN, ARMOR[variant], HEALTH)
+	cyborg = CyborgRules.new(CyborgRules.Gun.CANNON if variant == "cannon" else CyborgRules.Gun.MACHINEGUN, ARMOR[variant], HEALTH)
 	_model = MODELS[variant].instantiate()
 	_model.rotation.y = -PI / 2.0
 	_model.scale = Vector3.ONE * MODEL_SCALE
@@ -159,12 +159,12 @@ func _physics_process(delta: float) -> void:
 	var pos := Vector2(global_position.x, global_position.z)
 	var hunter_pos := Vector2(hunter.global_position.x, hunter.global_position.z)
 	var was := cyborg.state
-	var sees := pos.distance_to(hunter_pos) <= Cyborg.SIGHT_RANGE \
+	var sees := pos.distance_to(hunter_pos) <= CyborgRules.SIGHT_RANGE \
 			and Surroundings.sight_clear(self, hunter, EYE_RISE, HUNTER_RISE, COVER_LAYER)
 	var target := cyborg.think(delta, pos, hunter_pos, sees)
-	if cyborg.state == Cyborg.State.CHASE and was != Cyborg.State.CHASE:
+	if cyborg.state == CyborgRules.State.CHASE and was != CyborgRules.State.CHASE:
 		Sfx.play(self, "turret_round", 0.0, 30.0)
-	if cyborg.state == Cyborg.State.PATROL:
+	if cyborg.state == CyborgRules.State.PATROL:
 		target = _patrol(delta, pos, hunter_pos)
 	var facing := Vector2(-global_basis.z.x, -global_basis.z.z).normalized()
 	if cyborg.update_turret(delta, pos, facing, hunter_pos, randf()) > 0:
@@ -174,7 +174,7 @@ func _physics_process(delta: float) -> void:
 	if _firing_left > 0.0:
 		target = Vector2.INF
 	# Standing in range it still turns its body toward the hunter, so he cannot hide behind its turret's arc.
-	var face := hunter_pos if target == Vector2.INF and cyborg.state in [Cyborg.State.CHASE, Cyborg.State.NOTICE] else target
+	var face := hunter_pos if target == Vector2.INF and cyborg.state in [CyborgRules.State.CHASE, CyborgRules.State.NOTICE] else target
 	_walk(delta, pos, target, face)
 	_show_mark()
 
@@ -183,7 +183,7 @@ func _physics_process(delta: float) -> void:
 func _show_mark() -> void:
 	var mark := cyborg.mark()
 	_icon.texture = MARK_ICONS[mark]
-	_text.text = "" if mark == Cyborg.Mark.SURE else ".".repeat(1 + int(Time.get_ticks_msec() / 1000.0 * DOTS_PER_SECOND) % 3)
+	_text.text = "" if mark == CyborgRules.Mark.SURE else ".".repeat(1 + int(Time.get_ticks_msec() / 1000.0 * DOTS_PER_SECOND) % 3)
 
 
 func _patrol(delta: float, pos: Vector2, hunter_pos: Vector2) -> Vector2:
@@ -208,7 +208,7 @@ func _walk(delta: float, pos: Vector2, target: Vector2, face: Vector2) -> void:
 	_steps.active = speed > 0.0
 	if _firing_left > 0.0:
 		return
-	var clip := "Run" if speed > Cyborg.PATROL_SPEED else "Walk"
+	var clip := "Run" if speed > CyborgRules.PATROL_SPEED else "Walk"
 	if _player.current_animation != clip:
 		_player.play(clip, 0.2)
 	_player.speed_scale = speed / (RUN_ANIM_SPEED if clip == "Run" else WALK_ANIM_SPEED)
@@ -224,7 +224,7 @@ func _fire() -> void:
 	shot.damage = cyborg.shot_damage()
 	shot.hunter = hunter
 	shot.exclude = [get_rid()]
-	if cyborg.gun == Cyborg.Gun.CANNON:
+	if cyborg.gun == CyborgRules.Gun.CANNON:
 		shot.setup(0.25, 0.5, Color(0.4, 1.0, 0.9))
 		shot.impulse = 5.0
 	else:

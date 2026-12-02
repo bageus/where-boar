@@ -38,9 +38,9 @@ func _process(delta: float) -> void:
 			_wait = randf_range(WAIT.x, WAIT.y)
 
 
-## The end and the middle of a hop must both be grass, so it cannot jump across a bank or water (#41).
+## The end and the middle of a hop must both be grass, so it cannot jump across a bank or water (#41), and clear of stumps, logs and trees.
 func _grassy_hop(to: Vector2) -> bool:
-	return terrain.grassy_at(to.x, to.y) and terrain.grassy_at((_from.x + to.x) * 0.5, (_from.y + to.y) * 0.5)
+	return terrain.open_grass_at(to.x, to.y) and terrain.open_grass_at((_from.x + to.x) * 0.5, (_from.y + to.y) * 0.5)
 
 
 func _hop() -> void:
