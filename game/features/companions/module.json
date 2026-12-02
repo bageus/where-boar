@@ -11,7 +11,8 @@
     "public/wild_turkey.tscn",
     "public/rooster_driver.tscn",
     "public/rooster_driver.gd",
-    "public/companion_rules.gd"
+    "public/companion_rules.gd",
+    "public/rare_birds.gd"
   ],
   "dependencies": [
     "core.sfx"

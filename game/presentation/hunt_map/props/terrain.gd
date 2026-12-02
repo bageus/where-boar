@@ -93,6 +93,8 @@ const EXTRA_TREES := 70
 const CLEAR_RADIUS := 5.0
 
 ## Grid cells under stumps, logs and trees: no grass grows through them.
+## Stump tops where rare perching birds may sit (set while the terrain dresses itself).
+var perches: Array[Vector3] = []
 var _blocked := {}
 var _taken: Array[Vector3] = []
 ## Metre cells within 3 m of a prop (built on first use by free_spot).
@@ -148,6 +150,9 @@ func _ready() -> void:
 			_taken.append((node as Node3D).global_position)
 	var clear := CLEAR_RADIUS / sqrt(density)
 	var stumps := _scatter([STUMP], roundi(STUMPS * density), Vector2(1.0, 1.4), false, 13, true, clear)
+	for host: Array in stumps:  # tops of the stumps: perches for falcons and crows (issues #85, #86)
+		var box: AABB = (host[0] as Mesh).get_aabb()
+		perches.append(to_global((host[1] as Transform3D) * Vector3(box.get_center().x, box.end.y, box.get_center().z)))
 	var logs := _scatter(LOGS, roundi(LOG_COUNT * density), Vector2(1.0, 1.4), false, 14, true, clear)
 	var trees := _scatter(TREES, roundi(EXTRA_TREES * density), Vector2(6.0, 10.0), true, 15, true, clear)
 	_scatter(FERNS, roundi(FERN_COUNT * density), Vector2(1.0, 1.6), false, 16, false, 1.5 / sqrt(density))

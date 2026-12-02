@@ -35,6 +35,14 @@ const MODEL_RUN_SPEED := 4.0
 
 ## Injected by the map.
 var hunter: Node3D
+## Rare birds (RareBirds): speed factor, sound of the plain bird, model look, a perched bird sits still until the
+## hunter comes within SHY_RADIUS (or `fly_radius`, then it flies away for good), `seek` is a spot a calm bird runs to.
+var speed_mult := 1.0
+var voice := ""
+var look: Dictionary = {}
+var perched := false
+var fly_radius := 0.0
+var seek: Variant = null
 
 var _heading := Vector2.ZERO
 var _turn_left := 0.0
@@ -45,9 +53,17 @@ var _player: AnimationPlayer
 
 
 func _ready() -> void:
-	$Call.stream = Sfx.stream(animal_id + "_call")
+	voice = voice if voice != "" else animal_id
+	$Call.stream = Sfx.stream(voice + "_call")
 	var model: Node3D = models.pick_random().instantiate()
 	model.name = "Model"
+	if not look.is_empty():  # shortcut: flat tint over the plain model, until the rare birds have art
+		model.scale = Vector3.ONE * look["scale"]
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = look["tint"]
+		paint.roughness = 0.6
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_override = paint
 	add_child(model)
 	_player = model.find_child("AnimationPlayer") as AnimationPlayer
 	for anim in ["idle", "walk", "run", "peck"]:
@@ -81,34 +97,59 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 	var pos := Vector2(global_position.x, global_position.z)
 	var away := pos - Vector2(hunter.global_position.x, hunter.global_position.z)
-	var speed := WANDER_SPEED
+	var speed := WANDER_SPEED * speed_mult
+	if perched:
+		if away.length() < maxf(SHY_RADIUS, fly_radius):
+			perched = false
+			if fly_radius > 0.0:
+				_fly_off()
+				return
+		else:
+			_animate(0.0)
+			return
 	if away.length() < SHY_RADIUS:
 		_heading = away.normalized()
-		speed = RUN_SPEED
+		speed = RUN_SPEED * speed_mult
 		_pecking = false
 		_call_left -= delta
 		if _call_left <= 0.0:
 			_call_left = CALL_SECONDS
 			$Call.play()
 			if randf() < 0.3:  # a second voice over the first now and then
-				Sfx.play(self, animal_id + "_call", -4.0, 30.0, randf_range(0.1, 0.3))
+				Sfx.play(self, voice + "_call", -4.0, 30.0, randf_range(0.1, 0.3))
 	else:
 		_idle_left -= delta
 		if _idle_left <= 0.0:
 			_idle_left = randf_range(IDLE_MIN_SECONDS, IDLE_MAX_SECONDS)
 			if randf() < 0.6:  # not every time (owner, 2026-10-29)
-				Sfx.play(self, animal_id + "_idle", -10.0, 20.0)
+				Sfx.play(self, voice + "_idle", -10.0, 20.0)
 		_turn_left -= delta
-		if _turn_left <= 0.0:
+		if seek != null:
+			_heading = Vector2(seek.x - global_position.x, seek.z - global_position.z).normalized()
+			speed = RUN_SPEED * speed_mult
+			_pecking = false
+		elif _turn_left <= 0.0:
 			_heading = Vector2.from_angle(randf() * TAU)
 			_turn_left = TURN_SECONDS
 			_pecking = randf() < PECK_CHANCE
-		if _pecking:
+		if _pecking and seek == null:
 			speed = 0.0
 	velocity.x = _heading.x * speed
 	velocity.z = _heading.y * speed
 	move_and_slide()
 	_animate(speed)
+
+
+## A perched bird that saw the hunter rises and is gone.
+func _fly_off() -> void:
+	set_physics_process(false)
+	$Collision.disabled = true
+	Sfx.play(self, voice + "_call", -2.0, 30.0)
+	_player.play("run", 0.1)
+	var tween := create_tween().set_parallel()
+	tween.tween_property(self, "position:y", position.y + 14.0, 1.6)
+	tween.tween_property(self, "scale", Vector3.ONE * 0.4, 1.6)
+	tween.chain().tween_callback(queue_free)
 
 
 ## Faces the heading (models look along -Z) and plays the animation for the ground speed.

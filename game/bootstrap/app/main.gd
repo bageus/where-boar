@@ -188,6 +188,7 @@ func start_hunt() -> void:
 	map.layout = _layout("hunt")
 	map.items = progress.hunt_items()  # only the packed gear and the ridden boar's saddle (issues #15, #16)
 	map.helpers = progress.helpers
+	map.bird_stats = progress.bird_stats
 	map.quests = progress.quests
 	map.materials = progress.materials
 	map.companion = progress.companion
@@ -210,6 +211,7 @@ func start_gather() -> void:
 	var map := GatherScene.instantiate()
 	map.layout = _layout("gather")
 	map.items = progress.hunt_items()
+	map.bird_stats = progress.bird_stats
 	map.quests = progress.quests
 	map.materials = progress.materials
 	map.hunt_ended.connect(_show_results, CONNECT_DEFERRED)

@@ -11,6 +11,7 @@ const QuestTracker = preload("res://game/presentation/hunt_map/hud/quest_tracker
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
 const BoarScene = preload("res://game/features/boar/public/boar_body.tscn")
 const BoarTypes = preload("res://game/features/boar/public/boar_types.gd")
+const RareSpawner = preload("res://game/presentation/hunt_map/props/rare_spawner.gd")
 const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
 const WILD_SCENES := [
 	preload("res://game/features/companions/public/wild_rooster.tscn"),
@@ -42,6 +43,8 @@ var _cliffs: Array[Vector3] = []
 ## The camp's quest board and materials, injected before the map enters the tree.
 var quests: RefCounted
 var materials: Dictionary = {}
+## Birds caught over all time (Progress.bird_stats), injected: they decide which rare birds may appear (issues #81-#86).
+var bird_stats: Dictionary = {}
 ## Injected: the planned layout (planning mode, issues #29, #45) and planning mode itself (no hunter, no HUD).
 var layout: Dictionary = {}
 var planning := false
@@ -76,6 +79,7 @@ func _ready() -> void:
 	_find_cliffs()
 	_ambience()
 	_spawn_birds()
+	hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, false, hunt, _on_bird_caught))
 	_spawn_strays()
 	_hunter.equip(items)
 	_hunter.start_hunt()
@@ -108,11 +112,14 @@ func _spawn_birds() -> void:
 			animal.hunter = _hunter
 			var at := Vector2(spot.x, spot.z) + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.0, WILD_SPREAD)
 			animal.position = Vector3(at.x, _terrain.height_at(at.x, at.y) + 0.3, at.y)
-			animal.caught.connect(func(animal_id: String) -> void:
-				hunt.helpers_caught[animal_id] = hunt.helpers_caught.get(animal_id, 0) + 1
-				_hunter.show_gain("Caught a %s for the pen" % animal_id))
+			animal.caught.connect(_on_bird_caught)
 			animal.killed.connect(func(animal_id: String) -> void: _hunter.show_gain("Killed a %s" % animal_id))
 			$Wild.add_child(animal)
+
+
+func _on_bird_caught(animal_id: String) -> void:
+	hunt.helpers_caught[animal_id] = hunt.helpers_caught.get(animal_id, 0) + 1
+	_hunter.show_gain("Caught a %s for the pen" % animal_id.replace("_", " "))
 
 
 ## Jungle birds all around, as on the hunt and in camp; the wind near the crags (owner: sounds from both).

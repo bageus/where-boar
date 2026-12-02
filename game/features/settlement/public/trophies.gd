@@ -16,10 +16,10 @@ const TROPHIES := {
 	"zombie_boar": {"name": "Zombie boar figure", "chance": 0.002},
 }
 ## How much room a trophy takes on a shelf row (ASSUMPTION): small ones go 3 to a shelf, medium 2, large 1.
-## Unlisted ids are small. A caged rare bird is always medium; RARE_BIRDS (bird id) is empty until such birds exist.
+## Unlisted ids are small. A caged rare bird is always medium; RARE_BIRDS lists the rare bird ids (issues #81-#86).
 const SIZES := {"camo_cloak": "large", "shaggy_cloak": "large", "golden_cloak": "large", "skeleton_boar": "medium", "zombie_boar": "medium"}
 const PER_ROW := {"small": 3, "medium": 2, "large": 1}
-const RARE_BIRDS: Array[String] = []
+const RARE_BIRDS: Array[String] = ["golden_rooster", "golden_turkey", "kiwi", "golden_kiwi", "crow", "golden_crow", "falcon", "golden_falcon"]
 
 
 ## Trophy ids won on one hunt; a hunt with no boar killed or caught brings none.

@@ -328,7 +328,7 @@ func _show_progress() -> void:
 		var type := BoarTypes.find(type_id)
 		lines.append("%s: %d in pens" % [type.display_name if type else type_id, caught[type_id]])
 	for animal_id in progress.helpers:
-		lines.append("%s%s: %d in pens" % [ItemIcons.bbcode(animal_id), animal_id, progress.helpers[animal_id]])
+		lines.append("%s%s: %d in pens" % [ItemIcons.bbcode(animal_id), animal_id.replace("_", " "), progress.helpers[animal_id]])
 	var finds := PackedStringArray()
 	for material_id: String in progress.materials:
 		if progress.materials[material_id] > 0:

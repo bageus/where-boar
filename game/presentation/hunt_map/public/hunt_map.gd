@@ -16,6 +16,7 @@ const ShoutWaveScene = preload("res://game/presentation/hunt_map/props/shout_wav
 const InvasionDirector = preload("res://game/presentation/hunt_map/props/invasion_director.gd")
 const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
+const RareSpawner = preload("res://game/presentation/hunt_map/props/rare_spawner.gd")
 const WILD_SCENES := [
 	preload("res://game/features/companions/public/wild_rooster.tscn"),
 	preload("res://game/features/companions/public/wild_turkey.tscn"),
@@ -40,8 +41,7 @@ const WILD_PER_SPOT := 3
 const WILD_SPREAD := 4.0
 const TIP_SECONDS := 8.0
 const SCOUT_CHECK_SECONDS := 0.5
-## Props are drawn as one MultiMesh per model and square this wide, metres (80: the map's four quadrants) (owner, 2026-10-29: low FPS;
-## 169 bushes alone cost about 1100 draw calls). Stone piles stay separate: they get outlined and picked up.
+## Props are drawn as one MultiMesh per model and square this wide, metres (80: the map's four quadrants) (owner, 2026-10-29: low FPS; 169 bushes alone cost about 1100 draw calls). Stone piles stay separate: they get outlined and picked up.
 const BATCH_CELL := 80.0
 ## Stone piles (pebbles 0.2 m across) are drawn within this many metres (owner, 2026-11-07: 8 FPS on the hunt).
 const PILE_RANGE := 45.0
@@ -61,6 +61,8 @@ var items: Dictionary = {}
 ## Helper animals in the camp pen (animal_id -> count), injected like items. Each kind helps once per hunt.
 var helpers: Dictionary = {}
 var _helpers_used: Array[String] = []
+## Birds caught over all time (Progress.bird_stats), injected: they decide which rare birds may appear (issues #81-#86).
+var bird_stats: Dictionary = {}
 ## The one helper animal taken on this hunt (owner, 2026-10-27); "" means the first one in the pen.
 var companion := ""
 ## The turkey keeps a group marked and looks for another when it scatters or is gone.
@@ -72,8 +74,7 @@ var first_hunt := false
 var hunts_done := 0
 ## Injected: the clan stew's shares while it lasts (issue #23), {} otherwise.
 var stew: Dictionary = {}
-## Injected: the shaman's blessing share of max health (issue #20) and the ridden boar's paint (issue #18,
-## transparent for none).
+## Injected: the shaman's blessing share of max health (issue #20) and the ridden boar's paint (issue #18, transparent for none).
 var blessing := 0.0
 ## Injected: the shaman enchanted the weapons (issue #55); only they hurt skeletons and zombies.
 var enchanted := false
@@ -156,6 +157,7 @@ func _ready() -> void:
 			var at := Vector2(spot.position.x, spot.position.z) + Vector2.from_angle(randf() * TAU) * randf_range(1.0, WILD_SPREAD)
 			animal.position = Vector3(at.x, _terrain.height_at(at.x, at.y) + 0.3, at.y)
 			_add_wild(animal)
+	hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, false, hunt, _on_helper_caught))
 	_hunter.equip(items)
 	_hunter.health.blessing = blessing
 	_hunter.set_meta("enchanted", enchanted)  # read by skeletons and zombies (hunter.gd is at its size limit)
@@ -321,8 +323,7 @@ func _process(delta: float) -> void:
 	_tip += 1
 
 
-## Spawns size boars in a ring around centre; a group of two or more shares one herd array.
-## With leader, its first boar is the herd leader: bigger, and killing it calls the terminators (issue 8).
+## Spawns size boars in a ring around centre; a group of two or more shares one herd array. With leader, its first boar is the herd leader: bigger, and killing it calls the terminators (issue 8).
 func _spawn_group(size: int, centre: Vector3, zones: Array[Vector2], leader := false) -> void:
 	var herd: Array[Node3D] = []
 	for i in size:
@@ -369,14 +370,14 @@ func _companion() -> String:
 	return ""
 
 
-## Releases the helper taken from the camp pen (M016, M017), once per hunt: the rooster drives the
-## nearest group at the hunter, the turkey keeps a herd, group or loner marked on the minimap.
+## Releases the helper taken from the camp pen (M016, M017), once per hunt: the rooster drives the nearest group at the hunter, the turkey keeps a herd, group or loner marked on the minimap.
 func summon(animal_id: String) -> void:
 	if helpers.get(animal_id, 0) == 0 or not _helpers_used.is_empty() or hunt.is_over():
 		return
 	_helpers_used.append(animal_id)
 	if animal_id == CompanionRules.TURKEY:
 		_scouting = true
+		hunt.scouted = true
 		_scout()
 	else:
 		var hunter_pos := Vector2(_hunter.global_position.x, _hunter.global_position.z)
@@ -395,7 +396,7 @@ func summon(animal_id: String) -> void:
 
 func _on_helper_caught(animal_id: String) -> void:
 	hunt.helpers_caught[animal_id] = hunt.helpers_caught.get(animal_id, 0) + 1
-	_announce("Caught a %s for the pen" % animal_id)
+	_announce("Caught a %s for the pen" % animal_id.replace("_", " "))
 	_show_goal()
 
 
@@ -421,6 +422,7 @@ func _on_outcome(type_id: String, kind: int, wounded: bool, leader := false) -> 
 	_announce("%s %s" % [type.display_name if type else type_id, verb])
 	if invaded:
 		_invasion.start(hunt.invasion.size, hunt.invasion.mode)
+		hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, true, hunt, _on_helper_caught) if hunt.invasion.undead() else [])  # crows, #85
 		_announce("Terminators are coming! Fight, or run back to camp" if not hunt.invasion.undead() else
 				"The dead rise from the earth! Only enchanted weapons hurt them: run back to camp")
 	elif leader and kind == BoarOutcome.Kind.CAPTURED and hunt.invasion.allowed and not hunt.invasion.started:
@@ -536,8 +538,7 @@ func _announce(text: String) -> void:
 	create_tween().tween_property(label, "modulate:a", 0.0, 2.5).set_delay(1.0)
 
 
-## Keeps the turkey's group marked; when every marked boar is gone, caught or one of them runs,
-## it picks the calm group nearest the hunter instead.
+## Keeps the turkey's group marked; when every marked boar is gone, caught or one of them runs, it picks the calm group nearest the hunter instead.
 func _scout() -> void:
 	var minimap := $Hud/Minimap
 	var calm := 0

@@ -32,6 +32,7 @@ func _init() -> void:
 	failures += _check(_clan_stew_lasts_and_grows(), "the clan stew is eaten once per buff, which lasts longer and works harder with the level")
 	failures += _check(_clan_needs_hut_and_tent(), "a clan is founded with the hut, its clan tent and a name, rates its hunts and survives a save")
 	failures += _check(_quests_accept_progress_claim(), "quests are drawn, accepted, met by hunts or materials and claimed once")
+	failures += _check(_rare_birds_stats_and_kiwi_quest(), "catches and turkey hunts are counted for good, a seen kiwi adds its quest once, rare birds sell")
 	failures += _check(_hut_and_board_survive_save(), "the bought hut, forge gifts, materials and quests survive a save")
 	failures += _check(_ride_a_saddled_boar(), "the pens pick which saddled boar is ridden; only its saddle goes on the hunt")
 	failures += _check(_leaf_bait_daily(), "the hut leaf gives one bait a day and the time survives a save")
@@ -397,3 +398,17 @@ func _gear_box_caps() -> bool:
 	var helped := progress.carry("item_acorns") == 1 and progress.carry("item_snare") == 1 and progress.carry("item_pit") == 0
 	var fresh := Progress.from_dict({})
 	return weapons and baits and traps and hunt_kit and swapped and helped and fresh.carried == {"item_spear": 1, "item_net": 3}
+
+
+func _rare_birds_stats_and_kiwi_quest() -> bool:
+	var progress := Progress.new()
+	var hunt := Hunt.new(1)
+	hunt.helpers_caught = {"rooster": 2, "kiwi": 1}
+	hunt.scouted = true
+	hunt.rare_seen.append("kiwi")
+	progress.add_hunt(hunt)
+	var kiwi_quests: Array = progress.quests.quests.filter(func(q: Dictionary) -> bool: return q["kind"] == "kiwi")
+	var again := Progress.from_dict(progress.to_dict())
+	var sold: int = again.sell("kiwi", 1, 1, ShopCatalog.sell_rate("cages", "kiwi").y)
+	return again.bird_stats == {"rooster": 2, "kiwi": 1, "turkey_hunts": 1} and again.quests.kiwi_seen and kiwi_quests.size() == 1 and kiwi_quests[0]["state"] == "open" \
+			and sold == 30 and ShopCatalog.SELL["cages"].keys().all(func(id: String) -> bool: return id in ShopCatalog.BIRD_IDS)

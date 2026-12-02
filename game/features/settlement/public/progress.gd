@@ -55,6 +55,8 @@ var paint: Dictionary = {}
 var paints: Dictionary = {}
 ## Painted parts of each hunter model: kind -> {part name -> "#rrggbb"}, see HunterPaint.
 var spots: Dictionary = {}
+## Birds caught over all time: id -> count, plus "turkey_hunts" (hunts the turkey scouted); drives the rare birds (issues #81-#86).
+var bird_stats: Dictionary = {}
 
 
 ## Adds a finished hunt's tusks, live catches and forest finds and takes spent consumables out of stock.
@@ -69,6 +71,9 @@ func add_hunt(hunt: Hunt, rng := RandomNumberGenerator.new()) -> void:
 	tusks += hunt.tusks()
 	for animal_id in hunt.helpers_caught:
 		helpers[animal_id] = helpers.get(animal_id, 0) + hunt.helpers_caught[animal_id]
+		bird_stats[animal_id] = bird_stats.get(animal_id, 0) + hunt.helpers_caught[animal_id]
+	if hunt.scouted and not hunt.gathering:
+		bird_stats["turkey_hunts"] = bird_stats.get("turkey_hunts", 0) + 1
 	for item_id in hunt.invasion.loot:  # metal from terminators (issue 8)
 		items[item_id] = items.get(item_id, 0) + hunt.invasion.loot[item_id]
 	for material_id in hunt.gathered:
@@ -79,6 +84,8 @@ func add_hunt(hunt: Hunt, rng := RandomNumberGenerator.new()) -> void:
 	quests.add_hunt(hunt)
 	if not hunt.gathering:
 		quests.renew_hunt_quests()
+	if hunt.rare_seen.any(func(id: String) -> bool: return id.ends_with("kiwi")):
+		quests.unlock_kiwi()
 	if clan:
 		clan.add_hunt(hunt)
 	for type_id in hunt.type_ids():
@@ -409,7 +416,8 @@ func to_dict() -> Dictionary:
 		"carried": carried.duplicate(), "materials": materials.duplicate(),
 		"hut_slot": hut_slot, "leaf_taken_at": leaf_taken_at, "hut_variant": hut_variant, "forge": forge, "quests": quests.to_dict(),
 		"clan": clan.to_dict() if clan else {}, "trophies": trophies.duplicate(), "blessed_until": blessed_until, "enchanted_until": enchanted_until,
-		"paint": paint.duplicate(), "paints": paints.duplicate(), "spots": spots.duplicate(true)}
+		"paint": paint.duplicate(), "paints": paints.duplicate(), "spots": spots.duplicate(true),
+		"bird_stats": bird_stats.duplicate()}
 
 
 ## Unknown or malformed fields fall back to defaults instead of failing the load.
@@ -447,6 +455,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	progress.blessed_until = maxi(0, int(data.get("blessed_until", 0)))
 	progress.enchanted_until = maxi(0, int(data.get("enchanted_until", 0)))
 	progress.paints = _counts(data.get("paints", {}))
+	progress.bird_stats = _counts(data.get("bird_stats", {}))
 	var saved_spots: Variant = data.get("spots")
 	if saved_spots is Dictionary:
 		for kind in saved_spots:

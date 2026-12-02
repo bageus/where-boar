@@ -307,13 +307,13 @@ func _load_meshes(glb: String) -> Array:
 
 ## The find nearest to `near` (global) within `reach` metres across, or {} when there is none:
 ## {"material", "node"} for a frog or grub, {"material", "key", "index"} for a still thing.
-func find(near: Vector3, reach: float) -> Dictionary:
+func find(near: Vector3, reach: float, only := "") -> Dictionary:
 	var at := to_local(near)
 	var best := {}
 	var best_d := reach
 	for critter in _critters:
 		var d := _flat_distance(critter.position, at)
-		if d < best_d:
+		if d < best_d and (only == "" or critter.get_meta("material") == only):
 			best_d = d
 			best = {"material": critter.get_meta("material"), "node": critter}
 	var cell := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
@@ -323,10 +323,32 @@ func find(near: Vector3, reach: float) -> Dictionary:
 		var items: Array = _batches[key]
 		for i in items.size():
 			var d := _flat_distance((items[i][1] as Transform3D).origin, at)
-			if d < best_d:
+			if d < best_d and (only == "" or items[i][2] == only):
 				best_d = d
 				best = {"material": items[i][2], "key": key, "index": i}
 	return best
+
+
+## Where finds of `material` lie (global), for a kiwi to run to (issue #82).
+func spots(material: String) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for critter in _critters:
+		if critter.get_meta("material") == material:
+			out.append(critter.global_position)
+	for key: Array in _batches:
+		for item: Array in _batches[key]:
+			if item[2] == material:
+				out.append(to_global((item[1] as Transform3D).origin))
+	return out
+
+
+## Takes the find of `material` nearest to `at` within `reach` off the map; false when there is none.
+func take(material: String, at: Vector3, reach: float) -> bool:
+	var found := find(at, reach, material)
+	if found.is_empty():
+		return false
+	remove(found)
+	return true
 
 
 ## Outlines the find find() would return (and only it), as arrows, nets and stones are; call every frame.

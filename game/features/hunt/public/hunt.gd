@@ -21,8 +21,14 @@ var used_items: Dictionary = {}
 var held := 0
 ## animal_id -> wild helper animals (rooster, turkey) caught for the camp pen.
 var helpers_caught: Dictionary = {}
+## The turkey scouted on this hunt (counts towards the falcon, issue #86).
+var scouted := false
+## Rare birds that showed up on this trip (a kiwi unlocks its quest, issue #83).
+var rare_seen: Array[String] = []
 ## material id -> forest finds picked up this hunt, carried to camp at the end (issues #21, #26).
 var gathered: Dictionary = {}
+## material id -> pocket room a kiwi's own finds took, so they never crowd out the hunter's (issue #82).
+var kiwi_room: Dictionary = {}
 ## Terminators of this hunt (issue 8); the default one never comes.
 var invasion := Invasion.new()
 ## type_id -> BoarOutcome.Kind -> count
@@ -92,10 +98,16 @@ func is_over() -> bool:
 ## Puts one find in the pockets; false (nothing taken) when that pocket is full or the find unknown.
 func gather(material_id: String) -> bool:
 	var have: int = gathered.get(material_id, 0)
-	if have >= POCKET.get(material_id, 0):
+	if have >= POCKET.get(material_id, 0) + kiwi_room.get(material_id, 0):
 		return false
 	gathered[material_id] = have + 1
 	return true
+
+
+## A kiwi's find goes straight into the pockets, beside the hunter's own room (issue #82).
+func gather_by_kiwi(material_id: String) -> void:
+	gathered[material_id] = gathered.get(material_id, 0) + 1
+	kiwi_room[material_id] = kiwi_room.get(material_id, 0) + 1
 
 
 ## Rough tusk count shown during the hunt (owner, 2026-10-27): "< 10", "< 20", ... "< 1000", then "1000+".

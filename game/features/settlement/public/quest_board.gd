@@ -15,6 +15,7 @@ const KINDS := {
 	"kill": {"text": "Kill %d boars", "amounts": [3, 6], "rewards": [15, 35]},
 	"tusks": {"text": "Earn %d tusks in one hunt", "amounts": [60, 120], "rewards": [20, 40]},
 	"bird": {"text": "Catch %d bird", "amounts": [1], "rewards": [15]},
+	"kiwi": {"text": "Catch %d kiwi", "amounts": [1], "rewards": [80]},
 	"leader_catch": {"text": "Catch the herd leader alive", "amounts": [1], "rewards": [60]},
 	"leader_kill": {"text": "Kill the herd leader", "amounts": [1], "rewards": [50]},
 	"calm": {"text": "Hunt without a boar escaping", "amounts": [1], "rewards": [40]},
@@ -33,7 +34,7 @@ const KINDS := {
 	"mushroom": {"text": "Bring %d mushrooms", "amounts": [10], "rewards": [2]},
 	"bait": {"text": "Bring %d baits", "amounts": [5], "rewards": [2]},
 }
-const HUNT_KINDS := ["catch", "kill", "tusks", "bird", "leader_catch", "leader_kill", "calm", "melee", "net", "bow"]
+const HUNT_KINDS := ["catch", "kill", "tusks", "bird", "leader_catch", "leader_kill", "calm", "melee", "net", "bow", "kiwi"]
 ## Hunt quests in the pool; they are drawn again after every hunt, the gathering ones every 12 hours (#25).
 const HUNT_SLOTS := 3
 ## Boars a hunt must bring in (caught or killed) for the "calm" and "only this weapon" quests (ASSUMPTION).
@@ -43,6 +44,8 @@ const MIN_BOARS := 3
 var quests: Array[Dictionary] = []
 ## Unix time when the pool is drawn again.
 var renews_at := 0
+## A kiwi has shown up for the player once (issue #83); only then may the kiwi quest be drawn.
+var kiwi_seen := false
 
 
 ## Draws a new pool when the old one has run out (or there is none yet).
@@ -65,12 +68,20 @@ func renew_hunt_quests(rng := RandomNumberGenerator.new()) -> void:
 ## Adds count open quests of kinds not on the board yet, hunt kinds or gathering kinds.
 func _draw(hunt_kinds: bool, count: int, rng: RandomNumberGenerator) -> void:
 	var kinds := KINDS.keys().filter(func(k: String) -> bool:
-		return (k in HUNT_KINDS) == hunt_kinds and not quests.any(func(q: Dictionary) -> bool: return q["kind"] == k))
+		return (k in HUNT_KINDS) == hunt_kinds and (k != "kiwi" or kiwi_seen) and not quests.any(func(q: Dictionary) -> bool: return q["kind"] == k))
 	for i in mini(count, kinds.size()):
 		var kind: String = kinds.pop_at(rng.randi() % kinds.size())
 		var pick: int = rng.randi() % KINDS[kind]["amounts"].size()
 		quests.append({"kind": kind, "amount": KINDS[kind]["amounts"][pick], "reward": KINDS[kind]["rewards"][pick],
 			"have": 0, "state": "open"})
+
+
+## The first kiwi of the player's life has appeared: a kiwi quest joins the board now, then it is drawn like the others.
+func unlock_kiwi() -> void:
+	if kiwi_seen:
+		return
+	kiwi_seen = true
+	quests.append({"kind": "kiwi", "amount": 1, "reward": KINDS["kiwi"]["rewards"][0], "have": 0, "state": "open"})
 
 
 func text(index: int) -> String:
@@ -128,6 +139,8 @@ func progress_with(quest: Dictionary, hunt: RefCounted) -> int:
 			for animal_id in hunt.helpers_caught:
 				birds += hunt.helpers_caught[animal_id]
 			return birds
+		"kiwi":
+			return quest["have"] + hunt.helpers_caught.get("kiwi", 0) + hunt.helpers_caught.get("golden_kiwi", 0)
 		"leader_catch":
 			return 1 if quest["have"] > 0 or hunt.invasion.leader_caught else 0
 		"leader_kill":
@@ -162,13 +175,14 @@ func active(materials: Dictionary, hunt: RefCounted, hunting: bool) -> Array[Dic
 
 
 func to_dict() -> Dictionary:
-	return {"quests": quests.duplicate(true), "renews_at": renews_at}
+	return {"quests": quests.duplicate(true), "renews_at": renews_at, "kiwi_seen": kiwi_seen}
 
 
 ## Unknown kinds and malformed entries are dropped instead of failing the load.
 static func from_dict(data: Dictionary) -> RefCounted:
 	var board := new()
 	board.renews_at = int(data.get("renews_at", 0))
+	board.kiwi_seen = bool(data.get("kiwi_seen", false))
 	var saved: Variant = data.get("quests", [])
 	if saved is Array:
 		for quest: Variant in saved:
