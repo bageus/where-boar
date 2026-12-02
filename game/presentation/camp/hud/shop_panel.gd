@@ -265,6 +265,10 @@ func _buy(item_id: String) -> void:
 			Sfx.ui(self, "eating")
 		purchased.emit(item_id)
 	_refresh()
+	if progress.chest_notice != "":
+		%Info.text = progress.chest_notice
+		%Info.show()
+		progress.chest_notice = ""
 
 
 static func _clock(seconds: int) -> String:

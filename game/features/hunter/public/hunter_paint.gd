@@ -3,6 +3,8 @@ extends RefCounted
 ## Painting on the hunter (issues #18, #71, #72). The owner's hunters are made of flat-coloured parts (tunic, belt,
 ## hair, beard, skin...) without textures, so a "spot" is one such part: parts maps mesh name -> "#rrggbb".
 
+const BLACK := "#2a2622"  # ShopCatalog.PAINTS black
+const WHITE := "#f1ede2"  # ShopCatalog.PAINTS white
 const Looks = preload("res://game/features/hunter/presentation/hunter_looks.gd")
 
 
@@ -15,6 +17,11 @@ static func body(kind: String, parts: Dictionary) -> Node3D:
 
 ## Gives every painted part its own material in the chosen colour.
 static func apply(model: Node3D, parts: Dictionary) -> void:
+	parts = parts.duplicate()
+	if parts.get("Туловище с руками", "") == BLACK or parts.get("Голова", "") == BLACK:  # dark face: the eyes turn white (owner, 2026-12-02)
+		for eye in ["Левый глаз", "Правый глаз"]:
+			if not parts.has(eye):
+				parts[eye] = WHITE
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if parts.has(mi.name) and mi.mesh.surface_get_material(0) is BaseMaterial3D:
 			var painted: BaseMaterial3D = mi.mesh.surface_get_material(0).duplicate()

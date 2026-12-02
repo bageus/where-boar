@@ -7,7 +7,8 @@ const MAX := 100.0
 ## Owner asked for 2 per second of running (playtest 2026-10-27).
 const SPRINT_COST := 2.0
 const LUNGE_COST := 25.0
-const REGEN := 15.0
+## Owner 2026-12-02: recovers 30% faster than running spends it.
+const REGEN := SPRINT_COST * 1.3
 ## After running dry, sprint stays locked until stamina is back to this value.
 const RECOVER_AT := 20.0
 

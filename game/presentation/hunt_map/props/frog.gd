@@ -44,8 +44,7 @@ func _grassy_hop(to: Vector2) -> bool:
 
 
 func _hop() -> void:
-	if randf() < 0.4:  # croaks heard only near the frog (owner, 2026-12-01)
-		Sfx.play(self, "frog", -4.0, 14.0)
+	Sfx.play(self, "frog", 4.0, 22.0)  # a croak on every hop, heard from some way off (owner, 2026-12-02: was too quiet)
 	var length := randf_range(0.3, 0.7) if randf() < 0.5 else randf_range(1.2, 2.2)
 	var yaw := rotation.y + randf_range(-1.0, 1.0)
 	var heading := Vector2(-sin(yaw), -cos(yaw))

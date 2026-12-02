@@ -14,6 +14,8 @@ const PEN_MAX := 5
 const SADDLE := "item_saddle_"
 
 var tusks := 0
+## Set by buy when gear had no room in the pack and went to the chest; the shop shows and clears it.
+var chest_notice := ""
 ## type_id -> animals caught alive and kept in camp.
 var caught: Dictionary = {}
 ## Boars standing in the camp pen, oldest first; a new catch pushes the oldest out (owner, 2026-10-29).
@@ -139,7 +141,8 @@ func buy(item_id: String) -> bool:
 		items.erase("item_hut")
 		hut_slot = -1
 		hut_variant = -1
-	carry(item_id)  # new gear goes straight into the pack while it fits
+	if carry(item_id) == 0 and item.has("slot"):  # pack full: the gear waits in the chest
+		chest_notice = "%s is in the gear box (your pack is full)." % item["name"]
 	return true
 
 
@@ -291,7 +294,7 @@ func in_box(item_id: String) -> int:
 	return items.get(item_id, 0) - carried.get(item_id, 0)
 
 
-## Packs item_id from the box: one bait or trap, or the whole stack of a weapon. Returns how many moved.
+## Packs item_id from the box: the whole stack (baits and traps as far as the pack has room). Returns how many moved.
 func carry(item_id: String) -> int:
 	var slot: String = ShopCatalog.ITEMS.get(item_id, {}).get("slot", "")
 	if slot == "" or in_box(item_id) <= 0:
@@ -301,7 +304,7 @@ func carry(item_id: String) -> int:
 	var kind_packed := carried.keys().any(func(id: String) -> bool: return ShopCatalog.ITEMS[id].get("group", id) == group)
 	var moved := 0
 	if slot in ["bait", "trap"]:
-		moved = 1 if slot_used(slot) < slot_cap(slot) else 0
+		moved = maxi(0, mini(in_box(item_id), slot_cap(slot) - slot_used(slot)))
 	elif kind_packed or slot_used(slot) < slot_cap(slot):
 		moved = in_box(item_id)
 	if moved > 0:
@@ -309,15 +312,12 @@ func carry(item_id: String) -> int:
 	return moved
 
 
-## Puts item_id back into the box: one bait or trap, or the whole stack of a weapon.
+## Puts the whole stack of item_id back into the box.
 func store(item_id: String) -> void:
 	var have: int = carried.get(item_id, 0)
 	if have <= 0:
 		return
-	var slot: String = ShopCatalog.ITEMS[item_id]["slot"]
-	carried[item_id] = have - 1 if slot in ["bait", "trap"] else 0
-	if carried[item_id] == 0:
-		carried.erase(item_id)
+	carried.erase(item_id)
 
 
 ## Gear the next hunt takes: slotted items only as packed, and only the ridden boar's saddle.
