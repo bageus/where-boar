@@ -7,7 +7,7 @@ extends RefCounted
 
 ## shortcut: everything in camp is free and unlocked while the owner tests the slice (2026-10-27);
 ## set to false (or delete) before balancing prices.
-static var free_for_testing := true
+static var free_for_testing := false
 
 const ITEMS := {
 	"item_club": {"name": "Club", "shop": "weapon_shop", "price": 30, "unique": true, "slot": "main"},
@@ -109,8 +109,8 @@ const FORGE_COST := 100000
 ## Clan tent tier prices from Uncommon up (issue #51); tier names as clan.gd TIER_NAMES.
 const CLAN_TENT_PRICES := {"Uncommon": 100000, "Rare": 1000000, "Epic": 10000000, "Legendary": 100000000}
 
-## Huts (issue #74): six stand in camp, only these two are for sale; the rest are taken by other clansmen.
-const HUT_OFFERS := [0, 3]
+## Huts (issue #74): six stand in camp, all are for sale until the player owns one, then the rest read Occupied.
+const HUT_OFFERS := [0, 1, 2, 3, 4, 5]
 ## The leaf bait in a bought hut grows back after a day (issue #57); which baits it can bear (ASSUMPTION).
 const LEAF_RESPAWN := 86400
 const LEAF_BAITS := ["item_acorns", "item_red_berries", "item_blueberries", "item_apple"]

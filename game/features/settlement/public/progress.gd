@@ -8,6 +8,8 @@ const QuestBoard = preload("res://game/features/settlement/public/quest_board.gd
 const Clan = preload("res://game/features/settlement/public/clan.gd")
 const Trophies = preload("res://game/features/settlement/public/trophies.gd")
 
+## Tusks a fresh save starts with (owner request 2026-12-02, ASSUMPTION: start balance, not a cheat).
+const START_TUSKS := 50000000
 const PEN_MAX := 5
 const SADDLE := "item_saddle_"
 
@@ -423,7 +425,7 @@ func to_dict() -> Dictionary:
 ## Unknown or malformed fields fall back to defaults instead of failing the load.
 static func from_dict(data: Dictionary) -> RefCounted:
 	var progress := new()
-	progress.tusks = maxi(0, int(data.get("tusks", 0)))
+	progress.tusks = maxi(0, int(data.get("tusks", START_TUSKS)))
 	progress.hunts = maxi(0, int(data.get("hunts", 0)))
 	progress.caught = _counts(data.get("caught", {}))
 	progress.items = _counts(data.get("items", {}))
