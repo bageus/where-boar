@@ -50,8 +50,8 @@ func start(count: int, kind := "terminators") -> void:
 			get_tree().create_timer(n * EGG_GAP, false).timeout.connect(_raise.bind(at, kind))
 			continue
 		var egg := TeleportEgg.new()
-		egg.position = Vector3(at.x, terrain.height_at(at.x, at.y) + TeleportEgg.RADIUS * 0.6, at.y)
-		egg.opened.connect(_spawn.bind(egg.position, VARIANTS[n % VARIANTS.size()]))
+		egg.position = Vector3(at.x, terrain.height_at(at.x, at.y), at.y)
+		egg.opened.connect(_spawn.bind(egg.position + Vector3.UP * 0.5, VARIANTS[n % VARIANTS.size()]))
 		get_tree().create_timer(n * EGG_GAP, false).timeout.connect(add_child.bind(egg))
 	set_process(true)
 

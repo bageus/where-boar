@@ -13,7 +13,7 @@ func _init() -> void:
 	failures += _check(_ends_when_no_boars_left(), "hunt ends when every boar is resolved")
 	failures += _check(_ends_on_return(), "hunt ends when the hunter returns early")
 	failures += _check(_trapped_boars_end_hunt_and_count(), "trapped boars end the hunt and count as captured")
-	failures += _check(_no_terminators_before_eleventh_hunt(), "no terminators before the 11th hunt")
+	failures += _check(_no_terminators_before_eleventh_hunt(), "before the 11th hunt only the leader calls them; the leader always calls terminators")
 	failures += _check(_leader_kill_or_kill_target_calls_them(), "killing the leader or 30-40 boars calls the terminators once")
 	failures += _check(_caught_leader_calls_them_off(), "catching the leader alive calls the terminators off")
 	failures += _check(_undead_modes(), "half the invasions are skeletons or zombies, at most 8, and they stay")
@@ -91,7 +91,13 @@ func _trapped_boars_end_hunt_and_count() -> bool:
 
 func _no_terminators_before_eleventh_hunt() -> bool:
 	var invasion := Invasion.new(9, 0.0, 0.0)
-	return not invasion.allowed and not invasion.record_boar(true, false, true) and invasion.size == 0
+	var kills_only := not invasion.allowed and invasion.size == 0
+	for n in Invasion.KILLS_MAX:
+		kills_only = kills_only and not invasion.record_boar(true, false, false)
+	var undead_leader := Invasion.new(40, 0.0, 0.99, 0.9)
+	return kills_only and invasion.record_boar(true, false, true) and invasion.size == Invasion.COUNT_MIN \
+			and invasion.mode == "terminators" and undead_leader.record_boar(true, false, true) \
+			and undead_leader.mode == "terminators" and undead_leader.size == Invasion.COUNT_MAX
 
 
 func _leader_kill_or_kill_target_calls_them() -> bool:
