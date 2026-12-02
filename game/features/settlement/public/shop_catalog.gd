@@ -106,8 +106,6 @@ const PART_NAMES := {"item_metal_tusk": "metal tusks", "item_metal_plate": "meta
 
 ## Tusks the forge needs before it opens (issue #11).
 const FORGE_COST := 100000
-## Clan tent tier prices from Uncommon up (issue #51); tier names as clan.gd TIER_NAMES.
-const CLAN_TENT_PRICES := {"Uncommon": 100000, "Rare": 1000000, "Epic": 10000000, "Legendary": 100000000}
 
 ## Huts (issue #74): six stand in camp, all are for sale until the player owns one, then the rest read Occupied.
 const HUT_OFFERS := [0, 1, 2, 3, 4, 5]

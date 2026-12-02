@@ -189,17 +189,6 @@ func paint_part(kind: String, part: String, color_id: String) -> bool:
 	return true
 
 
-## Buys the next clan tent tier with tusks (issue #51); false without a clan, tusks or a higher tier.
-func buy_tent_tier() -> bool:
-	if clan == null:
-		return false
-	var price: int = clan.next_tent_price()
-	if price == 0 or not spend(price):
-		return false
-	clan.bought_tier = maxi(clan.level() + 1, 2)
-	return true
-
-
 ## Washes the hunter of this kind back to its own colours.
 func wash_spots(kind: String) -> void:
 	spots.erase(kind)
