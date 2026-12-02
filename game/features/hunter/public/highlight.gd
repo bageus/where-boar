@@ -4,9 +4,11 @@ extends RefCounted
 ## on the item's meshes, switched on only for items near the hunter.
 
 static var _material: ShaderMaterial
+static var _green: ShaderMaterial
 
 
-static func set_on(item: Node, on: bool) -> void:
+## green: the light-green outline of the player's own hut.
+static func set_on(item: Node, on: bool, green := false) -> void:
 	if _material == null:
 		var shader := Shader.new()
 		shader.code = """shader_type spatial;
@@ -15,8 +17,12 @@ void vertex() { VERTEX += NORMAL * 0.05; }
 void fragment() { ALBEDO = vec3(1.0, 0.85, 0.3); ALPHA = 0.55 + 0.35 * sin(TIME * 5.0); }"""
 		_material = ShaderMaterial.new()
 		_material.shader = shader
-	if item.get_meta("highlit", false) == on:
+		_green = ShaderMaterial.new()
+		_green.shader = Shader.new()
+		_green.shader.code = shader.code.replace("vec3(1.0, 0.85, 0.3)", "vec3(0.55, 1.0, 0.35)")
+	if item.get_meta("highlit", false) == on and item.get_meta("highlit_green", false) == green:
 		return  # called every frame for every pile and thrown item: skip the tree walk when nothing changes
 	item.set_meta("highlit", on)
+	item.set_meta("highlit_green", green)
 	for mesh: Node in item.find_children("*", "MeshInstance3D"):
-		mesh.material_overlay = _material if on else null
+		mesh.material_overlay = (_green if green else _material) if on else null

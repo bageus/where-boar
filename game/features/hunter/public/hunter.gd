@@ -118,14 +118,14 @@ var mouse_sensitivity := 0.002
 ## Off reduces camera motion (knockback roll) for players who get motion sick.
 var camera_motion := true
 ## Caps Lock toggles sneaking (owner's choice, 2026-10-27).
-# shortcut: our own toggle, not the OS lock state (Godot does not expose it), so the
-# keyboard light can disagree if Caps Lock was on before the hunt; fine until playtest says otherwise.
+# shortcut: our own toggle, not the OS lock state (Godot hides it), so the keyboard light may disagree.
 var crouching := false
 ## "bait" or "trap" while F or T is held; the menu opens after MENU_HOLD_SECONDS.
 var _held_key := ""
 var _held_for := 0.0
 ## The bowstring, sling or spear wind-up sound while a shot is charged; stopped on release.
 var _draw_sound: AudioStreamPlayer3D
+var _pointed_key := ""  # label and outline colour of _pointed_at
 var _pointed_at: Node3D
 ## The tripwire whose second peg follows the aim until T is pressed again (owner, 2026-10-30).
 var _laying_wire: Node3D
@@ -146,16 +146,16 @@ func _ready() -> void:
 
 
 ## The thing E would use now: it gets the outline and the key prompt shows above stamina (null clears).
-func point_at(target: Node3D) -> void:
-	if target == _pointed_at:
-		return
-	if _pointed_at:
-		Highlight.set_on(_pointed_at, false)
-	_pointed_at = target
-	if target:
-		Highlight.set_on(target, true)
-	_hud.show_interact(target != null)
-
+func point_at(target: Node3D, label := "", green := false) -> void:
+	var key := "%s|%s" % [label, green]
+	if target != _pointed_at or key != _pointed_key:
+		if _pointed_at:
+			Highlight.set_on(_pointed_at, false, _pointed_key.ends_with("true"))
+		_pointed_at = target
+		_pointed_key = key
+		if target:
+			Highlight.set_on(target, true, green)
+		_hud.show_interact(target != null, label)
 
 ## Applies player settings: {"fov", "mouse_sensitivity", "camera_motion", "character"} (section 16).
 func apply_settings(settings: Dictionary) -> void:

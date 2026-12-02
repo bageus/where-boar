@@ -85,7 +85,8 @@ func unlock_kiwi() -> void:
 
 
 func text(index: int) -> String:
-	return KINDS[quests[index]["kind"]]["text"] % quests[index]["amount"]
+	var line: String = KINDS[quests[index]["kind"]]["text"]
+	return line % quests[index]["amount"] if "%d" in line else line
 
 
 func accept(index: int) -> void:
