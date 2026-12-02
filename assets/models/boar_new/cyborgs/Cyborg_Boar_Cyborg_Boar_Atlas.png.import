@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2dpjdq7eq46x"
-path.s3tc="res://.godot/imported/Cyborg_Boar_Machinegun_Cyborg_Boar_Atlas.png-6e223ec06f37e719f3eadb9457bd9b1b.s3tc.ctex"
+uid="uid://wyegw0x2wcl0"
+path.s3tc="res://.godot/imported/Cyborg_Boar_Cyborg_Boar_Atlas.png-019c2943801206cd3dd61b2f056b8e77.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/models/boar_new/Cyborgs/Cyborg_Boar_Machinegun_Cyborg_Boar_Atlas.png"
-dest_files=["res://.godot/imported/Cyborg_Boar_Machinegun_Cyborg_Boar_Atlas.png-6e223ec06f37e719f3eadb9457bd9b1b.s3tc.ctex"]
+source_file="res://assets/models/boar_new/cyborgs/Cyborg_Boar_Cyborg_Boar_Atlas.png"
+dest_files=["res://.godot/imported/Cyborg_Boar_Cyborg_Boar_Atlas.png-019c2943801206cd3dd61b2f056b8e77.s3tc.ctex"]
 
 [params]
 

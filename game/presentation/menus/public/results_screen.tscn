@@ -10,17 +10,31 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_results")
 
-[node name="Box" type="VBoxContainer" parent="."]
+[node name="Row" type="HBoxContainer" parent="."]
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="Title" type="Label" parent="Box"]
+[node name="Spacer" type="Control" parent="Row"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="Row"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Row/Box"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 48
 text = "Hunt over"
 horizontal_alignment = 1
 
-[node name="Summary" type="RichTextLabel" parent="Box"]
+[node name="Types" type="VBoxContainer" parent="Row/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Summary" type="RichTextLabel" parent="Row/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 bbcode_enabled = true
@@ -28,8 +42,21 @@ fit_content = true
 scroll_active = false
 theme_override_font_sizes/normal_font_size = 24
 
-[node name="Again" type="Button" parent="Box"]
+[node name="Again" type="Button" parent="Row/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "Back to camp"
+
+[node name="Side" type="VBoxContainer" parent="Row"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_vertical = 0
+
+[node name="Loot" type="RichTextLabel" parent="Row/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+theme_override_font_sizes/normal_font_size = 20

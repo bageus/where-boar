@@ -436,6 +436,12 @@ func grassy_at(x: float, z: float) -> bool:
 	return _grassy(i, j)
 
 
+## True where grass grows and no stump, log or tree stands on the cell (frogs hop only here).
+func open_grass_at(x: float, z: float) -> bool:
+	var cell := Vector2i(roundi(x + (_shape.map_width - 1) * 0.5), roundi(z + (_shape.map_depth - 1) * 0.5))
+	return grassy_at(x, z) and not _blocked.has(cell)
+
+
 ## Open, gentle, dry ground that is not sand: where grass, stumps, logs and trees go.
 func _grassy(i: int, j: int) -> bool:
 	if not ground_paint.is_empty() and ground_paint.has("%d,%d" % [i, j]):
