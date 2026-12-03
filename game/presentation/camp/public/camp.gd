@@ -70,12 +70,12 @@ const BoarModelScene = preload("res://game/features/boar/public/boar_model.tscn"
 const Helper = preload("res://assets/models/hunter/young_hunter.glb")
 ## The helper's seat on the tavern's front bench, local to the tavern model, facing the table;
 ## lowered by his knee height (0.3 m) so he sits on the bench top (0.43).
-const HELPER_SEAT := Vector3(-0.1, 0.43 - 0.3, 2.25)
+const HELPER_SEAT := Vector3(-0.1, 0.43 - 0.4, 2.25)
 const HunterRig = preload("res://game/features/hunter/public/hunter_rig.gd")
 ## One of the owner's rigged hunters, picked at random each visit, on the back bench facing the helper
 ## (owner, 2026-11-23); knees 0.3 m high.
 const TAVERN_GUESTS: Array[String] = ["res://assets/models/hunter/prehistoric_hunter.glb", "res://assets/models/hunter/plump_hunter.glb"]
-const GUEST_SEAT := Vector3(-0.1, 0.43 - 0.3, 1.3)
+const GUEST_SEAT := Vector3(-0.1, 0.43 - 0.4, 1.1)
 
 const USE_RADIUS := 2.5  # from a point station
 const USE_RADIUS_SOLID := 1.5  # from the edge of a solid one

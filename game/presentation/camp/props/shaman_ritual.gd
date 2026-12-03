@@ -15,6 +15,8 @@ var label: Label3D
 var _circle := MeshInstance3D.new()
 var _mist := MeshInstance3D.new()
 var _wait := 0.0
+var _smoke: GPUParticles3D
+const MIST_HEIGHT := 9.0  # well above the hut (issue #89)
 
 
 func _ready() -> void:
@@ -28,12 +30,36 @@ func _ready() -> void:
 	var mist := CylinderMesh.new()
 	mist.top_radius = Shaman.RADIUS * 0.9
 	mist.bottom_radius = Shaman.RADIUS
-	mist.height = 1.6
+	mist.height = MIST_HEIGHT
 	mist.cap_top = false
 	mist.cap_bottom = false
 	_mist.mesh = mist
-	_mist.material_override = _glow(Color(0.85, 0.9, 1.0, 0.18))
-	_mist.position.y = 0.8
+	_mist.material_override = _glow(Color(0.8, 0.85, 0.9, 0.3))
+	_mist.position.y = MIST_HEIGHT / 2.0
+	var smoke := GPUParticles3D.new()  # smoke drifting up inside the column
+	smoke.amount = 40
+	smoke.lifetime = 5.0
+	smoke.visibility_aabb = AABB(Vector3(-4, 0, -4), Vector3(8, MIST_HEIGHT, 8))
+	var puff := ParticleProcessMaterial.new()
+	puff.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	puff.emission_sphere_radius = Shaman.RADIUS * 0.5
+	puff.direction = Vector3.UP
+	puff.spread = 5.0
+	puff.initial_velocity_min = 1.4
+	puff.initial_velocity_max = 1.9
+	puff.gravity = Vector3.ZERO
+	puff.scale_min = 1.5
+	puff.scale_max = 3.0
+	smoke.process_material = puff
+	var quad := SphereMesh.new()
+	quad.radius = 0.5
+	quad.height = 1.0
+	quad.material = _glow(Color(0.9, 0.95, 1.0, 0.12))
+	smoke.draw_pass_1 = quad
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.emitting = false
+	_smoke = smoke
+	add_child(smoke)
 	for node: MeshInstance3D in [_circle, _mist]:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
@@ -49,6 +75,7 @@ func _process(delta: float) -> void:
 	_circle.visible = true  # the zone is always marked (issue #80); brighter while the ritual lasts
 	_circle.material_override.albedo_color = Color(0.55, 1.0, 0.75, 0.35 if on else 0.22)
 	_mist.visible = on
+	_smoke.emitting = on
 	var left := Shaman.seconds_left(now)
 	var blessed_for: int = progress.blessed_until - now
 	label.text = "Shaman hut\n%s %d:%02d%s" % ["Ritual!" if on else "Ritual in", left / 60, left % 60,
@@ -96,6 +123,9 @@ static func attach(shaman: Node3D, progress: RefCounted, hunter: Node3D, on_bles
 	ritual.progress = progress
 	ritual.hunter = hunter
 	ritual.label = shaman.get_node("Label")
+	ritual.label.pixel_size *= 3.0  # readable from anywhere in camp
+	ritual.label.no_depth_test = true
+	ritual.label.position.y += 2.0
 	ritual.top_level = true
 	ritual.blessed.connect(on_blessed)
 	shaman.add_child(ritual)
