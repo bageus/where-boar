@@ -31,7 +31,7 @@ const MODEL_RUN_SPEED := 4.0
 
 ## Logical clip -> the names it may have in a model (first one found is used).
 const ALIASES := {"idle": ["idle", "Perch"], "walk": ["walk", "Walk", "Fly"], "run": ["run", "Run", "Fly"],
-	"peck": ["peck", "Peck"], "fly": ["Fly", "run"]}
+	"peck": ["peck", "Peck"], "fly": ["Fly", "run"]}  # raven/falcon never walk: perched ones fly off when scared
 
 @export var animal_id := "rooster"
 ## Model scenes; one is picked when the animal is made.
@@ -81,7 +81,7 @@ func _ready() -> void:
 		if _clips.has(anim) and anim != "fly":
 			_player.get_animation(_clips[anim]).loop_mode = Animation.LOOP_LINEAR
 	if not _clips.has("idle"):
-		_clips["idle"] = _clips["walk"]  # the kiwi has no idle clip: it stands in its first walk pose
+		_clips["idle"] = _clips["peck"]  # the kiwi's rest is pecking (owner, 2026-12-03)
 	_player.play(_clips["idle"])
 	_player.seek(randf() * _player.current_animation_length)  # birds in a group do not move in step
 
@@ -177,6 +177,5 @@ func _animate(speed: float) -> void:
 	var anim := ("peck" if _pecking else "idle") if speed == 0.0 else ("walk" if speed < RUN_SPEED else "run")
 	_player.play(_clips[anim], 0.2)
 	var model: Node3D = $Model
-	model.position.y = move_toward(model.position.y, PECK_LIFT if anim == "peck" else 0.0, 0.5 * get_physics_process_delta_time())
-	var still: bool = anim == "idle" and _clips["idle"] == _clips["walk"]
-	_player.speed_scale = 0.0 if still else 1.0 if speed == 0.0 else speed / (MODEL_WALK_SPEED if anim == "walk" else MODEL_RUN_SPEED)
+	model.position.y = move_toward(model.position.y, PECK_LIFT if _clips[anim] == _clips["peck"] else 0.0, 0.5 * get_physics_process_delta_time())
+	_player.speed_scale = 1.0 if speed == 0.0 else speed / (MODEL_WALK_SPEED if anim == "walk" else MODEL_RUN_SPEED)

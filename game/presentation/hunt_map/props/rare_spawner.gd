@@ -16,6 +16,8 @@ const WILD := {
 const ROCK_TOP := 1.2
 ## How close the hunter may come before a falcon is gone, metres (ASSUMPTION).
 const FALCON_FLY_RADIUS := 9.0
+## Ravens fly off too, never walk (owner, 2026-12-03), metres (ASSUMPTION).
+const RAVEN_FLY_RADIUS := 6.0
 ## Kiwis start this far from the hunter, metres (ASSUMPTION).
 const KIWI_DISTANCE := Vector2(8.0, 16.0)
 
@@ -35,6 +37,8 @@ static func place(map: Node3D, ids: Array[String], hunt: RefCounted, on_caught: 
 	var perches := _perches(map, terrain)
 	perches.shuffle()
 	for id in ids:
+		if id in RareBirds.PERCHERS and perches.is_empty():
+			continue  # no perch left: these birds never walk on the ground
 		var bird: CharacterBody3D = WILD[RareBirds.BIRDS[id]["base"]].instantiate()
 		var info: Dictionary = RareBirds.BIRDS[id]
 		bird.animal_id = id
@@ -46,9 +50,9 @@ static func place(map: Node3D, ids: Array[String], hunt: RefCounted, on_caught: 
 		bird.speed_mult = info["speed"]
 		bird.hunter = map.get_node("Hunter")
 		bird.caught.connect(on_caught)
-		if id in RareBirds.PERCHERS and not perches.is_empty():
+		if id in RareBirds.PERCHERS:
 			bird.perched = true
-			bird.fly_radius = FALCON_FLY_RADIUS if id.ends_with("falcon") else 0.0
+			bird.fly_radius = FALCON_FLY_RADIUS if id.ends_with("falcon") else RAVEN_FLY_RADIUS
 			bird.position = perches.pop_back()
 		else:
 			bird.position = _free_spot(terrain, bird.hunter.global_position, id == "kiwi" or id == "golden_kiwi", rng)
