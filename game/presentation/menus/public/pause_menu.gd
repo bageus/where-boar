@@ -12,6 +12,8 @@ signal settings_changed(settings: Dictionary)
 ## The hunters the player can be, in the order of the Character list (owner's references, 2026-11-02).
 const CHARACTERS: Array[String] = ["bearded", "plump", "lanky"]
 
+const AudioBuses = preload("res://game/core/sfx/public/audio_buses.gd")
+
 var _settings: Dictionary = {}
 
 
@@ -25,7 +27,8 @@ func _ready() -> void:
 	%Fov.value_changed.connect(func(value: float) -> void: _change("fov", value))
 	%Sensitivity.value_changed.connect(func(value: float) -> void: _change("mouse_sensitivity", value / 1000.0))
 	%CameraMotion.toggled.connect(func(on: bool) -> void: _change("camera_motion", on))
-	%SfxVolume.value_changed.connect(func(value: float) -> void: _change("sfx_volume", value / 100.0))
+	for key in AudioBuses.SETTING_BUS:
+		_slider(key).value_changed.connect(func(value: float) -> void: _change(key, value / 100.0))
 
 
 ## stats: the hunt's boar counts shown above the buttons (owner, 2026-10-28); "" hides them.
@@ -41,8 +44,13 @@ func open(settings: Dictionary, stats := "", show_time := false) -> void:
 	%Fov.set_value_no_signal(settings["fov"])
 	%Sensitivity.set_value_no_signal(settings["mouse_sensitivity"] * 1000.0)
 	%CameraMotion.set_pressed_no_signal(settings["camera_motion"])
-	%SfxVolume.set_value_no_signal(settings["sfx_volume"] * 100.0)
+	for key in AudioBuses.SETTING_BUS:
+		_slider(key).set_value_no_signal(settings[key] * 100.0)
 	show()
+
+
+func _slider(key: String) -> HSlider:
+	return get_node("%" + key.to_pascal_case())
 
 
 func _unhandled_input(event: InputEvent) -> void:

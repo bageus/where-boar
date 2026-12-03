@@ -117,11 +117,44 @@ layout_mode = 2
 button_pressed = true
 text = "Camera motion (knockback roll, sway)"
 
+[node name="MusicVolumeLabel" type="Label" parent="Center/Box"]
+layout_mode = 2
+text = "Music volume"
+
+[node name="MusicVolume" type="HSlider" parent="Center/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 100.0
+step = 5.0
+value = 100.0
+
 [node name="SfxVolumeLabel" type="Label" parent="Center/Box"]
 layout_mode = 2
 text = "Effects volume"
 
 [node name="SfxVolume" type="HSlider" parent="Center/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="AmbienceVolumeLabel" type="Label" parent="Center/Box"]
+layout_mode = 2
+text = "Ambience volume"
+
+[node name="AmbienceVolume" type="HSlider" parent="Center/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="UiVolumeLabel" type="Label" parent="Center/Box"]
+layout_mode = 2
+text = "Interface volume"
+
+[node name="UiVolume" type="HSlider" parent="Center/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 max_value = 100.0

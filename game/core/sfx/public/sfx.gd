@@ -4,6 +4,8 @@ extends RefCounted
 ## A group plays a random take, never the same one twice in a row, with a little random pitch and volume,
 ## so repeated sounds (steps, grunts, cries) never sound alike.
 
+const AudioBuses = preload("res://game/core/sfx/public/audio_buses.gd")
+
 const ROOT := "res://assets/sfx/"
 const PITCH_SPREAD := 1.12
 const VOLUME_SPREAD_DB := 2.0
@@ -36,6 +38,8 @@ static func preload_all() -> void:
 ## The player frees itself when done (or with parent).
 static func play(parent: Node3D, group: String, volume_db := 0.0, max_distance := 30.0, delay := 0.0) -> AudioStreamPlayer3D:
 	var player := AudioStreamPlayer3D.new()
+	AudioBuses.ensure()
+	player.bus = AudioBuses.SFX
 	player.stream = stream(group)
 	player.volume_db = volume_db
 	player.max_distance = max_distance
@@ -51,7 +55,9 @@ static func play(parent: Node3D, group: String, volume_db := 0.0, max_distance :
 
 ## One take of group heard everywhere at the same level, not placed in the world (interface, stings).
 static func ui(parent: Node, group: String, volume_db := 0.0) -> AudioStreamPlayer:
+	AudioBuses.ensure()
 	var player := AudioStreamPlayer.new()
+	player.bus = AudioBuses.UI
 	player.stream = stream(group)
 	player.volume_db = volume_db
 	player.finished.connect(player.queue_free)

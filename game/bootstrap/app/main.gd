@@ -2,6 +2,7 @@ extends Node
 
 ## Composition root: start screen -> camp -> hunt map -> results -> camp (section 07).
 
+const AudioBuses = preload("res://game/core/sfx/public/audio_buses.gd")
 const StartScene = preload("res://game/presentation/menus/public/start_screen.tscn")
 const ResultsScene = preload("res://game/presentation/menus/public/results_screen.tscn")
 const PauseScene = preload("res://game/presentation/menus/public/pause_menu.tscn")
@@ -24,7 +25,7 @@ var save_store := SaveStore.new()
 var progress: Progress
 ## Settings live in their own file, apart from progress (section 18).
 var settings_store := _settings_store()
-var settings := {"quality": "high", "fov": 80.0, "mouse_sensitivity": 0.002, "camera_motion": true, "sfx_volume": 1.0, "character": "bearded", "time_of_day": "day", "brightness": 1.0}
+var settings := {"quality": "high", "fov": 80.0, "mouse_sensitivity": 0.002, "camera_motion": true, "sfx_volume": 1.0, "music_volume": 1.0, "ambience_volume": 1.0, "ui_volume": 1.0, "character": "bearded", "time_of_day": "day", "brightness": 1.0}
 var _pause: CanvasLayer
 ## Full-screen tint over everything: black below brightness 1, additive white above.
 var _dim := ColorRect.new()
@@ -88,9 +89,8 @@ func _quit_to_title() -> void:
 	show_start()
 
 
-## Every sound in the game is an effect, so the slider sets the master bus.
 func _apply_volume() -> void:
-	AudioServer.set_bus_volume_db(0, linear_to_db(settings["sfx_volume"]))
+	AudioBuses.apply(settings)
 
 
 func _apply_brightness() -> void:

@@ -264,6 +264,7 @@ mouse_filter = 2
 script = ExtResource("5_menu")
 
 [node name="Voice" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"
 volume_db = -4.0
 
 [node name="Footsteps" type="Node3D" parent="."]

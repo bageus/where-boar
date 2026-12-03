@@ -4,6 +4,7 @@ extends SceneTree
 
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 const SfxLoop = preload("res://game/core/sfx/public/sfx_loop.gd")
+const AudioBuses = preload("res://game/core/sfx/public/audio_buses.gd")
 
 
 func _init() -> void:
@@ -28,6 +29,10 @@ func _init() -> void:
 	failures += _check(one.playing and one.max_distance == 20.0, "a one-shot plays")
 	var playing := loop.get_children().filter(func(p: AudioStreamPlayer3D) -> bool: return p.playing)
 	failures += _check(playing.size() == 1, "the campfire loop starts one take")
+	failures += _check(one.bus == AudioBuses.SFX and Sfx.ui(scene, "tusk").bus == AudioBuses.UI, "world sounds use SFX, interface sounds UI")
+	AudioBuses.apply({"music_volume": 0.5})
+	failures += _check(is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.5)), "bus volume follows settings")
+	failures += _check(AudioServer.get_bus_send(AudioServer.get_bus_index("PausedAmbience")) == &"Ambience", "paused ambience feeds Ambience")
 	print("sfx smoke test: %d failure(s)" % failures)
 	quit(1 if failures else 0)
 

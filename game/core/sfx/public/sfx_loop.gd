@@ -6,6 +6,7 @@ extends Node3D
 ## Takes shorter than LONG_SECONDS (the jungle's chirps) are dropped in now and then on top.
 
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
+const AudioBuses = preload("res://game/core/sfx/public/audio_buses.gd")
 
 const SILENT_DB := -40.0
 const LONG_SECONDS := 4.0
@@ -24,7 +25,7 @@ const ACCENT_SECONDS := Vector2(4.0, 10.0)
 ## Louder by this much while the game is paused, and kept playing then (owner, 2026-11-05: birds heard in the pause).
 @export var paused_boost_db := 0.0
 
-const PAUSE_BUS := "PausedAmbience"
+const PAUSE_BUS := AudioBuses.PAUSED_AMBIENCE
 
 var _long: Array[AudioStream] = []
 var _short: Array[AudioStream] = []
@@ -32,12 +33,20 @@ var _next_left := 0.0
 var _accent_left := 0.0
 
 
+## Quiet wind heard everywhere, one cliff take.
+static func wind() -> Node3D:
+	var loop := new()
+	loop.group = "cliff_sound"
+	loop.single_take = true
+	loop.max_distance = 0.0
+	loop.volume_db = -16.0
+	return loop
+
+
 func _ready() -> void:
+	AudioBuses.ensure()
 	if paused_boost_db != 0.0:
 		process_mode = Node.PROCESS_MODE_ALWAYS
-		if AudioServer.get_bus_index(PAUSE_BUS) == -1:
-			AudioServer.add_bus()
-			AudioServer.set_bus_name(AudioServer.bus_count - 1, PAUSE_BUS)
 	var takes := Sfx.stream(group)
 	for i in takes.streams_count:
 		var take := takes.get_stream(i)
@@ -95,7 +104,6 @@ func _player(take: AudioStream) -> Node:
 	else:
 		player = AudioStreamPlayer.new()
 	player.stream = take
-	if paused_boost_db != 0.0:
-		player.bus = PAUSE_BUS
+	player.bus = PAUSE_BUS if paused_boost_db != 0.0 else AudioBuses.AMBIENCE
 	add_child(player)
 	return player

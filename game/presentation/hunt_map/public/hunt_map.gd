@@ -282,6 +282,7 @@ func _ambience() -> void:
 	river.group = "river_sound"
 	river.max_distance = 25.0
 	add_child(river)
+	add_child(SfxLoop.wind())  # wind over the heights (P3-090)
 	# Trees creak in the wind now and then (owner, 2026-12-01, #40).
 	var creak := Timer.new()
 	creak.one_shot = true

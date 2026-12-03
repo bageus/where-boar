@@ -72,12 +72,15 @@ func toggle(unseated := false) -> void:
 	var ride = _hunter.ride
 	if ride.is_riding():
 		ride.dismount()
+		# Thrown off: the mount squeals; stepping off: it grunts (existing takes, no riding recordings yet).
+		Sfx.play(_hunter, "boar_panic" if unseated else "boar_voice", -2.0, 40.0)
 		# Thrown off by a ram: the mount stays where it stood.
 		var side := 0.0 if unseated else 1.5
 		mount.global_position = _hunter.ground_at(_hunter.global_position + _hunter.global_basis.x * side)
 		mount.set_ridden(false)
 	elif mount and mount.global_position.distance_to(_hunter.global_position) <= MOUNT_REACH:
 		ride.mount(mount.boar_type)
+		Sfx.play(_hunter, "boar_voice", -2.0, 40.0)
 		_hunter.crouching = false
 		mount.set_ridden(true)
 

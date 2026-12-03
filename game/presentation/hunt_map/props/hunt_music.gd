@@ -5,6 +5,7 @@ extends AudioStreamPlayer
 ## music fades out and waits for the next hit.
 
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
+const AudioBuses = preload("res://game/core/sfx/public/audio_buses.gd")
 
 const VOLUME_DB := -8.0
 const FADE_SECONDS := 2.0
@@ -17,6 +18,11 @@ var boars: Node
 var _engaged := false
 var _check_left := 0.0
 var _fade: Tween
+
+
+func _ready() -> void:
+	AudioBuses.ensure()
+	bus = AudioBuses.MUSIC
 
 
 ## One random take loops (sample-accurate OGG loop, no seam) until the herd calms down; the next
