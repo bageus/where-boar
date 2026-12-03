@@ -85,7 +85,7 @@ const USE_RADIUS_SOLID := 1.5  # from the edge of a solid one
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 const SfxLoop = preload("res://game/core/sfx/public/sfx_loop.gd")
 ## The tavern hearth's flames, local to the tavern model.
-const FORGE_FIRE_AT := Vector3(1.0, 0.5, -1.0)
+const FORGE_FIRE_AT := Vector3(0.88, 0.55, -0.5)  # at the furnace mouth, not deep inside
 const TAVERN_HEARTH := Vector3(1.4, 0.8, -0.9)
 ## Wind over the drop-off (east side and south-east corner), heard near the rim; follows the hunter along it.
 const DROP_EAST := 37.0  # Dressing.HALF
@@ -132,10 +132,7 @@ func _ready() -> void:
 	add_child(SunFx.new())
 	var ambient := AmbientFx.new()
 	ambient.campfire = $Stations/Campfire
-	for flame: Node3D in [$Stations/Campfire/Flame, $Stations/Tavern/Flame]:  # red coals under the scene's flames
-		var coals := HearthFire.coals_mesh(0.5 * flame.scale.x)
-		coals.position = flame.position + Vector3(0.0, 0.03, 0.0)
-		flame.get_parent().add_child(coals)
+	HearthFire.dress_campfire($Stations/Campfire, [$Stations/Campfire/Flame, $Stations/Tavern/Flame])
 	add_child(ambient)
 	add_child(DayNight.new())
 	hunter.interacted.connect(_on_interacted)
@@ -209,6 +206,8 @@ func _dress() -> void:
 		if station.name not in ["StartHunt", "Campfire"]:
 			buildings.append(station)
 	var scenery := get_node_or_null("Scenery")  # a cleared level has neither
+	if scenery and has_node("Dressing"):
+		scenery.clear_rocks((buildings + [$Stations/StartHunt, $Stations/Campfire]).map($Dressing.world_footprint))
 	if has_node("Dressing"):
 		$Dressing.dress($Stations/Campfire.global_position, $Stations/StartHunt.global_position, buildings,
 				scenery.rim_rocks if scenery else [] as Array[Rect2])
@@ -367,7 +366,7 @@ func _show_progress() -> void:
 	if not finds.is_empty():
 		lines.append(" ".join(finds))
 	if progress.hunts == 0:
-		lines.append("First time? Walk to Start hunt (north) and press E.\nShops: Armory and Hunting hut (east), Campfire, Tavern, Pens and Cages (south), Shaman and Beauty hut (towards the cliff), Forge and Clan hill (west), Well (water), Quests (by the gate).")
+		lines.append("First time? Walk to Start hunt (north) and press E.\nShops: Armory and Hunting hut (east), Pens (by the shops), Campfire, Tavern and Cages (south), Shaman and Beauty hut (towards the cliff), Forge and Clan hill (west), Well (water), Quests (by the gate).")
 	$Hud/Progress.text = "[right]%s[/right]" % "\n".join(lines)
 	# Quests done of all on the board, green once all are done (issue #25).
 	progress.quests.renew_if_due(int(Time.get_unix_time_from_system()))

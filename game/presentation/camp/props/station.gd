@@ -65,18 +65,26 @@ static func add_mesh_collision(body: Node3D, model_root: Node3D) -> void:
 		body.add_child(wall, true)
 		var box := mesh.transform * mesh.get_aabb()
 		if box.size.y < 1.0 and box.position.y < 0.3 and box.end.y > 0.3 and box.size.x > 3.0:
-			body.add_child(_ramp(box), true)
+			body.add_child(_ramp(mesh, box), true)
 
 
-## A wedge from the ground in front of a raised floor up to the floor top, over the model's own steps (they stay
-## a little bumpy); as wide as a doorway, with a slope of about 1 : 2.5 (0.3 m of flat ground at the foot).
-static func _ramp(floor_box: AABB) -> CollisionShape3D:
-	var top := floor_box.end.y
-	var z_top := floor_box.end.z - top * 2.5
-	var z_foot := floor_box.end.z + 0.3
+## A wedge from the ground in front of a raised floor up to the floor top, laid just over every step nose of the
+## model's own steps (a ramp under the noses leaves each riser a wall the hunter cannot climb), as wide as a doorway.
+static func _ramp(mesh: MeshInstance3D, floor_box: AABB) -> CollisionShape3D:
+	const HALF := 1.3
+	const LIFT := 0.03
+	var top := floor_box.end.y + LIFT
+	var foot := floor_box.end.z + 0.5
+	var slope := top / 3.0
+	for v: Vector3 in mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		var at := mesh.transform * v
+		if absf(at.x) < HALF and at.z < foot:
+			slope = maxf(slope, (at.y + LIFT) / (foot - at.z))
+	var z_top := foot - top / slope
 	var shape := ConvexPolygonShape3D.new()
-	shape.points = PackedVector3Array([Vector3(-1.3, 0.0, z_top), Vector3(1.3, 0.0, z_top), Vector3(-1.3, top, z_top), Vector3(1.3, top, z_top),
-			Vector3(-1.3, 0.0, z_foot), Vector3(1.3, 0.0, z_foot)])
+	shape.points = PackedVector3Array([Vector3(-HALF, 0.0, z_top - 0.4), Vector3(HALF, 0.0, z_top - 0.4),
+			Vector3(-HALF, top, z_top - 0.4), Vector3(HALF, top, z_top - 0.4), Vector3(-HALF, top, z_top), Vector3(HALF, top, z_top),
+			Vector3(-HALF, 0.0, foot), Vector3(HALF, 0.0, foot)])
 	var ramp := CollisionShape3D.new()
 	ramp.name = "WallRamp"
 	ramp.shape = shape

@@ -4,6 +4,7 @@ extends RefCounted
 
 const FLAME = preload("res://assets/fire/flame.tscn")
 const EMBERS = preload("res://assets/fire/embers.tres")
+const BRAZIER_COALS_AT := Vector3(2.25, 0.4, 0.0)  # the brazier bowl of the campfire model, its units
 
 
 ## Lights a fire at pos (parent's units); size scales both flame and coals. Returns the fire node.
@@ -31,3 +32,21 @@ static func coals_mesh(radius: float) -> MeshInstance3D:
 	coals.mesh = disc
 	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return coals
+
+
+## Red coals under the scene's flames (campfire, tavern hearth) and a glowing heap over the grey stones in the
+## campfire's brazier bowl.
+static func dress_campfire(campfire: Node3D, flames: Array) -> void:
+	for flame: Node3D in flames:
+		var coals := coals_mesh(0.5 * flame.scale.x)
+		coals.position = flame.position + Vector3(0.0, 0.03, 0.0)
+		flame.get_parent().add_child(coals)
+	var heap := MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = 0.36
+	dome.height = 0.24
+	dome.material = EMBERS
+	heap.mesh = dome
+	heap.position = BRAZIER_COALS_AT
+	heap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	campfire.add_child(heap)

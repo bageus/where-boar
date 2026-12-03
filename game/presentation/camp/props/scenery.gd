@@ -49,6 +49,10 @@ const WOOD: Array[Color] = [Color(0.56, 0.36, 0.2), Color(0.62, 0.42, 0.25), Col
 ## Ground footprints (world XZ) of the rim rocks that stand on the camp's dirt, for the clearance checks of
 ## the plants (dressing.gd), the display traps and tests/run_camp_clearance_test.gd.
 var rim_rocks: Array[Rect2] = []
+## Ground outlines of the big wall rocks that reach onto the camp's dirt (the clearance test).
+var wall_rocks: Array[PackedVector2Array] = []
+var _rim: Array[Array] = []  # [mesh index, transform] per rim rock, in the order of rim_rocks
+var _skirt_node: Node3D
 
 
 func _ready() -> void:
@@ -139,11 +143,11 @@ func _rock_wall(rng: RandomNumberGenerator) -> void:
 		var extra := row * 9.0  # the back row's rocks are taller
 		var out := 6.0 + row * 9.0
 		for z in range(int(FOREST_Z.x), int(HALF + out), int(step)):
-			_big_rock(rng, Vector3(-HALF - out, 0.0, z + rng.randf_range(-1.5, 1.5)), Vector2(14, 20) + Vector2.ONE * extra, false, [], WALL_DEPTH)
+			_big_rock(rng, Vector3(-HALF - out, 0.0, z + rng.randf_range(-1.5, 1.5)), Vector2(14, 20) + Vector2.ONE * extra, false, null, WALL_DEPTH)
 		# The south end of the wall sinks towards the drop-off instead of ending in a sheer face.
 		for x in range(int(-HALF - out), int(SOUTH_SPLIT) + 6, int(step)):
 			var low := lerpf(1.0, 0.25, smoothstep(-8.0, SOUTH_SPLIT + 4.0, x))
-			_big_rock(rng, Vector3(x + rng.randf_range(-1.5, 1.5), 0.0, HALF + out), (Vector2(14, 20) + Vector2.ONE * extra) * low, false, [], WALL_DEPTH)
+			_big_rock(rng, Vector3(x + rng.randf_range(-1.5, 1.5), 0.0, HALF + out), (Vector2(14, 20) + Vector2.ONE * extra) * low, false, null, WALL_DEPTH)
 
 
 ## Rocks stepping down from the camp's rim towards the valley along the east side and the east half
@@ -162,9 +166,7 @@ func _drop_off(rng: RandomNumberGenerator) -> void:
 ## ground at the foot of the wall; on the drop-off side their tops stand just above the rim and their
 ## bodies reach down the slope, hiding the ground's edge.
 func _skirt(rng: RandomNumberGenerator) -> void:
-	var skirt: Array[Array] = []  # rock transforms, one list per BIG_ROCK_MESHES entry
-	for mesh in BIG_ROCK_MESHES:
-		skirt.append([])
+	var skirt: Array[Array] = []  # [mesh index, transform] per rock, filled by _big_rock
 	var rim: Array[Vector3] = []
 	# Every RIM_STEP metres, few and big (owner, 2026-11-02: fewer, larger rocks, no chaotic pile).
 	for t in range(int(-HALF) - 2, int(HALF) + 3, RIM_STEP):
@@ -190,39 +192,52 @@ func _skirt(rng: RandomNumberGenerator) -> void:
 			var spot := at + inward * depth + (Vector3.ONE - inward.abs()) * Vector3(rng.randf_range(-1.5, 1.5), 0.0, rng.randf_range(-1.5, 1.5))
 			var size := lerpf(3.2, 1.0, depth / CREEP_DEPTH) * rng.randf_range(0.7, 1.3)
 			_big_rock(rng, spot + Vector3(0.0, 0.25 + size * 0.3, 0.0), Vector2(size * 0.8, size), false, skirt)
-	_skirt_collision(skirt)
-	# Low and many: one shadowless MultiMesh per rock mesh keeps them to a handful of draw calls.
+	_rim = skirt
+	_build_skirt()
+
+
+## Leaves out the rim rocks that stand on a building's ground footprint (owner: rocks and buildings must never
+## overlap) and rebuilds the rest; camp.gd calls it once the buildings stand.
+func clear_rocks(solids: Array) -> void:
+	for n in range(rim_rocks.size() - 1, -1, -1):
+		if solids.any(func(solid: Rect2) -> bool: return solid.intersects(rim_rocks[n])):
+			rim_rocks.remove_at(n)
+			_rim.remove_at(n)
+	_build_skirt()
+
+
+## The rim rocks as one shadowless MultiMesh per rock mesh (a handful of draw calls) and one solid convex hull per
+## rock with its transform baked into the points, since physics shapes do not like the rocks' uneven scale.
+func _build_skirt() -> void:
+	if _skirt_node:
+		_skirt_node.free()
+	_skirt_node = Node3D.new()
+	add_child(_skirt_node)
+	var body := StaticBody3D.new()
+	_skirt_node.add_child(body)
 	for i in BIG_ROCK_MESHES.size():
+		var transforms: Array = _rim.filter(func(rock: Array) -> bool: return rock[0] == i).map(func(rock: Array) -> Transform3D: return rock[1])
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = BIG_ROCK_MESHES[i]
-		multimesh.instance_count = skirt[i].size()
-		for n in skirt[i].size():
-			multimesh.set_instance_transform(n, skirt[i][n])
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = multimesh
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-
-
-## The rim rocks are solid: a convex hull per rock with its transform baked into the points, since
-## physics shapes do not like the rocks' uneven scale.
-func _skirt_collision(skirt: Array[Array]) -> void:
-	var body := StaticBody3D.new()
-	add_child(body)
-	for i in BIG_ROCK_MESHES.size():
+		multimesh.instance_count = transforms.size()
 		var hull := BIG_ROCK_MESHES[i].create_convex_shape(true, true).points
-		for xf: Transform3D in skirt[i]:
+		for n in transforms.size():
+			multimesh.set_instance_transform(n, transforms[n])
 			var shape := ConvexPolygonShape3D.new()
-			shape.points = xf * hull
+			shape.points = transforms[n] * hull
 			var node := CollisionShape3D.new()
 			node.shape = shape
 			body.add_child(node)
+		var mesh_node := MultiMeshInstance3D.new()
+		mesh_node.multimesh = multimesh
+		mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_skirt_node.add_child(mesh_node)
 
 
 ## A big rock of the given height range; by_top puts its top at `at.y` instead of its base. With
-## `into`, the rock's transform goes to the list for its mesh instead of a node of its own.
-func _big_rock(rng: RandomNumberGenerator, at: Vector3, height: Vector2, by_top := false, into: Array[Array] = [], depth := 0.0) -> void:
+## `into`, [mesh index, transform] goes to that list instead of a node of its own.
+func _big_rock(rng: RandomNumberGenerator, at: Vector3, height: Vector2, by_top := false, into: Variant = null, depth := 0.0) -> void:
 	var i := rng.randi() % BIG_ROCK_MESHES.size()
 	var box := BIG_ROCK_MESHES[i].get_aabb()
 	var k := rng.randf_range(height.x, height.y) / box.size.y
@@ -233,17 +248,43 @@ func _big_rock(rng: RandomNumberGenerator, at: Vector3, height: Vector2, by_top 
 	node.rotation.y = rng.randf() * TAU
 	node.position = at - Vector3(0.0, box.end.y * k if by_top else 1.0 + depth, 0.0)
 	node.scale.y *= 1.0 + depth / (box.size.y * k)  # stretched downwards, the top stays put
-	if into.is_empty():
+	var half := box.size * node.scale * 0.4  # the rock's body, a little inside its bounds
+	var ground := Rect2(at.x - half.x, at.z - half.z, half.x * 2.0, half.z * 2.0)
+	if into == null:
 		add_child(node)
+		if not by_top and ground.intersects(Rect2(-HALF, -HALF, HALF * 2.0, HALF * 2.0)):
+			# Owner: rocks must never stand in buildings, so a wall rock that leans over the camp's edge is moved out.
+			var outward := Vector3(signf(at.x), 0.0, 0.0) if absf(at.x) > HALF else Vector3(0.0, 0.0, signf(at.z))
+			var cut := _cross_section(node, [0.3, 1.5, 3.0])
+			var reach := -INF
+			for p in cut:
+				reach = maxf(reach, -(p.x * outward.x + p.y * outward.z))
+			if reach > -HALF:
+				node.position += outward * (reach + HALF)
+				cut = _cross_section(node, [0.3, 1.5, 3.0])
+			wall_rocks.append(cut)
 	else:
-		var half := box.size * node.scale * 0.4  # the rock's body, a little inside its bounds
-		var ground := Rect2(at.x - half.x, at.z - half.z, half.x * 2.0, half.z * 2.0)
 		if ground.intersects(ShopDisplay.TRAP_ZONE) or ClanHill.blocks(ground):
 			node.free()  # no rim rock in the display traps or inside a clan tent (tests/run_camp_clearance_test.gd)
 			return
 		rim_rocks.append(ground)
-		into[i].append(node.transform)
+		into.append([i, node.transform])
 		node.free()
+
+
+## Where the rock's surface crosses the given heights, as a ground outline: the part a building beside it could touch.
+static func _cross_section(node: MeshInstance3D, heights: Array) -> PackedVector2Array:
+	var faces := node.mesh.get_faces()
+	var points := PackedVector2Array()
+	for f in range(0, faces.size(), 3):
+		for e in 3:
+			var a := node.transform * faces[f + e]
+			var b := node.transform * faces[f + (e + 1) % 3]
+			for h: float in heights:
+				if (a.y - h) * (b.y - h) <= 0.0 and a.y != b.y:
+					var p := a.lerp(b, (h - a.y) / (b.y - a.y))
+					points.append(Vector2(p.x, p.z))
+	return Geometry2D.convex_hull(points)
 
 
 ## Logs of mixed thickness and height with sharpened tops, two binding rails on the inside, and two

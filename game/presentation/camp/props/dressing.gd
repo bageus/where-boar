@@ -31,8 +31,8 @@ const MAX_WORN := 48
 ## The huts stand in two rows facing each other along z = HUT_PATH_Z, x from HUT_PATH_X (issue #80).
 ## The totem, the middle of the buildings (camp.tscn); the ground is trodden hardest round it.
 const TOTEM := Vector3(6.0, 0.0, -6.0)
-const HUT_PATH_Z := -29.05
-const HUT_PATH_X := Vector2(-34.0, -10.0)  # the shader's array size
+const HUT_PATH_Z := -15.25
+const HUT_PATH_X := Vector2(-31.0, -7.0)  # the shader's array size
 
 
 ## World XZ boxes of every plant placed by dress(), for tests/run_camp_clearance_test.gd.
@@ -70,7 +70,7 @@ func dress(fire: Vector3, gate_sign: Vector3, buildings: Array[Node3D], rocks: A
 	var bushes: Array[Array] = [[], [], []]
 	var solids: Array[Rect2] = []
 	for building in buildings:
-		solids.append(_world_footprint(building))
+		solids.append(world_footprint(building))
 	solids.append(ShopDisplay.TRAP_ZONE)
 	var plaza_done := false
 	for building in buildings:
@@ -144,7 +144,7 @@ func _footprint(building: Node3D) -> AABB:
 
 
 ## The building's mesh bounds on the ground in world space; the goods of a shop display do not count.
-func _world_footprint(building: Node3D) -> Rect2:
+func world_footprint(building: Node3D) -> Rect2:
 	var box := Rect2()
 	var first := true
 	for mesh: MeshInstance3D in building.find_children("*", "MeshInstance3D", true, false):

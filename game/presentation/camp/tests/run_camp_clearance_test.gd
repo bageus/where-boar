@@ -1,11 +1,14 @@
 extends SceneTree
 
-## Camp placement clearance: bushes, ferns, display traps, rim rocks and other buildings must not stand
-## inside a building's footprint (or a display trap inside a rock). Boxes are in the camp's XZ plane.
+## Camp placement clearance: bushes, ferns, display traps, rocks and other buildings must not stand
+## inside a building's footprint (or a display trap inside a rock), and no two pieces of furniture inside a
+## tent or hut may touch (owner, repeatedly: objects must never overlap). Boxes are in the camp's XZ plane;
+## rocks and furniture are compared at full size.
 
 const CampScene = preload("res://game/presentation/camp/public/camp.tscn")
 const Progress = preload("res://game/features/settlement/public/progress.gd")
 const ShopDisplay = preload("res://game/presentation/camp/props/shop_display.gd")
+const ClanTent = preload("res://game/presentation/camp/props/clan_tent.gd")
 
 var _camp: Node3D
 var _frame := 0
@@ -35,16 +38,18 @@ func _process(_delta: float) -> bool:
 				continue
 			if _inner(boxes[keys[a]]).intersects(_inner(boxes[keys[b]])):
 				_fail("buildings overlap: %s / %s" % [keys[a], keys[b]])
-		for rock: Rect2 in _camp.get_node("Scenery").rim_rocks:
-			if _inner(boxes[keys[a]]).intersects(_inner(rock)):
-				_fail("%s inside a rim rock at %s" % [keys[a], rock.get_center()])
+		for rock in _rocks():
+			if _overlaps(boxes[keys[a]], rock):
+				_fail("%s inside a rock at %s" % [keys[a], _east(rock)])
 	var tents: Array[Rect2] = []
 	for tent: Node3D in _camp.get_node("ClanHill").tents:
 		var box := _footprint(tent)
 		tents.append(box)
-		for rock: Rect2 in _camp.get_node("Scenery").rim_rocks:
-			if box.grow(-box.size.x * 0.1).intersects(rock):
-				_fail("clan tent at %s inside a rim rock at %s" % [box.get_center(), rock.get_center()])
+		for rock in _rocks():
+			if _overlaps(box, rock):
+				_fail("clan tent at %s inside a rock at %s" % [box, _east(rock)])
+		_check_furniture("clan tent at %s" % box.get_center(), tent.get_children().filter(
+				func(n: Node) -> bool: return n is Node3D and n.scene_file_path != ""))
 		for key in keys:
 			if _inner(box).intersects(_inner(boxes[key])):
 				_fail("clan tent at %s overlaps %s" % [box.get_center(), key])
@@ -67,8 +72,10 @@ func _process(_delta: float) -> bool:
 		for rock: Rect2 in _camp.get_node("Scenery").rim_rocks:
 			if rock.intersects(plant):
 				_fail("plant at %s inside a rim rock" % plant.get_center())
-	for rock: Rect2 in _camp.get_node("Scenery").rim_rocks:
-		print("ROCK ", rock.position.x, " ", rock.position.y, " ", rock.size.x, " ", rock.size.y)
+	for station: Node3D in _camp.get_node("Stations").get_children():
+		if station.has_node("Decor"):
+			_check_furniture(str(station.name), station.get_node("Decor").get_children())
+	_check_tent_plans()
 	print("camp clearance: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)
 	return true
@@ -85,6 +92,65 @@ func _footprint(building: Node3D) -> Rect2:
 		box = rect if first else box.merge(rect)
 		first = false
 	return box
+
+
+## Rim rocks as boxes, wall rocks as their outlines at the height of a building.
+func _rocks() -> Array[PackedVector2Array]:
+	var scenery: Node = _camp.get_node("Scenery")
+	var outlines: Array[PackedVector2Array] = scenery.wall_rocks.duplicate()
+	for rock: Rect2 in scenery.rim_rocks:
+		outlines.append(_poly(rock))
+	return outlines
+
+
+func _poly(box: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
+
+
+func _overlaps(box: Rect2, outline: PackedVector2Array) -> bool:
+	return not Geometry2D.intersect_polygons(_poly(box), outline).is_empty()
+
+
+## No two pieces touch: their turned bounding boxes on the ground (not the looser world-aligned ones).
+func _check_furniture(where: String, pieces: Array) -> void:
+	var shapes: Array[PackedVector2Array] = []
+	for piece: Node3D in pieces:
+		shapes.append(_ground_shape(piece))
+	for a in shapes.size():
+		for b in range(a + 1, shapes.size()):
+			if not Geometry2D.intersect_polygons(shapes[a], shapes[b]).is_empty():
+				_fail("%s: furniture touches: %s / %s" % [where, pieces[a].name, pieces[b].name])
+
+
+## A founded clan's tent holds more stands and shelves than the hill's demo tents: lay out every level with
+## up to 12 extra pieces as clan_tent.gd does and check that none touch.
+func _check_tent_plans() -> void:
+	for level in ClanTent.INTERIORS.size():
+		for extra in [2, 4, 7, 12]:
+			var layout := ClanTent.plan(level, extra)
+			var pieces: Array = []
+			for i in extra + 2:
+				var scene: PackedScene = [ClanTent.QUIVER, ClanTent.BASKET][i] if i < 2 else (ClanTent.STAND if i % 2 == 0 else ClanTent.SHELVES[0][0])
+				var piece: Node3D = scene.instantiate()
+				var spot: Vector3 = layout["spots"][i]
+				piece.position = Vector3(spot.x, 0.0, spot.y)
+				piece.rotation.y = spot.z
+				piece.scale = Vector3.ONE * layout["scale"]
+				root.add_child(piece)
+				pieces.append(piece)
+			_check_furniture("level %d tent with %d extra pieces" % [level, extra], pieces)
+			for piece: Node3D in pieces:
+				piece.free()
+
+
+func _ground_shape(node: Node3D) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var box := mesh.get_aabb()
+		for c in 8:
+			var corner := mesh.global_transform * (box.position + box.size * Vector3(c & 1, (c >> 1) & 1, (c >> 2) & 1))
+			points.append(Vector2(corner.x, corner.z))
+	return Geometry2D.convex_hull(points)
 
 
 func _inner(box: Rect2) -> Rect2:
@@ -122,3 +188,11 @@ func _scripts(mesh: Node) -> Array:
 func _fail(text: String) -> void:
 	_failures += 1
 	print("FAIL ", text)
+
+
+func _east(outline: PackedVector2Array) -> Vector2:
+	var best := outline[0]
+	for p in outline:
+		if p.x > best.x:
+			best = p
+	return best
