@@ -193,3 +193,4 @@ Unapproved ideas and possible future features belong here.
 | P3-142 | 3 | Camp rearranged (#80): totem/chest centre, buildings round the cliff side, clan hill with a tent of each clan model, trodden ground | P3-141 | DONE |
 | P3-143 | 3 | Herd leader with a crown on every hunt; killing it calls terminators in big white eggs with lightning (#87) | P3-142 | DONE |
 | P3-144 | 3 | Huts: all six for sale; restore prices; start balance 50M (#22) | P3-143 | DONE |
+| P3-145 | 3 | Death on a hunt: half of the loot and tusks gained on that hunt are lost, trophies kept; shown on the results screen | P3-144 | DONE |

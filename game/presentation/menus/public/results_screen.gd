@@ -38,6 +38,8 @@ func show_results(hunt: Hunt, total_tusks: int, trophies := PackedStringArray())
 			loot.get("item_metal_plate", 0), ItemIcons.bbcode("item_component"), loot.get("item_component", 0)])
 	if not trophies.is_empty():
 		lines.append("Trophy found: " + ", ".join(trophies))
+	if hunt.downed:
+		lines.append("Downed: lost half of the hunt's loot (%d) and tusks (%d); trophies kept" % [hunt.lost_loot, hunt.tusks_lost()])
 	lines.append("")
 	lines.append("%sTusks earned: %d   (tribe total: %d)" % [ItemIcons.bbcode("tusk"), hunt.tusks(), total_tusks])
 	%Summary.text = "[center]%s[/center]" % "\n".join(lines)

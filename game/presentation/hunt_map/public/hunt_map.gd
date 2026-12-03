@@ -487,6 +487,7 @@ func _on_interacted() -> void:
 		_gather()  # at the return point E goes back to camp, so a find there never blocks leaving
 		return
 	hunt.returned = true
+	hunt.down()
 	_end()
 
 
