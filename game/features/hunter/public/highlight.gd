@@ -32,7 +32,9 @@ void fragment() { ALBEDO = vec3(1.0, 0.85, 0.3); ALPHA = 0.55 + 0.35 * sin(TIME 
 
 ## True for meshes of a figure that sits inside the item (meta "no_highlight", e.g. the tavern guests).
 static func _inside_marked(mesh: Node, item: Node) -> bool:
-	for node := mesh.get_parent(); node != null and node != item; node = node.get_parent():
+	var node := mesh.get_parent()
+	while node != null and node != item:
 		if node.get_meta("no_highlight", false):
 			return true
+		node = node.get_parent()
 	return false
