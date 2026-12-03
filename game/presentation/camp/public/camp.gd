@@ -65,11 +65,6 @@ const CAGE_Z := 0.05
 ## Standing spots inside the pen fence (x, z, yaw), in the pen model's units; clear of shelter, trough and basin.
 const PEN_SPOTS: Array[Vector3] = [Vector3(-4.5, 3.0, 0.5), Vector3(1.0, 4.5, 2.2), Vector3(5.0, 0.5, -1.0),
 		Vector3(-1.0, -1.0, 2.3), Vector3(2.5, -5.0, -2.4)]
-## Saddles hung over the front fence rail (x, yaw), in the pen model's units; the gate is at x -1.2..3.4.
-const RAIL_SADDLES := [Vector2(-7.0, 0.0), Vector2(-4.5, 0.1), Vector2(7.0, -0.1)]
-const RAIL_Z := 8.07
-const RAIL_TOP := 1.56
-const Saddle = preload("res://assets/models/weapon_new/boar_saddle.glb")
 const BoarModel = preload("res://game/features/boar/public/boar_model.gd")
 const BoarModelScene = preload("res://game/features/boar/public/boar_model.tscn")
 const Helper = preload("res://assets/models/hunter/young_hunter.glb")
@@ -286,12 +281,6 @@ func _fill_pen() -> void:
 		boar.add_child(wander)
 	if not penned.is_empty():
 		get_tree().create_timer(randf_range(0.0, PEN_VOICE_SECONDS.y)).timeout.connect(_pen_voice.bind(penned))
-	for spot: Vector2 in RAIL_SADDLES:
-		var saddle: Node3D = Saddle.instantiate()
-		pens.add_child(saddle)
-		saddle.position = Vector3(spot.x, RAIL_TOP - 0.03 / pens.scale.x, RAIL_Z)
-		saddle.rotation.y = PI / 2 + spot.y  # spine along the rail
-		saddle.scale = Vector3.ONE / pens.scale.x
 
 
 ## Fire crackle (close by only), jungle all round, wind at the drop-off (owner, 2026-10-29), camp music and insects.
@@ -369,9 +358,9 @@ func _seat_helper() -> void:
 func _show_progress() -> void:
 	var lines := PackedStringArray([ItemIcons.bbcode("tusk") + "Tusks: %d" % progress.tusks])
 	var ridden := progress.riding()
-	if ridden != "":  # placeholder until the saddle icon arrives
+	if ridden != "":
 		var mount := BoarTypes.find(ridden)
-		lines.append("Riding: %s" % [mount.display_name if mount else ridden])
+		lines.append(ItemIcons.bbcode("item_saddle_runner_grey") + "%s" % [mount.display_name if mount else ridden])
 	var finds := PackedStringArray()
 	for material_id: String in progress.materials:
 		if progress.materials[material_id] > 0:

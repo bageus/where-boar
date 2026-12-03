@@ -8,14 +8,14 @@ const Station = preload("res://game/presentation/camp/props/station.tscn")
 const StationCode = preload("res://game/presentation/camp/props/station.gd")
 ## The huts are A-frames: the walls lean in, so the furniture stays in the middle strip of the floor (fractions of
 ## the footprint, the door side +z left free) and the shelves are a fifth of the width.
-const BED_AT := Vector2(-0.18, 0.05)
-const LEAF_AT := Vector2(0.2, 0.05)
+const BED_AT := Vector2(0.0, -0.2)  # the hut model has its own bed and leaf; these are only the E spots
+const LEAF_AT := Vector2(0.0, 0.15)
 const TrophyShelf = preload("res://game/presentation/camp/props/trophy_shelf.gd")
 const SHELF_WIDTH := 0.2  # of the footprint's width
-## A tall and a low shelf at the back corners (issue #19); the bed sits between them.
+## A tall shelf on the left wall and a low one on the right, facing in (the back wall clipped them).
 const SHELVES: Array = [
-	{"model": preload("res://assets/models/furniture/shelf_3.glb"), "tiers": 3, "at": Vector2(-0.17, -0.34)},
-	{"model": preload("res://assets/models/furniture/shelf_2.glb"), "tiers": 2, "at": Vector2(0.17, -0.34)},
+	{"model": preload("res://assets/models/furniture/shelf_3.glb"), "tiers": 3, "at": Vector2(-0.3, 0.0), "yaw": PI / 2},
+	{"model": preload("res://assets/models/furniture/shelf_2.glb"), "tiers": 2, "at": Vector2(0.3, 0.0), "yaw": -PI / 2},
 ]
 
 
@@ -44,20 +44,17 @@ static func build(stations: Node3D, hut: Node3D, mine: bool, trophies: Array = [
 		StationCode.paint_vertex_colors(node)
 		left = TrophyShelf.stock(node, shelf["tiers"], left)
 		node.position = at.call(shelf["at"])
+		node.rotation.y = shelf["yaw"]
 		node.scale = Vector3.ONE * minf(SHELF_WIDTH * size.x / 2.0, 0.8 * size.y / (TrophyShelf.TIER_Y + TrophyShelf.TIER_STEP * shelf["tiers"]))
 		decor.add_child(node)
 	if not left.is_empty():  # no shelf room left: the rest hangs on the back wall above the shelves
 		var back := box.position.z - size.z * 0.5 + 0.1
 		var x := size.x * 0.45
 		TrophyShelf.hang(decor, left, Vector2(-x, back), Vector2(x, back), box.position.y + size.y * 0.5 - 0.5, 0.0, 0.45)
-	if not mine:  # scenery: the same bed and leaf, nothing to use
-		for part: Array in [[_bed(), BED_AT], [_leaf(), LEAF_AT]]:
-			var piece: Node3D = part[0].instantiate()
-			piece.position = at.call(part[1])
-			decor.add_child(piece)
+	if not mine:  # scenery: the hut model already has its bed and leaf
 		return
-	_station(stations, hut, "HutBed", "hut_bed", "Lounger", _bed(), at.call(BED_AT))
-	var leaf := _station(stations, hut, "HutLeaf", "hut_leaf", "Burdock leaf", _leaf(), at.call(LEAF_AT))
+	_station(stations, hut, "HutBed", "hut_bed", "Lounger", _invisible(), at.call(BED_AT))
+	var leaf := _station(stations, hut, "HutLeaf", "hut_leaf", "Burdock leaf", _invisible(), at.call(LEAF_AT))
 	leaf.set_meta("hut_leaf", true)
 
 
@@ -73,43 +70,8 @@ static func _station(stations: Node3D, hut: Node3D, node_name: String, id: Strin
 	return station
 
 
-static func _box(size: Vector3) -> Mesh:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return mesh
-
-
-static func _part(mesh: Mesh, pos: Vector3, color: Color) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.position = pos
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	instance.material_override = material
-	return instance
-
-
-static func _pack(node: Node3D) -> PackedScene:
-	for child in node.get_children():
-		child.owner = node
+## The bed and leaf are in the hut model; the stations only need an empty model to stand on.
+static func _invisible() -> PackedScene:
 	var scene := PackedScene.new()
-	scene.pack(node)
-	node.free()
+	scene.pack(Node3D.new())
 	return scene
-
-
-static func _bed() -> PackedScene:
-	var root := Node3D.new()
-	root.add_child(_part(_box(Vector3(1.6, 0.25, 0.9)), Vector3(0, 0.13, 0), Color(0.45, 0.3, 0.18)))
-	root.add_child(_part(_box(Vector3(1.5, 0.12, 0.8)), Vector3(0, 0.3, 0), Color(0.72, 0.62, 0.45)))  # hide mattress
-	return _pack(root)
-
-
-static func _leaf() -> PackedScene:
-	var root := Node3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.55
-	disc.bottom_radius = 0.55
-	disc.height = 0.03
-	root.add_child(_part(disc, Vector3(0, 0.02, 0), Color(0.3, 0.55, 0.25)))
-	return _pack(root)
