@@ -13,6 +13,8 @@ const POCKET := {"grass": 12, "stick": 12, "feather": 12, "poison_berry": 6, "da
 ## Boars on the map when the hunt started.
 var total := 0
 var returned := false
+## True during the loot countdown after the last terminator falls: the hunt stays open until it runs out.
+var lingering := false
 ## A trip to the gathering woods (no boars): its finds count, but not as a hunt.
 var gathering := false
 ## item_id -> consumables (bait, traps) spent during the hunt.
@@ -92,7 +94,7 @@ func close_traps(held_type_ids: Array) -> void:
 
 ## The hunt ends when the hunter returns to camp or no free boars and no terminators are left (section 07).
 func is_over() -> bool:
-	return returned or (remaining() <= 0 and invasion.left <= 0)
+	return returned or (remaining() <= 0 and invasion.left <= 0 and not lingering)
 
 
 ## Puts one find in the pockets; false (nothing taken) when that pocket is full or the find unknown.

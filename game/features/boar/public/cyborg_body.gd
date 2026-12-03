@@ -20,8 +20,8 @@ const SHOT_SOUNDS := {"cannon": "turret_energy", "machinegun": "turret_machinegu
 ## The model is 4.5 m long, head along -X; this makes it ~2.5 m, a third bigger than a large boar (ASSUMPTION).
 const MODEL_SCALE := 0.55
 ## Armour and health in weapon damage (a spear hits for 2, a knife for 1; boars have 2-8 health), ASSUMPTION.
-const ARMOR := {"cannon": 6, "machinegun": 4}
-const HEALTH := 6
+const ARMOR := {"cannon": 12, "machinegun": 8}
+const HEALTH := 12
 ## Walk and Run clips match these ground speeds, m/s (ASSUMPTION).
 const WALK_ANIM_SPEED := 1.5
 const RUN_ANIM_SPEED := 3.5
