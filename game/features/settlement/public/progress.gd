@@ -81,7 +81,8 @@ func add_hunt(hunt: Hunt, rng := RandomNumberGenerator.new()) -> void:
 	for item_id in hunt.invasion.loot:  # metal from terminators (issue 8)
 		items[item_id] = items.get(item_id, 0) + hunt.invasion.loot[item_id]
 	for material_id in hunt.gathered:
-		materials[material_id] = materials.get(material_id, 0) + hunt.gathered[material_id]
+		# Camp stock is capped like the pockets (owner 2026-12-03); the surplus is lost. ASSUMPTION: cap = pocket size.
+		materials[material_id] = mini(materials.get(material_id, 0) + hunt.gathered[material_id], Hunt.POCKET.get(material_id, 0))
 	for item_id in hunt.used_items:
 		items[item_id] = maxi(0, items.get(item_id, 0) - hunt.used_items[item_id])
 	_fit_carried()
@@ -445,6 +446,8 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	progress.companion = str(data.get("companion", ""))
 	progress.mount = str(data.get("mount", ""))
 	progress.materials = _counts(data.get("materials", {}))
+	for material_id in progress.materials:  # saves from before the camp cap
+		progress.materials[material_id] = mini(progress.materials[material_id], Hunt.POCKET.get(material_id, 0))
 	var slot := int(data.get("hut_slot", -1))
 	var variant := int(data.get("hut_variant", -1))
 	if slot >= 0 and slot < 6 and variant >= 0 and variant < 5:

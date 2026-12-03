@@ -452,9 +452,10 @@ func _physics_process(delta: float) -> void:
 func _jump_or_lunge(direction: Vector3) -> void:
 	if forge.long_jump(direction):
 		return
-	if direction != Vector3.ZERO and not is_on_wall() and stamina.try_lunge():
-		velocity.x = direction.x * LUNGE_SPEED
-		velocity.z = direction.z * LUNGE_SPEED
+	var strength := stamina.try_lunge() if direction != Vector3.ZERO and not is_on_wall() else 0.0
+	if strength > 0.0:
+		velocity.x = direction.x * LUNGE_SPEED * strength
+		velocity.z = direction.z * LUNGE_SPEED * strength
 		velocity.y = JUMP_SPEED * 0.5
 	else:
 		velocity.y = JUMP_SPEED
