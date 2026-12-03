@@ -132,6 +132,7 @@ func _spawn(at: Vector3, variant: String) -> void:
 ## Red dusk: the sky, sun and shade turn red over DUSK_SECONDS; the map's environment is copied first
 ## because the scene's resources are shared with the next hunt.
 func _dusk() -> void:
+	world.environment = world.environment.duplicate(true)  # the scene's resource is shared with the next hunt
 	var environment := world.environment
 	var sky := environment.sky.sky_material as ProceduralSkyMaterial
 	var tween := create_tween().set_parallel()

@@ -55,6 +55,7 @@ func _physics_process(delta: float) -> void:
 	_steps.active = riding and _hunter.is_on_floor()
 	if not riding:
 		return
+	mount.global_transform = Transform3D(Basis(Vector3.UP, _hunter.global_rotation.y), _hunter.global_position)
 	var moving: bool = Vector2(_hunter.velocity.x, _hunter.velocity.z).length() > 0.5
 	if moving:
 		_voice_left = randf_range(VOICE_MIN_SECONDS, VOICE_MAX_SECONDS)
