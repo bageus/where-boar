@@ -293,7 +293,7 @@ walk_in = true
 
 
 [node name="Hunter" parent="." instance=ExtResource("6_hunter")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.1, 2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.1, -8)
 
 [node name="Hud" type="CanvasLayer" parent="."]
 
