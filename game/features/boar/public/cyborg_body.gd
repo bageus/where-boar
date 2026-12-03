@@ -20,8 +20,16 @@ const SHOT_SOUNDS := {"cannon": "turret_energy", "machinegun": "turret_machinegu
 ## The model is 4.5 m long, head along -X; this makes it ~2.5 m, a third bigger than a large boar (ASSUMPTION).
 const MODEL_SCALE := 0.55
 ## Armour and health in weapon damage (a spear hits for 2, a knife for 1; boars have 2-8 health), ASSUMPTION.
-const ARMOR := {"cannon": 12, "machinegun": 8}
-const HEALTH := 12
+## Owner 2026-12-03: armour four times stronger, more health.
+const ARMOR := {"cannon": 48, "machinegun": 32}
+const HEALTH := 24
+## Up close it kicks the hunter back like a boar's ram and fires at once (owner, 2026-12-03); rounds fired
+## within SURE_SECONDS of a kick home in on him, so they hit. Distances in metres, ASSUMPTION.
+const KICK_RANGE := 3.2
+const KICK_IMPULSE := 14.0
+const KICK_DAMAGE := 20
+const KICK_COOLDOWN := 2.5
+const SURE_SECONDS := 1.0
 ## Walk and Run clips match these ground speeds, m/s (ASSUMPTION).
 const WALK_ANIM_SPEED := 1.5
 const RUN_ANIM_SPEED := 3.5
@@ -66,6 +74,8 @@ var _patrol_target := Vector2.INF
 var _patrol_left := 0.0
 var _firing_left := 0.0
 var _stun_left := 0.0
+var _kick_left := 0.0
+var _sure_left := 0.0
 var _reported := false
 var _icon: Sprite3D
 var _text: Label3D
@@ -162,6 +172,10 @@ func _physics_process(delta: float) -> void:
 	var sees := pos.distance_to(hunter_pos) <= CyborgRules.SIGHT_RANGE \
 			and Surroundings.sight_clear(self, hunter, EYE_RISE, HUNTER_RISE, COVER_LAYER)
 	var target := cyborg.think(delta, pos, hunter_pos, sees)
+	_kick_left -= delta
+	_sure_left -= delta
+	if _kick_left <= 0.0 and pos.distance_to(hunter_pos) <= KICK_RANGE:
+		_kick(pos, hunter_pos)
 	if cyborg.state == CyborgRules.State.CHASE and was != CyborgRules.State.CHASE:
 		Sfx.play(self, "turret_round", 0.0, 30.0)
 	if cyborg.state == CyborgRules.State.PATROL:
@@ -214,6 +228,16 @@ func _walk(delta: float, pos: Vector2, target: Vector2, face: Vector2) -> void:
 	_player.speed_scale = speed / (RUN_ANIM_SPEED if clip == "Run" else WALK_ANIM_SPEED)
 
 
+func _kick(pos: Vector2, hunter_pos: Vector2) -> void:
+	_kick_left = KICK_COOLDOWN
+	_sure_left = SURE_SECONDS
+	var away := (hunter_pos - pos).normalized()
+	hunter.knock(Vector3(away.x, 0.0, away.y) * KICK_IMPULSE + Vector3.UP * 3.0, KICK_DAMAGE)
+	Sfx.play(self, "bump", 0.0, 25.0)
+	cyborg.point_blank(hunter_pos)
+	_fire()
+
+
 ## One round from the barrel at the hunter's chest, where he is now (no lead, so a moving hunter can dodge).
 func _fire() -> void:
 	var muzzle := _skeleton.global_transform * _skeleton.get_bone_global_pose(_barrel).origin
@@ -223,6 +247,7 @@ func _fire() -> void:
 	shot.speed = cyborg.shot_speed()
 	shot.damage = cyborg.shot_damage()
 	shot.hunter = hunter
+	shot.homing = _sure_left > 0.0
 	shot.exclude = [get_rid()]
 	if cyborg.gun == CyborgRules.Gun.CANNON:
 		shot.setup(0.25, 0.5, Color(0.4, 1.0, 0.9))

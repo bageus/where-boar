@@ -3,8 +3,8 @@ extends Node3D
 ## A cyborg's round (owner, 2026-11-22): flies straight and fast enough to hit, slow enough to dodge or duck
 ## behind something. Hurts the hunter it touches; anything else solid stops it.
 
-## How long a round flies before it fades out, seconds.
-const LIFE := 3.0
+## How long a round flies before it fades out, seconds (covers Cyborg.FIRE_RANGE at cannon speed).
+const LIFE := 4.0
 
 var direction := Vector3.FORWARD
 var speed := 16.0
@@ -12,6 +12,8 @@ var damage := 0
 ## Push given to the hunter on a hit, m/s.
 var impulse := 2.0
 var hunter: Node3D
+## Point-blank round after a kick (owner: up close it surely hits): steers at the hunter's chest each step.
+var homing := false
 ## The shooter's own body, which the round must not hit as it leaves the barrel.
 var exclude: Array[RID] = []
 var _life := LIFE
@@ -42,6 +44,9 @@ func _physics_process(delta: float) -> void:
 	if _life <= 0.0:
 		queue_free()
 		return
+	if homing and is_instance_valid(hunter):
+		direction = (hunter.global_position + Vector3.UP * 0.8 - global_position).normalized()
+		look_at(global_position + direction, Vector3.UP if absf(direction.y) < 0.99 else Vector3.RIGHT)
 	var step := direction * speed * delta
 	var query := PhysicsRayQueryParameters3D.create(global_position, global_position + step, 1, exclude)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)

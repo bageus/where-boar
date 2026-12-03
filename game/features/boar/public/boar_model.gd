@@ -31,6 +31,7 @@ const BACK_BONES: Array[String] = ["spine_1", "Body", "Chest"]
 
 var _player: AnimationPlayer
 var _back_height := 0.85
+var _model_scale := 1.0
 var _dead := false
 var _dust: CPUParticles3D
 var _head_idle: SkeletonModifier3D
@@ -44,7 +45,9 @@ func show_type(boar_type: Resource) -> void:
 	for child in get_children():
 		child.free()
 	_back_height = boar_type.back_height
+	_model_scale = boar_type.model_scale
 	var model: Node3D = boar_type.model.instantiate()
+	model.scale = Vector3.ONE * _model_scale
 	add_child(model)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mesh.mesh = _one_surface(mesh.mesh)
@@ -269,7 +272,7 @@ func top() -> float:
 	var height := 0.0
 	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		height = maxf(height, mesh.get_aabb().end.y)
-	return height
+	return height * _model_scale
 
 
 ## Straps the saddle (assets/models/weapon_new/boar_saddle.glb) on the middle of the back, scaled to the boar's length and height (the smaller ratio, so small and low boars get a small saddle); it follows the spine bone.
@@ -280,6 +283,7 @@ func put_saddle() -> void:
 	var box := AABB()
 	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		box = box.merge(mesh.get_aabb()) if box.has_volume() else mesh.get_aabb()
+	box = AABB(box.position * _model_scale, box.size * _model_scale)  # saddle placement is in this node's space
 	var fit := clampf(minf(box.size.z / SADDLE_LENGTH, top() / SADDLE_HEIGHT), 0.4, 1.3) * SADDLE_SCALE
 	# Saddle front is +Z, the boar's is -Z. The back is a share of the top, below ears and bristles (BoarType.back_height).
 	var on_back := Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * fit),

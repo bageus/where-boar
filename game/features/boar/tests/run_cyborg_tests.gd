@@ -8,11 +8,12 @@ func _init() -> void:
 	failures += _check(_armor_soaks_before_health(), "armour soaks hits before health")
 	failures += _check(_slower_than_hunter(), "cyborg is slower than the walking hunter")
 	failures += _check(_turret_clamped_to_90(), "turret aim is clamped to 90 degrees each side")
-	failures += _check(_cannon_cooldown(), "cannon fires once, then waits 4-5 s")
+	failures += _check(_cannon_cooldown(), "cannon fires once, then waits 2-3 s")
 	failures += _check(_machinegun_bursts(), "machinegun fires a burst of rounds")
 	failures += _check(_seen_hiding_is_searched(), "hunter seen hiding is searched for at the spot, found up close")
 	failures += _check(_gives_up_after_search(), "cyborg gives up after searching and patrols")
 	failures += _check(_hit_makes_it_hunt(), "a hit turns a patrolling cyborg toward the shooter")
+	failures += _check(_point_blank_fires_burst(), "kicked up close it hunts and fires a full burst")
 	failures += _check(_marks_follow_certainty(), "magnifier while searching, ? while unsure or just lost, eye while hunting")
 	print("cyborg tests: %d failure(s)" % failures)
 	quit(1 if failures else 0)
@@ -53,7 +54,7 @@ func _chasing(gun: CyborgRules.Gun) -> CyborgRules:
 func _cannon_cooldown() -> bool:
 	var c := _chasing(CyborgRules.Gun.CANNON)
 	var shots := 0
-	for i in 40:  # 4 s at 0.1
+	for i in 19:  # 1.9 s at 0.1
 		shots += c.update_turret(0.1, Vector2.ZERO, Vector2.RIGHT, Vector2(10, 0), 0.0)
 	var later := 0
 	for i in 15:
@@ -102,3 +103,12 @@ func _marks_follow_certainty() -> bool:
 	var lost := c.mark() == CyborgRules.Mark.DOUBT
 	c.think(CyborgRules.DOUBT_TIME, Vector2.ZERO, Vector2(10, 0), false)
 	return patrol and stands and doubt and sure and lost and c.mark() == CyborgRules.Mark.SEARCH
+
+
+func _point_blank_fires_burst() -> bool:
+	var c := CyborgRules.new(CyborgRules.Gun.MACHINEGUN, 10, 10)
+	c.point_blank(Vector2(2, 0))
+	var shots := 1  # the scene fires the first round itself
+	for i in 20:
+		shots += c.update_turret(0.05, Vector2.ZERO, Vector2.RIGHT, Vector2(2, 0), 0.0)
+	return c.state == CyborgRules.State.CHASE and shots == CyborgRules.BURST_ROUNDS

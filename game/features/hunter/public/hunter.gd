@@ -369,7 +369,7 @@ func _set_trap(item_id: String, where: Transform3D, ghost: bool) -> Node3D:
 ## E next to a boar held by a snare or a pit, or stunned by a tripwire, takes it for good (owner, 2026-10-30).
 func _take_held_boar() -> void:
 	for boar in BoarBody.near(get_world_3d(), global_position, PICKUP_RADIUS):
-		if boar.take_held():
+		if boar.has_method("take_held") and boar.take_held():  # cyborgs and undead share the hitbox layer
 			_hud.show_gain("Boar caught")
 			return
 

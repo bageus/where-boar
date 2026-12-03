@@ -21,9 +21,9 @@ const TURRET_HALF_ARC_DEG := 90.0
 const TURRET_TURN_DEG := 120.0
 ## The turret fires only when aimed within this many degrees of the target (ASSUMPTION).
 const AIM_TOLERANCE_DEG := 6.0
-## Cooldown between shots (cannon) or bursts (machinegun), seconds (owner: 4-5 s).
-const COOLDOWN_MIN := 4.0
-const COOLDOWN_MAX := 5.0
+## Cooldown between shots (cannon) or bursts (machinegun), seconds (owner: 4-5 s; 2026-12-03 "почаще": 2-3 s).
+const COOLDOWN_MIN := 2.0
+const COOLDOWN_MAX := 3.0
 ## Machinegun burst: rounds and the gap between them (ASSUMPTION).
 const BURST_ROUNDS := 5
 const BURST_GAP := 0.12
@@ -32,9 +32,9 @@ const CANNON_SHOT_SPEED := 16.0
 const BULLET_SPEED := 22.0
 const CANNON_DAMAGE := 30
 const BULLET_DAMAGE := 8
-## How far it notices the hunter and how far it shoots, metres (ASSUMPTION).
-const SIGHT_RANGE := 42.0
-const FIRE_RANGE := 40.0
+## How far it notices the hunter and how far it shoots, metres (owner 2026-12-03: "подальше").
+const SIGHT_RANGE := 60.0
+const FIRE_RANGE := 55.0
 ## In SEARCH it finds a hunter hiding this close even in cover, metres (ASSUMPTION).
 const SEARCH_FIND_RADIUS := 2.0
 ## How long it searches the last seen spot before it gives up and patrols again, seconds (ASSUMPTION).
@@ -172,6 +172,19 @@ func update_turret(delta: float, pos: Vector2, facing: Vector2, hunter_pos: Vect
 		_burst_left = BURST_ROUNDS - 1
 		_burst_timer = BURST_GAP
 	return 1
+
+
+## The hunter came up close and got kicked (owner, 2026-12-03): it hunts him and fires at once, a full
+## burst for the machinegun; the turret then cools down as after any shot. The scene fires the first round.
+func point_blank(hunter_pos: Vector2) -> void:
+	if is_dead():
+		return
+	last_seen = hunter_pos
+	state = State.CHASE
+	_cooldown = COOLDOWN_MIN
+	if gun == Gun.MACHINEGUN:
+		_burst_left = BURST_ROUNDS - 1
+		_burst_timer = BURST_GAP
 
 
 func shot_speed() -> float:

@@ -145,19 +145,35 @@ func _drape(sil: Dictionary) -> PackedVector3Array:
 	return points
 
 
-## Steps of a cloth strip from start along dir: lies on the body where it reaches it, else hangs down to the ground.
+## Steps of a cloth strip from start along dir, measured along the cloth: over the body's back, straight down
+## past its edge, then a little out along the ground. A tall boar's back can be narrower than one step, so the
+## strip follows the profile rather than stepping across it (it used to drop through the body, 2026-12-03).
 func _walk(sil: Dictionary, start: Vector3, dir: Vector3, step: float, count: int) -> PackedVector3Array:
-	var points := PackedVector3Array()
+	var profile := PackedVector3Array([start])
 	var p := start
+	while p.y > sil.ground:
+		var q: Vector3 = p + dir * sil.cell
+		var top := _top(sil, q.x, q.z)
+		if top <= sil.ground:
+			profile.append(Vector3(q.x, p.y, q.z))
+			profile.append(Vector3(q.x, sil.ground, q.z))
+			break
+		p = Vector3(q.x, top, q.z)
+		profile.append(p)
+	var points := PackedVector3Array()
 	for k in count:
-		var ahead := p + dir * step
-		var top := _top(sil, ahead.x, ahead.z)
-		if top > sil.ground or p.y <= sil.ground:
-			p = Vector3(ahead.x, top, ahead.z)
-		else:
-			p = Vector3(p.x, maxf(sil.ground, p.y - step), p.z) + dir * step * 0.2
-		points.append(p)
+		points.append(_along(profile, dir, step * (k + 1)))
 	return points
+
+
+## The point dist along the profile; past its end the cloth lies on the ground, bunched to a third.
+static func _along(profile: PackedVector3Array, dir: Vector3, dist: float) -> Vector3:
+	for i in profile.size() - 1:
+		var length := profile[i].distance_to(profile[i + 1])
+		if dist <= length:
+			return profile[i].lerp(profile[i + 1], dist / length) if length > 0.0 else profile[i]
+		dist -= length
+	return profile[-1] + dir * dist * 0.3
 
 
 ## Height the net rests at above (x, z): the boar's back plus clearance, or the ground beside it.
