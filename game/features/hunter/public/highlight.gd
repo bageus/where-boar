@@ -13,7 +13,7 @@ static func set_on(item: Node, on: bool, green := false) -> void:
 		var shader := Shader.new()
 		shader.code = """shader_type spatial;
 render_mode cull_front, unshaded, shadows_disabled;
-void vertex() { VERTEX += NORMAL * 0.05; }
+void vertex() { VERTEX += NORMAL * 0.05 / length(MODEL_MATRIX[0].xyz); }  // constant width in the world, also on scaled-down finds
 void fragment() { ALBEDO = vec3(1.0, 0.85, 0.3); ALPHA = 0.55 + 0.35 * sin(TIME * 5.0); }"""
 		_material = ShaderMaterial.new()
 		_material.shader = shader
