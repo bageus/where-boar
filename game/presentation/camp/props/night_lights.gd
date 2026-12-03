@@ -165,6 +165,7 @@ func _torch(spot: Vector3) -> void:
 			flame.scale = Vector3.ONE * (FLAME_SIZE / TORCH_SCALE)
 			torch.add_child(flame)
 			_fires.append(flame)
+			_add_light(spot + Vector3(0.0, TORCH_TIP * TORCH_SCALE + 0.2, 0.0), 1.2, 6.5)
 			_torches.append(Vector2(spot.x, spot.z))
 			return
 		var patch := Rect2(spot.x - CLEARANCE, spot.z - CLEARANCE, CLEARANCE * 2.0, CLEARANCE * 2.0)
@@ -191,12 +192,17 @@ func _campfire(spot: Vector3) -> void:
 	flame.scale = Vector3.ONE * (CAMPFIRE_FLAME / CAMPFIRE_SCALE)
 	fire.add_child(flame)
 	_fires.append(flame)
+	_add_light(spot + Vector3(0.0, 1.4, 0.0), 1.6, 11.0)
+
+
+## Warm point light, shown only at night (see _apply).
+func _add_light(pos: Vector3, energy: float, light_range: float) -> void:
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.62, 0.3)
-	light.light_energy = 1.6
-	light.omni_range = 11.0
+	light.light_energy = energy
+	light.omni_range = light_range
 	light.shadow_enabled = false
-	light.position = spot + Vector3(0.0, 1.4, 0.0)
+	light.position = pos
 	add_child(light)
 	_lights.append(light)
 

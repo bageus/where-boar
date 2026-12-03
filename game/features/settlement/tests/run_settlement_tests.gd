@@ -190,8 +190,9 @@ func _clan_needs_hut_and_tent() -> bool:
 
 
 func _bad_data_falls_back() -> bool:
-	var back := Progress.from_dict({"tusks": -5, "caught": "oops"})
-	return back.tusks == 0 and back.caught.is_empty()
+	var back := Progress.from_dict({"tusks": -5, "caught": "oops", "start_topup": true})
+	var old := Progress.from_dict({"tusks": 12})  # a save from before the 50M start gets topped up once
+	return back.tusks == 0 and back.caught.is_empty() and old.tusks == Progress.START_TUSKS and Progress.from_dict(old.to_dict()).tusks == Progress.START_TUSKS
 
 
 func _free_for_testing_costs_nothing() -> bool:

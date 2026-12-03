@@ -415,7 +415,7 @@ func owns(item_id: String) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"tusks": tusks, "caught": caught.duplicate(), "items": items.duplicate(), "helpers": helpers.duplicate(),
-		"pen": pen.duplicate(), "hunts": hunts, "kit": true, "companion": companion, "mount": mount,
+		"pen": pen.duplicate(), "hunts": hunts, "kit": true, "start_topup": true, "companion": companion, "mount": mount,
 		"carried": carried.duplicate(), "materials": materials.duplicate(),
 		"hut_slot": hut_slot, "leaf_taken_at": leaf_taken_at, "hut_variant": hut_variant, "forge": forge, "quests": quests.to_dict(),
 		"clan": clan.to_dict() if clan else {}, "trophies": trophies.duplicate(), "blessed_until": blessed_until, "enchanted_until": enchanted_until,
@@ -427,6 +427,8 @@ func to_dict() -> Dictionary:
 static func from_dict(data: Dictionary) -> RefCounted:
 	var progress := new()
 	progress.tusks = maxi(0, int(data.get("tusks", START_TUSKS)))
+	if not data.is_empty() and not data.get("start_topup", false):  # one-time: saves from before the 50M start get topped up
+		progress.tusks = maxi(progress.tusks, START_TUSKS)
 	progress.hunts = maxi(0, int(data.get("hunts", 0)))
 	progress.caught = _counts(data.get("caught", {}))
 	progress.items = _counts(data.get("items", {}))

@@ -2,7 +2,7 @@
 backlog_version: 1
 status: ACTIVE
 current_milestone: P3_VERTICAL_SLICE
-updated: 2026-10-27
+updated: 2026-12-03
 ---
 
 # Backlog
@@ -134,8 +134,8 @@ Unapproved ideas and possible future features belong here.
 | P3-080 | 3 | Fix ripple (shadow acne) on ground and walls: ground meshes stop casting live shadows (`baked_shadow.gd`) | P3-079 | DONE |
 | P3-081 | 3 | Audio buses Music/SFX/Ambience/UI, per-bus volume sliders saved in settings, non-positional `Sfx.play_ui` (`docs/AUDIO_AUDIT.md` §3) | P3-031 | DONE |
 | P3-082 | 3 | Combat sounds: ram thud and hunter hurt cry, projectile hit on flesh, boar death squeal and fall, knife swing/hit, club swing (`docs/AUDIO_AUDIT.md`) | P3-081 | DONE |
-| P3-083 | 3 | Trap and net sounds: trigger sound per trap kind, netted boar struggling, building hammer/dig, trap ready, bait placed, held boar taken | P3-081 | DONE |
-| P3-084 | 3 | Boar sounds: receding hooves on escape (M006), charge wind-up roar and pawing, rare boar sting, voice pitch by boar type, eating bait, alert snort | P3-081 | DONE |
+| P3-083 | 3 | Trap and net sounds: trigger sound per trap kind, netted boar struggling, building hammer/dig, trap ready, held boar taken | P3-081 | DONE |
+| P3-084 | 3 | Boar sounds: receding hooves on escape (M006), charge wind-up roar and pawing, rare boar sting, voice pitch by boar type, eating bait | P3-081 | DONE |
 | P3-085 | 3 | Riding sounds: mount, dismount, thrown off, ramming while riding | P3-081 | DONE |
 | P3-086 | 3 | Hunter body sounds: downed, low-health heartbeat, low-stamina breathing, jump/land, lunge, drink, pick-up | P3-081 | DONE |
 | P3-087 | 3 | Camp sounds: purchase, not enough tusks/sold out, shop open/close per shop, start-hunt horn | P3-081 | DONE |

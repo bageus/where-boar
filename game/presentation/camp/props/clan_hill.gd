@@ -19,7 +19,7 @@ const RING := 14.0
 const SQUARE_RADIUS := 5.0
 ## Slot angles (from +z round to +x) and footprints (width, depth) of the tents at their walk-in scale.
 const ANGLES: Array[float] = [6.1125, 5.148, 3.9538, 2.3109, 1.0325]
-const SIZES: Array[Vector2] = [Vector2(8.7, 7.9), Vector2(8.6, 11.2), Vector2(11.0, 12.0), Vector2(11.0, 12.8), Vector2(10.9, 10.9)]
+const SIZES: Array[Vector2] = [Vector2(12.5, 12.5), Vector2(8.6, 11.2), Vector2(11.0, 12.0), Vector2(11.0, 12.8), Vector2(12.5, 12.5)]
 
 var tents: Array[Node3D] = []
 ## False once the player has a clan: the real tent takes slot 0.
