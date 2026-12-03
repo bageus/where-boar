@@ -235,6 +235,10 @@ func _kick(pos: Vector2, hunter_pos: Vector2) -> void:
 	hunter.knock(Vector3(away.x, 0.0, away.y) * KICK_IMPULSE + Vector3.UP * 3.0, KICK_DAMAGE)
 	Sfx.play(self, "bump", 0.0, 25.0)
 	cyborg.point_blank(hunter_pos)
+	# Tusk clip first: _fire() keeps its own recoil clip off while _firing_left is running.
+	_player.play("Tusk_attack", 0.1)
+	_player.speed_scale = 1.0
+	_firing_left = _player.get_animation("Tusk_attack").length
 	_fire()
 
 
