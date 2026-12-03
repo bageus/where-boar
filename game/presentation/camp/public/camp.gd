@@ -396,7 +396,7 @@ func _station_in_reach() -> Node3D:
 		if distance > (USE_RADIUS_SOLID if station.solid else USE_RADIUS):
 			continue
 		# Nearest wins; standing inside a walk-in tent must not beat the chest by its door.
-		var score := distance + (0.5 if station.walk_in else 0.0)
+		var score := distance + (USE_RADIUS if station.walk_in else 0.0)  # tent furniture and the chest beat the tent itself
 		if score < best_score:
 			best = station
 			best_score = score
@@ -462,7 +462,7 @@ func _trophy_items() -> Array:
 	return TrophyShelf.items(progress.trophies, progress.helpers)
 
 
-## E at the clan tent's quiver, basket or weapon stand (issue #50): no window, the answer shows over the furniture.
+## E at the clan tent's quiver, basket or weapon stand (issue #50): takes what is there and says so in the info window.
 func _use_supply(station: Node3D) -> void:
 	var now := int(Time.get_unix_time_from_system())
 	var said := ""
@@ -476,8 +476,8 @@ func _use_supply(station: Node3D) -> void:
 	hunter.equip(progress.hunt_items())
 	_show_progress()
 	ClanTent.refresh($Stations, progress.clan)
-	station.get_node("Label").text = said
-	get_tree().create_timer(2.5).timeout.connect(func() -> void: ClanTent.refresh($Stations, progress.clan))
+	_shop.info = said
+	_shop.open(station.station_id, ClanTent.SUPPLIES[station.station_id])
 
 
 func _on_purchased(item_id: String) -> void:
