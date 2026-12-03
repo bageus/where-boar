@@ -117,7 +117,6 @@ func _ready() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
-	_show_quests()
 	_batch_props()
 	BakedShadow.bake(self, $Sun, [$Terrain, get_node_or_null("Surroundings"), $Props, $Bridge].filter(
 			func(n: Node) -> bool: return n != null), Vector3.ZERO, 240.0)
@@ -138,6 +137,7 @@ func _ready() -> void:
 	hunt.invasion = Hunt.Invasion.new(hunts_done if InvasionDirector.available() else 0, randf(), randf(), randf())
 	for g in groups:
 		_spawn_group(GROUP_SIZES[g], spawns[g].position, zones, g == 0)
+	_show_quests()  # needs `hunt`
 	_invasion = InvasionDirector.new()
 	_invasion.name = "Invasion"
 	_invasion.hunter = _hunter
