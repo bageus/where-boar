@@ -45,6 +45,7 @@ None. P3-001..P3-080 P3-091..P3-098 done. P3-099 (cyborg boars) done. P3-101 (pl
 
 ## Last completed work
 
+- P3-104..P3-106 (level editor group): Procedural tab (scatter counts/seeds saved in the layout), Loot tab with counted scatter, river brush; see ACTIVE_TASK.md.
 - DISC-001: GAME_SPEC.md approved (READY).
 - P1-001, P1-002: boar and hunt domain, perception and escape rules.
 - P2-001..P2-003: `features.hunter`, boar agent scene, `presentation.hunt_map`, main scene runs the map.

@@ -58,6 +58,7 @@ const CLIFF_ROCKS: Array[Mesh] = [
 ## join into one face (owner, 2026-11-02: no chaotic pile of boulders); each is solid.
 const CLIFF_STEP := 10
 const Trunk = preload("res://game/presentation/hunt_map/props/trunk.gd")
+const RiverCourse = preload("res://game/presentation/hunt_map/props/river_course.gd")
 const Gatherables = preload("res://game/presentation/hunt_map/props/gatherables.gd")
 const STUMP := preload("res://assets/nature/meshes/peak/PeakStump1.res")
 ## Fallen trees and logs (owner, 2026-10-28).
@@ -91,6 +92,8 @@ const TREES: Array[Mesh] = [
 const EXTRA_TREES := 70
 ## Scattered things keep this far from props, zones, spawns and each other.
 const CLEAR_RADIUS := 5.0
+## What the ground scatters by itself and how many of each (planning mode can change the count, drop or reroll a kind).
+const SCATTER := {"stumps": STUMPS, "logs": LOG_COUNT, "trees": EXTRA_TREES, "ferns": FERN_COUNT, "bushes": BUSH_COUNT, "tall_grass": TALL_PATCHES, "cliffs": 1}
 
 ## Grid cells under stumps, logs and trees: no grass grows through them.
 ## Stump tops where rare perching birds may sit (set while the terrain dresses itself).
@@ -108,6 +111,10 @@ var _holes := PackedVector4Array()
 var height_edits: Dictionary = {}
 ## Injected before _ready: planned ground cover, "i,j" -> a PAINT key; grass grows only on painted "grass".
 var ground_paint: Dictionary = {}
+## Injected before _ready: planned scattering, SCATTER key -> {"count": int, "seed": int} (planning mode, P3-104).
+var scatter_edits: Dictionary = {}
+## Injected before _ready: the river drawn in planning mode, {"points": [[x, z]], "half": metres} (P3-106); empty keeps the map's own.
+var river: Dictionary = {}
 ## Vegetation density: stumps, logs, trees, undergrowth and tall-grass patches times this, packed this much closer
 ## (the gathering woods are denser than Green Valley, owner 2026-11-23).
 @export var density := 1.0
@@ -132,6 +139,23 @@ static func short_grass_scale(x: float, z: float, rng: RandomNumberGenerator) ->
 	return Vector3(width, height, width)
 
 
+## Takes the planned layout (planning mode); the level calls this before the terrain enters the tree.
+func apply_layout(layout: Dictionary) -> void:
+	height_edits = layout.get("heights", {})
+	ground_paint = layout.get("paint", {})
+	scatter_edits = layout.get("scatter", {})
+	river = layout.get("river", {})
+
+
+## How many of a SCATTER kind the ground places: the planned count, else the usual one times density.
+func scatter_count(kind: String) -> int:
+	return int(scatter_edits[kind]["count"]) if scatter_edits.has(kind) else roundi(SCATTER[kind] * (1.0 if kind == "cliffs" else density))
+
+
+func _scatter_seed(kind: String, base: int) -> int:
+	return base + int(scatter_edits.get(kind, {}).get("seed", 0))
+
+
 func _ready() -> void:
 	add_to_group("terrain")
 	GRASS_MATERIAL.set_shader_parameter("hole_count", 0)
@@ -145,20 +169,22 @@ func _ready() -> void:
 			data[int(ij[1]) * _shape.map_width + int(ij[0])] = height_edits[key]
 		_shape.map_data = data
 	$Mesh.mesh = _build_mesh()
+	if not river.is_empty():
+		RiverCourse.build(self, river["points"].map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])), river["half"], WATER_Y)
 	for node in get_parent().find_children("*", "Node3D", true, false):
 		if node != self and not is_ancestor_of(node):
 			_taken.append((node as Node3D).global_position)
 	var clear := CLEAR_RADIUS / sqrt(density)
-	var stumps := _scatter([STUMP], roundi(STUMPS * density), Vector2(1.0, 1.4), false, 13, true, clear)
+	var stumps := _scatter([STUMP], scatter_count("stumps"), Vector2(1.0, 1.4), false, _scatter_seed("stumps", 13), true, clear)
 	for host: Array in stumps:  # tops of the stumps: perches for falcons and crows (issues #85, #86)
 		var box: AABB = (host[0] as Mesh).get_aabb()
 		perches.append(to_global((host[1] as Transform3D) * Vector3(box.get_center().x, box.end.y, box.get_center().z)))
-	var logs := _scatter(LOGS, roundi(LOG_COUNT * density), Vector2(1.0, 1.4), false, 14, true, clear)
-	var trees := _scatter(TREES, roundi(EXTRA_TREES * density), Vector2(6.0, 10.0), true, 15, true, clear)
-	_scatter(FERNS, roundi(FERN_COUNT * density), Vector2(1.0, 1.6), false, 16, false, 1.5 / sqrt(density))
-	var shrubs := _scatter(BUSHES, roundi(BUSH_COUNT * density), Vector2(1.0, 1.5), false, 17, false, 2.5 / sqrt(density), BUSH_RANGE)
+	var logs := _scatter(LOGS, scatter_count("logs"), Vector2(1.0, 1.4), false, _scatter_seed("logs", 14), true, clear)
+	var trees := _scatter(TREES, scatter_count("trees"), Vector2(6.0, 10.0), true, _scatter_seed("trees", 15), true, clear)
+	_scatter(FERNS, scatter_count("ferns"), Vector2(1.0, 1.6), false, _scatter_seed("ferns", 16), false, 1.5 / sqrt(density))
+	var shrubs := _scatter(BUSHES, scatter_count("bushes"), Vector2(1.0, 1.5), false, _scatter_seed("bushes", 17), false, 2.5 / sqrt(density), BUSH_RANGE)
 	_plant_grass()
-	var cliffs := _place_cliff_rocks()
+	var cliffs := _place_cliff_rocks() if scatter_count("cliffs") > 0 else []
 	if Engine.is_editor_hint():
 		return
 	var gatherables := Gatherables.new()
@@ -167,13 +193,18 @@ func _ready() -> void:
 	gatherables.populate(self, {"stumps": stumps, "logs": logs, "trees": trees, "shrubs": shrubs, "cliffs": cliffs}, loot)
 
 
+## The loaded height map is a shared resource: edits go on a copy.
+func own_shape() -> void:
+	if _shape.resource_path != "":
+		_shape = _shape.duplicate()
+		$Collision.shape = _shape
+
+
 ## Planning brush: ground within radius of at rises by amount (lowers when negative), or with flatten moves
 ## that share of the way to at.y; soft towards the rim. Collision changes now, the look on rebuild();
 ## grass chunks over it hide until the map is loaded again (scattered stumps, logs, cliffs stay put too).
 func sculpt(at: Vector3, radius: float, amount: float, flatten := false) -> void:
-	if _shape.resource_path != "":
-		_shape = _shape.duplicate()
-		$Collision.shape = _shape
+	own_shape()
 	var w := _shape.map_width
 	var d := _shape.map_depth
 	var data := _shape.map_data
@@ -249,9 +280,9 @@ func _plant_grass() -> void:
 	var w := _shape.map_width
 	var d := _shape.map_depth
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
+	rng.seed = _scatter_seed("tall_grass", 7)
 	var patches: Array[Vector3] = []  # x, z, radius
-	while patches.size() < roundi(TALL_PATCHES * density):
+	while patches.size() < scatter_count("tall_grass"):
 		var i := rng.randi_range(10, w - 11)
 		var j := rng.randi_range(10, d - 11)
 		if _grassy(i, j):
@@ -563,3 +594,7 @@ func _build_mesh() -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays)
 	mesh.surface_set_material(0, GROUND_MATERIAL)
 	return mesh
+
+
+func draw_river(points: Array, half: float) -> void:
+	RiverCourse.draw(self, points, half)

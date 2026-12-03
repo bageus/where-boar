@@ -8,7 +8,7 @@ const MapScene = preload("res://game/presentation/hunt_map/public/hunt_map.tscn"
 const CampScene = preload("res://game/presentation/camp/public/camp.tscn")
 const Planner = preload("res://game/presentation/planning/public/planner.gd")
 const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
-const EXPECTED_CHECKS := 18
+const EXPECTED_CHECKS := 22
 
 var _frame := 0
 var _failures := 0
@@ -103,12 +103,19 @@ func _physics_process(_delta: float) -> bool:
 			planner.sculpt(Vector3(-20, 0, 20), 0.1)
 			planner._brush = "paint:path"
 			planner.sculpt(Vector3(-30, 0, 20), 0.1)
+			terrain.scatter_edits["stumps"] = {"count": 0, "seed": 0}
+			terrain.scatter_edits["cliffs"] = {"count": 0, "seed": 0}
+			terrain.draw_river([Vector2(-30, 30), Vector2(30, 30)], 4.0)
+			_check(terrain.height_at(0, 30) < terrain.WATER_Y, "the river brush digs a bed")
 			data = planner._layout()
 			_fresh_level(MapScene, data)
 		5:
 			_check(is_equal_approx(_fresh.planning_terrain().height_at(_raised.x, _raised.z), _raised.y), "a fresh hunt map has the raised ground")
 			_check(not _fresh.planning_terrain().grassy_at(-20, 20), "a fresh hunt map has the sand painted, with no grass")
 			_check(not _fresh.planning_terrain().grassy_at(-30, 20), "a fresh hunt map has the path painted, with no grass")
+			_check(_fresh.planning_terrain().scatter_count("stumps") == 0 and _fresh.planning_terrain().scatter_count("logs") > 0, "a fresh hunt map scatters the planned counts")
+			_check(_fresh.planning_terrain().height_at(0, 30) < _fresh.planning_terrain().WATER_Y and _fresh.has_node("CourseWater"), "a fresh hunt map has the drawn river")
+			_check(not _fresh.get_node("Water").visible and _fresh.get_node("River").get_child_count() > 5, "the drawn river replaces the old water and wade zones")
 			_verify("hunt")
 			_main.show_planning("camp")
 		7:

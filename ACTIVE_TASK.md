@@ -1,6 +1,6 @@
 ---
 task_version: 1
-task_id: P3-143
+task_id: P3-106
 status: DONE
 phase: 3
 owner: AI
@@ -8,6 +8,8 @@ updated: 2026-12-03
 ---
 
 # Active Task
+
+Level editor group (2026-12-03, P3-104..P3-106): Procedural tab in planning mode (hunt and gathering maps): stumps, logs, trees, ferns, bushes, tall-grass patches and cliff walls each get More / Fewer / None / Reroll, saved as `scatter` in the layout (`Terrain.scatter_edits`, counts and seeds); shown after Apply (saves and reloads the level). Single scattered trees are still not pickable one by one (the ground draws them as multimeshes), the camp has no ground scatter so its dressing is still only cleared as a whole. New Loot tab (stone piles moved there) and the Scatter button now takes a count (spin box) and scatters the picked entry only, nothing in the water. River brush (Ground tab, "Draw river"): click points, Enter digs the bed along them (brush size = half width, `river_course.gd`), water ribbon and wade zones follow the course, saved as `river` plus the dug heights. ASSUMPTION: bed 1 m under the water, banks slope 4 m; the map's own river bed stays as a dry hollow (fill it with the ground brush). Planning smoke test 22 checks 0 failures, hunt smoke 0. Not checked in a render or live.
 
 Sound group P3-081..P3-090 (2026-12-03): buses Music/SFX/Ambience/UI (+PausedAmbience into Ambience) made in code (`core/sfx/public/audio_buses.gd`), four volume sliders in the pause menu saved in settings (`music_volume`, `sfx_volume`, `ambience_volume`, `ui_volume`); `Sfx.play` -> SFX, `Sfx.ui` -> UI, `SfxLoop` -> Ambience, hunt music -> Music. Combat, traps, nets, boar, riding, body, shop and ring-menu sounds were already wired in P3-091; added mount/dismount/thrown-off boar voices and a quiet wind loop on the hunt map. Closed with existing files only. MISSING recordings (not made up): trap-ready chime, bait-placed, rare-boar sting, boar alert snort, camp music theme, not-enough-tusks/sold-out, hunt-start horn, UI hover/click/slider, hunt-goal-met chime, pit-trigger and netted-boar struggle (reused rock_fell/net_fell), insects, dedicated mount/dismount/ride-ram, music ducking under hooves/ram, per-group voice limit. Sfx smoke test 0 failures, hunt smoke 0; gather smoke keeps its earlier failures. Not heard live.
 

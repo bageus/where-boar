@@ -149,6 +149,7 @@ func show_planning(level_id: String) -> void:
 		for file_path in [store.path, store.backup_path()]:
 			DirAccess.remove_absolute(file_path)
 		show_planning(level_id))
+	planner.reload_requested.connect(show_planning.bind(level_id))
 	planner.closed.connect(show_start)
 	level.add_child(planner)
 
