@@ -350,16 +350,16 @@ func _seat_helper() -> void:
 	guest.find_child("AnimationPlayer").play("sit")
 
 
-## Shows the tribe's tusks and live catches in the camp HUD.
+const MOUNT_ICON_PLACEHOLDER := ""  # saddle icon: Vadim will provide it
+
+
+## Shows the tribe's tusks and the riding boar in the camp HUD.
 func _show_progress() -> void:
-	var caught := progress.caught
 	var lines := PackedStringArray([ItemIcons.bbcode("tusk") + "Tusks: %d" % progress.tusks])
-	if not (caught.is_empty() and progress.helpers.is_empty()): lines.append("In your pens:")
-	for type_id in caught:
-		var type := BoarTypes.find(type_id)
-		lines.append("%s: %d" % [type.display_name if type else type_id, caught[type_id]])
-	for animal_id in progress.helpers:
-		lines.append("%s%s: %d" % [ItemIcons.bbcode(animal_id), animal_id.replace("_", " "), progress.helpers[animal_id]])
+	var ridden := progress.riding()
+	if ridden != "":  # placeholder until the saddle icon arrives
+		var mount := BoarTypes.find(ridden)
+		lines.append("%sRiding: %s" % [MOUNT_ICON_PLACEHOLDER, mount.display_name if mount else ridden])
 	var finds := PackedStringArray()
 	for material_id: String in progress.materials:
 		if progress.materials[material_id] > 0:
