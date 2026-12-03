@@ -97,8 +97,7 @@ var planning := false
 
 ## The ground must take its planned heights before it dresses itself in its own _ready.
 func _enter_tree() -> void:
-	$Terrain.height_edits = layout.get("heights", {})
-	$Terrain.ground_paint = layout.get("paint", {})
+	$Terrain.apply_layout(layout)
 
 
 ## The camp's quest board and materials, injected before the map enters the tree (null: no list).
@@ -209,7 +208,7 @@ func planning_palette() -> Array[Dictionary]:
 		{"name": "Map tree", "res": "res://game/presentation/hunt_map/props/tree.tscn", "solid": "", "tab": "trees"},
 		{"name": "Map bush (cover)", "res": "res://game/presentation/hunt_map/props/bush.tscn", "solid": "", "tab": "trees"},
 		{"name": "Map rock", "res": "res://game/presentation/hunt_map/props/rock.tscn", "solid": "", "tab": "stones"},
-		{"name": "Stone pile (loot)", "res": "res://game/presentation/hunt_map/props/stone_pile.tscn", "solid": "", "tab": "stones"},
+		{"name": "Stone pile (loot)", "res": "res://game/presentation/hunt_map/props/stone_pile.tscn", "solid": "", "tab": "loot"},
 	]
 	entries.append({"name": "Escape zone", "res": "res://game/presentation/hunt_map/props/escape_zone.tscn", "solid": "", "tab": "buildings",
 			"parent": "EscapeZones"})

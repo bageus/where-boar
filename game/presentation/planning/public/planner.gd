@@ -7,11 +7,14 @@ extends Node3D
 ## planning_terrain() also gets the ground brush (raise, lower, flatten, paint), saved with the layout.
 
 const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
+const WorldTools = preload("res://game/presentation/planning/tools/world_tools.gd")
 
 ## Fact: the player saved; data is the layout to store.
 signal saved(data: Dictionary)
 ## Fact: the player asked to throw the stored layout away.
 signal reset_requested
+## Fact: the player applied scatter changes, which show only when the level loads (it has been saved first).
+signal reload_requested
 signal closed
 
 const SPEED := 15.0
@@ -31,8 +34,10 @@ const TABS := {
 	"trees": ["Trees, bushes", []],
 	"landscape": ["Landscape", [["Raise", "raise", 6.0], ["Lower", "lower", 6.0], ["Flatten", "flatten", 6.0]]],
 	"stones": ["Stones, cliffs", []],
+	"loot": ["Loot", []],
+	"procedural": ["Procedural", []],
 	"grass": ["Grass", [["Grass", "paint:grass", 6.0]]],
-	"ground": ["Ground", [["Sand", "paint:sand", 6.0], ["Mud", "paint:mud", 6.0], ["Rock", "paint:rock", 6.0],
+	"ground": ["Ground", [["Draw river", "river", 6.0], ["Sand", "paint:sand", 6.0], ["Mud", "paint:mud", 6.0], ["Rock", "paint:rock", 6.0],
 			["Path", "paint:path", 1.5], ["Trampled trail", "paint:trail", 2.0], ["Bare patch", "paint:patch", 6.0]]],
 }
 ## Ground brush: metres a second at the centre, share a second for flatten, radius range and redraw period.
@@ -40,12 +45,13 @@ const SCULPT_RATE := 2.0
 const FLATTEN_RATE := 3.0
 const RADIUS_RANGE := Vector2(2.0, 30.0)
 const REDRAW_SECONDS := 0.15
-## Scatter button: how many objects of the open tab go on the ground, within this many metres of the level centre.
+## Scatter button: how many objects (the spin box, this many at first) go on the ground, within this many metres of the level centre.
 const SCATTER_COUNT := 30
 const SCATTER_RADIUS := 60.0
 const HELP := "Fly: WASD, Q/E down/up, Shift faster, hold RMB (MMB with a ground brush) to look.  LMB: pick and drag over the ground.\n" \
 		+ "Up/Down: raise/lower.  Left/Right: turn (Shift: 90°).  +/-: size.  Ctrl+D: copy.  Del: delete.  Esc: drop.  Ctrl+S: save.\n" \
-		+ "Ground brush: hold LMB to shape (Raise/Lower: RMB does the opposite), wheel or [ / ] brush size; objects under it ride along."
+		+ "Ground brush: hold LMB to shape (Raise/Lower: RMB does the opposite), wheel or [ / ] brush size; objects under it ride along.\n" \
+		+ "River: LMB adds a point, Enter digs it (brush size = half width), Backspace takes a point back."
 
 var level: Node3D
 
@@ -67,6 +73,12 @@ var _tabs := TabBar.new()
 var _brushes := HBoxContainer.new()
 var _status := Label.new()
 var _scatter_button := Button.new()
+var _scatter_count := SpinBox.new()
+## Procedural tab: More, Fewer, None, Reroll and Apply act on the kind picked in the list.
+var _ops := HBoxContainer.new()
+## The river being drawn: ground points (x, z) and the line showing them.
+var _river_points: Array[Vector2] = []
+var _river_mesh := ImmediateMesh.new()
 var _terrain: Node3D
 ## "" picks objects; else "raise", "lower", "flatten" or "paint:<kind>" (terrain.gd PAINT).
 var _brush := ""
@@ -114,6 +126,11 @@ func _ready() -> void:
 	_ring.visible = false
 	add_child(_ring)
 	_show_slots()
+	var line := MeshInstance3D.new()
+	line.mesh = _river_mesh
+	line.material_override = material
+	line.top_level = true
+	add_child(line)
 	_build_ui()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -134,6 +151,8 @@ func _build_ui() -> void:
 	_status.position = Vector2(8, 48)
 	ui.add_child(_status)
 	_all_entries = level.planning_palette()
+	if _terrain:
+		_all_entries.append_array(WorldTools.entries(_terrain))
 	_tabs.position = Vector2(8, 80)
 	_tabs.focus_mode = Control.FOCUS_NONE
 	for id: String in TABS:
@@ -146,8 +165,18 @@ func _build_ui() -> void:
 	_palette.size = Vector2(220, 456)
 	_palette.focus_mode = Control.FOCUS_NONE
 	ui.add_child(_palette)
-	_scatter_button.text = "Scatter %d on this tab" % SCATTER_COUNT
-	_scatter_button.position = Vector2(8, 604)
+	_scatter_button.text = "Scatter on this tab"
+	_scatter_button.position = Vector2(100, 604)
+	_scatter_count.min_value = 1
+	_scatter_count.max_value = 300
+	_scatter_count.value = SCATTER_COUNT
+	_scatter_count.position = Vector2(8, 604)
+	ui.add_child(_scatter_count)
+	_ops.position = Vector2(8, 112)
+	ui.add_child(_ops)
+	for pair in [["More", "more"], ["Fewer", "fewer"], ["None", "none"], ["Reroll", "reroll"]]:
+		_op_button(pair[0], _scatter_op.bind(pair[1]))
+	_op_button("Apply (save, reload)", _apply_scatter)
 	_scatter_button.focus_mode = Control.FOCUS_NONE
 	_scatter_button.pressed.connect(_scatter)
 	ui.add_child(_scatter_button)
@@ -171,7 +200,10 @@ func _open_tab(index: int) -> void:
 		if entry.get("tab", "buildings") == id:
 			_palette_entries.append(entry)
 			_palette.add_item(entry["name"])
-	_scatter_button.visible = not _palette_entries.is_empty()
+	var scatterable := not _palette_entries.is_empty() and id != "procedural"
+	_scatter_button.visible = scatterable
+	_scatter_count.visible = scatterable
+	_ops.visible = id == "procedural"
 	for button in _brushes.get_children():
 		button.queue_free()
 	if not _terrain:
@@ -182,6 +214,32 @@ func _open_tab(index: int) -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(_use_brush.bind(brush[1], brush[2]))
 		_brushes.add_child(button)
+
+
+func _op_button(title: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = title
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(action)
+	_ops.add_child(button)
+
+
+## Changes the scattering of the kind picked in the Procedural list.
+func _scatter_op(op: String) -> void:
+	var chosen := _palette.get_selected_items()
+	if chosen.is_empty():
+		_say("Pick a kind in the list first.")
+		return
+	var entry := _palette_entries[chosen[0]]
+	WorldTools.change(_terrain, entry["kind"], op)
+	entry["name"] = "%s: %d" % [WorldTools.KINDS[entry["kind"]], _terrain.scatter_count(entry["kind"])]
+	_palette.set_item_text(chosen[0], entry["name"])
+	_say("Changed: it shows after Apply (the layout is saved and the level reloads).")
+
+
+func _apply_scatter() -> void:
+	save()
+	reload_requested.emit()
 
 
 func _say(text: String) -> void:
@@ -202,6 +260,8 @@ func _use_brush(brush: String, radius := 0.0) -> void:
 	_see_through = _target_bodies() if brush != "" else []
 	_pick(null)
 	_palette.deselect_all()
+	_river_points.clear()
+	WorldTools.draw_line(_river_mesh, _river_points, _terrain)
 	_say("Ground brush: %s. Hold LMB on the ground." % brush if brush != "" else "Pick an object.")
 
 
@@ -210,6 +270,8 @@ func _layout() -> Dictionary:
 	if _terrain:
 		data["heights"] = _terrain.height_edits.duplicate()
 		data["paint"] = _terrain.ground_paint.duplicate()
+		data["scatter"] = _terrain.scatter_edits.duplicate(true)
+		data["river"] = _terrain.river.duplicate(true)
 	return data
 
 
@@ -295,7 +357,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if button.pressed else Input.MOUSE_MODE_VISIBLE
 		elif button.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = false
-			if _brush != "":
+			if _brush == "river":
+				var spot := _ray(button.position, _see_through) if button.pressed else {}
+				if spot:
+					_river_points.append(Vector2(spot.position.x, spot.position.z))
+					WorldTools.draw_line(_river_mesh, _river_points, _terrain)
+			elif _brush != "":
 				_inverted = false
 				_sculpting = button.pressed
 				var hit := _ray(button.position, _see_through) if button.pressed else {}
@@ -322,18 +389,37 @@ func _resize(factor: float) -> void:
 	_say("Brush size %.0f m" % _radius)
 
 
-## Drops SCATTER_COUNT random objects of the open tab on the ground around the level centre.
+## Digs the river along the points clicked (brush size is its half width); things in the new bed sink with the ground.
+func _dig_river() -> void:
+	if _river_points.size() < 2:
+		_say("A river needs two points at least.")
+		return
+	var before := {}
+	for target in _targets:
+		if is_instance_valid(target) and target is Node3D:
+			before[target] = _terrain.height_at(target.global_position.x, target.global_position.z)
+	_terrain.draw_river(_river_points, _radius)
+	for target: Node3D in before:
+		target.global_position.y += _terrain.height_at(target.global_position.x, target.global_position.z) - before[target]
+	_river_points.clear()
+	WorldTools.draw_line(_river_mesh, _river_points, _terrain)
+	_say("River dug. Save to keep it; the old bed stays as a hollow (fill it with the ground brush).")
+
+
+## Drops the spin box's count of objects on the ground around the level centre: the picked entry, else random ones of the open tab.
 func _scatter() -> void:
 	var centre: Vector3 = level.planning_centre()
-	for i in SCATTER_COUNT:
+	var chosen := _palette.get_selected_items()
+	var count := int(_scatter_count.value)
+	for i in count:
 		var at := centre + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)).normalized() * sqrt(randf()) * SCATTER_RADIUS
 		var top := at + Vector3.UP * 300.0
 		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 600.0, RAY_MASK))
-		if hit:
-			_add(_palette_entries.pick_random(), hit.position)
+		if hit and not (_terrain and hit.position.y < _terrain.WATER_Y + 0.1):
+			_add(_palette_entries[chosen[0]] if not chosen.is_empty() else _palette_entries.pick_random(), hit.position)
 			_selected.rotation.y = randf() * TAU
 	_pick(null)
-	_say("Scattered %d objects." % SCATTER_COUNT)
+	_say("Scattered up to %d objects." % count)
 
 
 ## Placement slots are hidden in play; here their footprints show.
@@ -346,6 +432,8 @@ func _show_slots() -> void:
 func _click(at: Vector2) -> void:
 	var hit := _ray(at)
 	var chosen := _palette.get_selected_items()
+	if not chosen.is_empty() and _palette_entries[chosen[0]].has("kind"):
+		return  # a Procedural row is picked for the buttons, not placed
 	if not chosen.is_empty():
 		_palette.deselect_all()
 		if hit:
@@ -364,7 +452,14 @@ func _key(key: InputEventKey) -> void:
 		save()
 	elif key.keycode in [KEY_BRACKETLEFT, KEY_BRACKETRIGHT]:
 		_resize(0.8 if key.keycode == KEY_BRACKETLEFT else 1.25)
+	elif _brush == "river" and key.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		_dig_river()
+	elif _brush == "river" and key.keycode == KEY_BACKSPACE:
+		_river_points.pop_back()
+		WorldTools.draw_line(_river_mesh, _river_points, _terrain)
 	elif key.keycode == KEY_ESCAPE:
+		_river_points.clear()
+		WorldTools.draw_line(_river_mesh, _river_points, _terrain)
 		_pick(null)
 		_palette.deselect_all()
 	elif not is_instance_valid(_selected):
