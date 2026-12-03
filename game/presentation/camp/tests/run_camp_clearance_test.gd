@@ -33,9 +33,6 @@ func _process(_delta: float) -> bool:
 	for a in keys.size():
 		for b in range(a + 1, keys.size()):
 			# Tent and hut boxes are loose at the corners: compare their inner 60 %.
-			# The chest stands against the totem on purpose (issue #80): their boxes overlap.
-			if [keys[a], keys[b]] in [["Totem", "Chest"], ["Chest", "Totem"]]:
-				continue
 			if _inner(boxes[keys[a]]).intersects(_inner(boxes[keys[b]])):
 				_fail("buildings overlap: %s / %s" % [keys[a], keys[b]])
 		for rock in _rocks():

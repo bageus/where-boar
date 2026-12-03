@@ -27,14 +27,18 @@ func _process(_delta: float) -> bool:
 	solids.append(dressing.world_footprint(_camp.get_node("Longhouse")))
 	for station: Node3D in _camp.get_node("Stations").get_children():
 		solids.append(lights._rect(station))
+	var hulls: Array[PackedVector2Array] = []  # tents are turned: their outline, not a box round it
 	for tent: Node3D in _camp.get_node("ClanHill").tents:
-		solids.append(dressing.world_footprint(tent))
+		hulls.append(lights._hull(tent))
 	var spots: Array[Vector3] = []
 	var fires := 0
+	var outside: Array[Vector3] = []
 	for node in lights.get_children():
 		if node is OmniLight3D:
 			continue
 		spots.append(node.position)
+		if not node.has_meta("inner"):
+			outside.append(node.position)
 		fires += 1
 	print("torches and campfires: %d" % spots.size())
 	for spot in spots:
@@ -43,6 +47,24 @@ func _process(_delta: float) -> bool:
 		for rect in solids:
 			if rect.intersects(patch):
 				_fail("light at %s stands inside %s" % [spot, rect])
+	for spot in outside:
+		for hull in hulls:
+			if Geometry2D.is_point_in_polygon(Vector2(spot.x, spot.z), hull):
+				_fail("light at %s stands inside a clan tent" % spot)
+	for tent: Node3D in _camp.get_node("ClanHill").tents:
+		var inner := 0
+		for node in lights.get_children():
+			if node.has_meta("inner") and Geometry2D.is_point_in_polygon(Vector2(node.position.x, node.position.z), lights._hull(tent)):
+				inner += 1
+		if inner != 2:
+			_fail("clan tent at %s has %d torches inside" % [tent.global_position, inner])
+		var near := 0
+		var door: Vector3 = lights._front(tent, lights._footprint(tent), 0.0, 1.3)
+		for spot in outside:
+			if Vector2(spot.x - door.x, spot.z - door.z).length() < 6.0:
+				near += 1
+		if near < 2:
+			_fail("clan tent at %s has %d torches by it" % [tent.global_position, near])
 	for a in spots.size():
 		for b in range(a + 1, spots.size()):
 			if Vector2(spots[a].x - spots[b].x, spots[a].z - spots[b].z).length() < 0.8:

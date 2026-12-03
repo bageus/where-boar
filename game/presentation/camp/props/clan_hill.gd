@@ -70,6 +70,7 @@ func _ready() -> void:
 		tent.position = slot(i) - CENTRE + Vector3(0.0, HEIGHT, 0.0)
 		tent.rotation.y = ANGLES[i] + PI  # the door (+z) looks at the square
 		tent.scale = Vector3.ONE * ClanTent.tent_scale(levels[i])
+		tent.set_meta("level", levels[i])
 		var body := StaticBody3D.new()
 		tent.add_child(body)
 		Station.add_mesh_collision(body, tent)

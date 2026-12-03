@@ -25,6 +25,8 @@ const WILD_SCENES := [
 ## Fact: the hunter returned to camp, was downed, or no free boars are left.
 signal hunt_ended(hunt: Hunt)
 
+const LINGER_TIME := 20.0
+
 ## ASSUMPTION (D013, section 11): two herds, six groups and loners. The first boar of the biggest herd leads it (issue 8).
 const GROUP_SIZES := [15, 12, 4, 4, 3, 3, 3, 1, 1, 1]
 const RETURN_RADIUS := 3.0
@@ -85,6 +87,8 @@ var _tip_left := 0.0
 var _baits: Array[Node3D] = []
 var _music: HuntMusic
 var _invasion: InvasionDirector
+## Seconds left of the loot countdown after the last terminator dies; 0 when not running.
+var _linger_left := 0.0
 ## Injected: the planned layout (planning mode, issue #29) applied before anything reads the props.
 var layout: Dictionary = {}
 ## Injected: planning mode shows the map with no hunter, boars or HUD; props stay separate so they can be picked.
@@ -305,6 +309,13 @@ func _place_river_sound() -> void:
 
 
 func _process(delta: float) -> void:
+	if _linger_left > 0.0:
+		_linger_left -= delta
+		_goal.text = "Hunt ends in %d s: collect the loot!" % ceili(maxf(_linger_left, 0.0))
+		if _linger_left <= 0.0:
+			_end()
+		elif hunt.returned:
+			_linger_left = 0.0
 	var finds: Node3D = _terrain.get_node_or_null("Gatherables")
 	if finds != null:
 		finds.glow(_hunter.global_position - _hunter.global_basis.z * GATHER_AHEAD, GATHER_REACH)
@@ -447,7 +458,12 @@ func _on_terminator_gone(killed: bool) -> void:
 		_announce("Terminator destroyed")
 	_show_goal()
 	if hunt.is_over():
-		_end()
+		if killed and not hunt.invasion.undead():
+			hunt.lingering = true  # let the player collect loot before the hunt closes
+			_linger_left = LINGER_TIME
+			_announce("All terminators down! The hunt ends in 20 s: collect the loot")
+		else:
+			_end()
 
 
 func _on_held_changed(held: bool) -> void:
@@ -471,6 +487,7 @@ func _on_interacted() -> void:
 		_gather()  # at the return point E goes back to camp, so a find there never blocks leaving
 		return
 	hunt.returned = true
+	hunt.down()
 	_end()
 
 
@@ -501,6 +518,8 @@ func _on_downed() -> void:
 
 
 func _end() -> void:
+	_linger_left = 0.0
+	hunt.lingering = false
 	hunt.used_items = _hunter.loadout.used.duplicate()
 	hunt.weapons_used = _hunter.loadout.used_classes.duplicate()
 	var held_types := []

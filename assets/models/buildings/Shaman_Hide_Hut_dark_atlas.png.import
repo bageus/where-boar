@@ -2,7 +2,11 @@
 
 importer="texture"
 type="CompressedTexture2D"
+<<<<<<< HEAD
 uid="uid://ylixlrni0d3f"
+=======
+uid="uid://4rpibnlnj31g"
+>>>>>>> 655707bcb4500eb28f96ac7647e1aa252d894bfe
 path="res://.godot/imported/Shaman_Hide_Hut_dark_atlas.png-2b63a473b43a654c4e1915deb7a69df0.ctex"
 metadata={
 "vram_texture": false

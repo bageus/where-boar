@@ -33,8 +33,8 @@ const BULLET_SPEED := 22.0
 const CANNON_DAMAGE := 30
 const BULLET_DAMAGE := 8
 ## How far it notices the hunter and how far it shoots, metres (ASSUMPTION).
-const SIGHT_RANGE := 30.0
-const FIRE_RANGE := 25.0
+const SIGHT_RANGE := 42.0
+const FIRE_RANGE := 40.0
 ## In SEARCH it finds a hunter hiding this close even in cover, metres (ASSUMPTION).
 const SEARCH_FIND_RADIUS := 2.0
 ## How long it searches the last seen spot before it gives up and patrols again, seconds (ASSUMPTION).

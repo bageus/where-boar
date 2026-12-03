@@ -9,6 +9,7 @@ const Dressing = preload("res://game/presentation/camp/props/dressing.gd")
 const ClanHill = preload("res://game/presentation/camp/props/clan_hill.gd")
 const Shaman = preload("res://game/features/settlement/public/shaman.gd")
 const ShamanRitual = preload("res://game/presentation/camp/props/shaman_ritual.gd")
+const ClanTent = preload("res://game/presentation/camp/props/clan_tent.gd")
 const HearthFire = preload("res://game/presentation/camp/props/hearth_fire.gd")
 const TORCH = preload("res://assets/models/furniture/torch.glb")
 const CAMPFIRE = preload("res://assets/models/furniture/campfire.glb")
@@ -29,6 +30,7 @@ const TOTEM_TORCHES := 5
 const TOTEM_RING := 6.5
 
 var _solids: Array[Rect2] = []
+var _hulls: Array[PackedVector2Array] = []
 var _torches: Array[Vector2] = []
 var _fires: Array[Node3D] = []
 var _lights: Array[OmniLight3D] = []
@@ -48,12 +50,17 @@ static func attach(camp: Node3D, dressing: Node3D, buildings: Array[Node3D]) -> 
 func build(camp: Node3D, buildings: Array[Node3D]) -> void:
 	var stations: Node3D = camp.get_node("Stations")
 	for b in buildings + stations.get_children():  # every station is solid, even those Camp leaves out of the dressing
-		_solids.append(_rect(b))
+		if b.has_meta("level"):
+			_hulls.append(_hull(b))  # clan tents are turned: their loose boxes would swallow the torches
+		else:
+			_solids.append(_rect(b))
 	var square := _clan_square()
 	_solids.append(Rect2(square.x - 1.0, square.z - 1.0, 2.0, 2.0))
 	for b in buildings:
 		var on_hill: bool = b.get_parent() != null and b.get_parent().name == "ClanHill"
-		if on_hill:
+		if b.has_meta("level"):
+			_tent(b)
+		elif on_hill:
 			_door_pair(b, 0.3)
 		elif b.name.begins_with("Hut"):
 			_door(b, 1.0)
@@ -101,6 +108,23 @@ func _door(b: Node3D, side: float, share := 0.0) -> void:
 func _door_pair(b: Node3D, share := 0.0) -> void:
 	_door(b, -1.0, share)
 	_door(b, 1.0, share)
+
+
+## A clan tent: a torch each side of the door (pushed out until clear) and two inside, between the door
+## furniture and the stands (ClanTent.plan puts those at 50 and 85+ degrees from the door).
+func _tent(b: Node3D) -> void:
+	var box := _footprint(b)
+	for side in [-1.0, 1.0]:
+		for out in [OUT, 2.0, 2.8, 3.6, 4.6, 5.6]:
+			var spot := _front(b, box, side * clampf(box.size.x * 0.3, 1.5, 3.0), out)
+			spot.y = _ground(spot)
+			if _fits(spot, CLEARANCE, SPACING):
+				_place_torch(spot)
+				break
+	var room: Dictionary = ClanTent.INTERIORS[b.get_meta("level")]
+	for side in [-1.0, 1.0]:
+		var inside := Vector3(side * sin(deg_to_rad(67.5)) * room["rx"], room["floor"], cos(deg_to_rad(67.5)) * room["rz"] + room["cz"])
+		_place_torch(b.global_transform * (inside * 0.62 + Vector3(0.0, room["floor"] * 0.38, 0.0)), true)
 
 
 ## The common tent has two entrances at its ends: two torches at each.
@@ -156,17 +180,7 @@ func _torch(spot: Vector3) -> void:
 	spot.y = _ground(spot)
 	for push in 4:
 		if _fits(spot, CLEARANCE, SPACING):
-			var torch: Node3D = TORCH.instantiate()
-			torch.scale = Vector3.ONE * TORCH_SCALE
-			torch.position = spot
-			add_child(torch)
-			var flame: Node3D = HearthFire.FLAME.instantiate()
-			flame.position = Vector3(0.0, TORCH_TIP, 0.0)
-			flame.scale = Vector3.ONE * (FLAME_SIZE / TORCH_SCALE)
-			torch.add_child(flame)
-			_fires.append(flame)
-			_add_light(spot + Vector3(0.0, TORCH_TIP * TORCH_SCALE + 0.2, 0.0), 1.2, 6.5)
-			_torches.append(Vector2(spot.x, spot.z))
+			_place_torch(spot)
 			return
 		var patch := Rect2(spot.x - CLEARANCE, spot.z - CLEARANCE, CLEARANCE * 2.0, CLEARANCE * 2.0)
 		var away := Vector2.ZERO
@@ -177,6 +191,22 @@ func _torch(spot: Vector3) -> void:
 		if away == Vector2.ZERO:
 			return  # too close to another torch
 		spot += Vector3(away.x, 0.0, away.y).normalized() * 0.8
+
+
+func _place_torch(spot: Vector3, inside := false) -> void:
+	var torch: Node3D = TORCH.instantiate()
+	torch.scale = Vector3.ONE * TORCH_SCALE
+	torch.position = spot
+	if inside:
+		torch.set_meta("inner", true)
+	add_child(torch)
+	var flame: Node3D = HearthFire.FLAME.instantiate()
+	flame.position = Vector3(0.0, TORCH_TIP, 0.0)
+	flame.scale = Vector3.ONE * (FLAME_SIZE / TORCH_SCALE)
+	torch.add_child(flame)
+	_fires.append(flame)
+	_add_light(spot + Vector3(0.0, TORCH_TIP * TORCH_SCALE + 0.2, 0.0), 1.2, 6.5)
+	_torches.append(Vector2(spot.x, spot.z))
 
 
 ## A campfire model with flame, coals and light at spot.
@@ -219,6 +249,10 @@ func _fits(spot: Vector3, clearance: float, spacing: float) -> bool:
 	for rect in _solids:
 		if rect.intersects(patch):
 			return false
+	for hull in _hulls:
+		for corner in [patch.position, patch.end, Vector2(patch.position.x, patch.end.y), Vector2(patch.end.x, patch.position.y), patch.get_center()]:
+			if Geometry2D.is_point_in_polygon(corner, hull):
+				return false
 	for torch in _torches:
 		if torch.distance_to(Vector2(spot.x, spot.z)) < spacing:
 			return false
@@ -228,6 +262,24 @@ func _fits(spot: Vector3, clearance: float, spacing: float) -> bool:
 ## Mesh bounds of b in its own axes with its scale applied (as Dressing does).
 func _footprint(b: Node3D) -> AABB:
 	return _dressing._footprint(b)
+
+
+## Turned ground outline of b's meshes (convex hull of their corners) shrunk to 80 %: the round pavilions do not
+## fill the corners of their boxes.
+func _hull(b: Node3D) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for mesh: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+		var box := mesh.get_aabb()
+		for c in 8:
+			var corner := mesh.global_transform * (box.position + box.size * Vector3(c & 1, (c >> 1) & 1, (c >> 2) & 1))
+			points.append(Vector2(corner.x, corner.z))
+	var hull := Geometry2D.convex_hull(points)
+	var middle := Vector2.ZERO
+	for p in hull:
+		middle += p / hull.size()
+	for i in hull.size():
+		hull[i] = middle + (hull[i] - middle) * 0.8
+	return hull
 
 
 ## World XZ box of b's meshes, the ritual circle's disc and mist (which are as wide as the circle) left out.

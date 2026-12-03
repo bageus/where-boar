@@ -14,11 +14,11 @@ const Backpack = preload("res://assets/models/weapon_new/wooden_frame_backpack.g
 ## and the straps reach z 0.46 and y 0.70; the helper's chest spans z -0.17..0.12 and the shoulder tops are at
 ## y 1.64 (chest bone at y 1.395, z -0.013, all before the model's height scale): the frame touches the back,
 ## the straps lie over the shoulders and the chest.
-const BACKPACK_ON_CHEST := Transform3D(Basis(Vector3.RIGHT, 0.35) * Basis(Vector3(0.65, 0.0, 0.0), Vector3(0.0, 0.8, 0.0), Vector3(0.0, 0.0, 0.8)), Vector3(0.0, -0.255, -0.285))
+const BACKPACK_ON_CHEST := Transform3D(Basis(Vector3.RIGHT, 0.09) * Basis(Vector3(0.65, 0.0, 0.0), Vector3(0.0, 0.8, 0.0), Vector3(0.0, 0.0, 0.8)), Vector3(0.0, -0.175, -0.365))
 ## Hammer in the fist (HunterRig.hold): its handle runs along x with the head at +x, so a quarter turn puts the
 ## handle out of the thumb side; held near the handle's end.
-const HAMMER_GRIP := Vector3(-0.36, 0.0, 0.0)
-const HAMMER_TURN := Basis(Vector3.BACK, -PI / 2.0) * 0.8
+const HAMMER_GRIP := Vector3(0.36, 0.0, 0.0)
+const HAMMER_TURN := Basis(Vector3.BACK, -PI / 2.0) * Basis(Vector3.UP, PI) * 0.8
 const Footsteps = preload("res://game/core/sfx/public/footsteps.gd")
 
 const WALK_SPEED := 3.5

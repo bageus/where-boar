@@ -9,6 +9,8 @@ updated: 2026-12-03
 
 # Active Task
 
+Camp layout (2026-12-03): shaman hut moved to (21,-1); tavern, hearth, cages and common tent moved north right up to the ritual circle; chest moved off the totem (hunter spawn at 7.2,-3.9); pens turned (end to north fence, door to signpost); legendary clan tent scale 1.72 (+15%); torches by every clan tent and 2 inside each; paths clan square-totem, totem-signpost, totem-huts. Tests: clearance, night lights, clan tent walk pass. Not checked live.
+
 Weapon limit raised to 3 besides the knife (2026-12-03, owner: knife not counted; free spear takes a slot); first-person strike made bigger and slower (#97, hands.gd). Not checked live.
 
 Weapon limit (2026-12-03, #94 redone): knife always carried, plus at most 2 of spear, club, sling, bow (first owned in that order; the free spear takes one slot, ASSUMPTION); the net is a trap and sits apart at the end of the bar (`Loadout.WEAPON_LIMIT`). Test `_weapon_limit`. Not checked live.

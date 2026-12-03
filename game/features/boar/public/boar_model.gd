@@ -122,10 +122,20 @@ static func tint(root: Node, color: Color) -> void:
 ## its vertices: one draw call per boar instead of six, 47 boars on the map (owner, 2026-11-07: 8 FPS on the hunt).
 ## Meshes with textures or materials differing in more than colour are kept as they are.
 static func _one_surface(mesh: Mesh) -> Mesh:
-	if not mesh is ArrayMesh or mesh.get_surface_count() < 2:
+	if not mesh is ArrayMesh:
 		return mesh
 	if _merged.has(mesh):
 		return _merged[mesh]
+	# glTF colours in COLOR_0 only (curly, camo boar): Godot imports them with the flag off, so the boar renders white.
+	for s in mesh.get_surface_count():
+		var coloured := mesh.surface_get_material(s) as StandardMaterial3D
+		if coloured and not coloured.vertex_color_use_as_albedo and mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR:
+			coloured = coloured.duplicate()
+			coloured.vertex_color_use_as_albedo = true
+			coloured.vertex_color_is_srgb = true
+			mesh.surface_set_material(s, coloured)
+	if mesh.get_surface_count() < 2:
+		return mesh
 	var first := mesh.surface_get_material(0) as StandardMaterial3D
 	var merged: Array = []
 	merged.resize(Mesh.ARRAY_MAX)
