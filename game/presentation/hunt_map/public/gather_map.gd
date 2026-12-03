@@ -202,7 +202,7 @@ func _process(_delta: float) -> void:
 
 func _on_interacted() -> void:
 	for animal in $Wild.get_children():
-		if animal.try_grab(_hunter.global_position):
+		if animal.has_method("try_grab") and animal.try_grab(_hunter.global_position):
 			Sfx.play(_hunter, "pickup_bird")
 			return
 	if hunt.returned:
