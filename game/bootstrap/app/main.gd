@@ -219,6 +219,8 @@ func start_gather() -> void:
 	map.bird_stats = progress.bird_stats
 	map.quests = progress.quests
 	map.materials = progress.materials
+	if progress.paint.has("mount"):
+		map.mount_paint = Color(ShopCatalog.PAINTS[progress.paint["mount"]]["color"])
 	map.hunt_ended.connect(_show_results, CONNECT_DEFERRED)
 	_swap(map)
 	map.get_node("Hunter").apply_settings(settings)

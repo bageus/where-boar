@@ -20,7 +20,7 @@ const ITEMS := {
 	"item_spear_iron": {"name": "Thrower spear", "shop": "weapon_shop", "price": 40, "unique": false, "max": 3, "slot": "weapon", "group": "spear",
 		"requires_item": "item_spear_thrower"},
 	"item_spear_wood": {"name": "Wooden spear", "shop": "weapon_shop", "price": 4, "unique": false, "max": 3, "slot": "weapon", "group": "spear"},
-	"item_net": {"name": "Net", "shop": "weapon_shop", "price": 10, "unique": false, "max": 5, "slot": "weapon"},
+	"item_net": {"name": "Net", "shop": "hunting_hut", "price": 10, "unique": false, "max": 5, "slot": "weapon", "tab": "Traps"},
 	"item_arrow": {"name": "Arrows (x6)", "shop": "weapon_shop", "price": 6, "unique": false, "max": 24, "pack": 6},
 	"item_stone": {"name": "Sling stones (x5)", "shop": "weapon_shop", "price": 2, "unique": false, "max": 20, "pack": 5},
 	"item_acorns": {"name": "Acorns (bait)", "shop": "hunting_hut", "price": 5, "unique": false, "icon": "res://assets/icon/bait/acorns.png", "slot": "bait", "tab": "Baits"},

@@ -355,16 +355,13 @@ func _seat_helper() -> void:
 	guest.find_child("AnimationPlayer").play("sit")
 
 
-const MOUNT_ICON_PLACEHOLDER := ""  # saddle icon: Vadim will provide it
-
-
 ## Shows the tribe's tusks and the riding boar in the camp HUD.
 func _show_progress() -> void:
 	var lines := PackedStringArray([ItemIcons.bbcode("tusk") + "Tusks: %d" % progress.tusks])
 	var ridden := progress.riding()
 	if ridden != "":  # placeholder until the saddle icon arrives
 		var mount := BoarTypes.find(ridden)
-		lines.append("%sRiding: %s" % [MOUNT_ICON_PLACEHOLDER, mount.display_name if mount else ridden])
+		lines.append("Riding: %s" % [mount.display_name if mount else ridden])
 	var finds := PackedStringArray()
 	for material_id: String in progress.materials:
 		if progress.materials[material_id] > 0:
@@ -419,6 +416,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _use(station: Node3D) -> void:
 	# Every station opens a window: freeze the hunter and free the mouse while it is open.
 	hunter.set_physics_process(false)
+	hunter.get_node("Hud").visible = false  # stamina, water and health only confuse inside a window (#92)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Sfx.ui(self, "shop")
 	_open_station = station
@@ -456,8 +454,8 @@ func _use(station: Node3D) -> void:
 		_shop.info = "This hut is taken by another clansman."
 		_shop.open("occupied", "Hut")
 		return
-	if station.station_id == "hut" and _is_my_hut(station):
-		_shop.info = "Your hut. Its clan tent upgrade lets you found a clan at the totem."
+	if station.station_id == "hut" and progress.owns("item_hut"):  # #101
+		_shop.info = "Your hut. Its clan tent upgrade lets you found a clan at the totem." if _is_my_hut(station) else "You already have a hut. Only one hut per hunter."
 	_shop.open(station.station_id, "Hut" if station.station_id == "hut" else station.title)
 
 
@@ -539,6 +537,7 @@ func _dress_forge() -> void:
 
 
 func _on_shop_closed() -> void:
+	hunter.get_node("Hud").visible = true
 	hunter.set_physics_process(true)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
