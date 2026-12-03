@@ -1,8 +1,8 @@
 extends PanelContainer
 
 ## Gear box window (issue #15): the hunter's pack on the left, the camp gear box on the right. A row
-## moves with the arrow buttons between the lists or by dragging it across; baits and traps go one at
-## a time, a weapon with its whole stack. The pack's room per slot and the tusks show below.
+## moves with the arrow buttons between the lists or by dragging it across; the whole stack goes at once.
+## The pack's room per slot and the tusks show below.
 
 const Progress = preload("res://game/features/settlement/public/progress.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")

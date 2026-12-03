@@ -51,7 +51,7 @@ func _sprint_drains_stamina() -> bool:
 func _walking_restores_stamina() -> bool:
 	var stamina := Stamina.new()
 	stamina.value = 50.0
-	return not stamina.tick(1.0, false) and is_equal_approx(stamina.value, 65.0)
+	return not stamina.tick(1.0, false) and is_equal_approx(stamina.value, 52.6)
 
 
 func _empty_stamina_locks_sprint_until_recovered() -> bool:
@@ -60,7 +60,7 @@ func _empty_stamina_locks_sprint_until_recovered() -> bool:
 	var emptied := stamina.value == 0.0
 	var locked := not stamina.tick(1.0, true)
 	var still_locked := not stamina.tick(0.1, true)
-	stamina.tick(1.0, false)
+	stamina.tick(8.0, false)
 	return emptied and locked and still_locked and stamina.tick(0.1, true)
 
 

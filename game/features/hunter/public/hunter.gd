@@ -187,7 +187,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_start_draw_sound()
 			else:
 				_attack()
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if is_physics_processing(): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # frozen by a camp window: keep the cursor
 	elif event.is_action_pressed("aim") and weapon == Weapon.SPEAR and loadout.spear_in_hand:
 		_start_draw_sound()
 	elif event.is_action_released("attack") and _holding_attack:

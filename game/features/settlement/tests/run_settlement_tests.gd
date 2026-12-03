@@ -391,7 +391,7 @@ func _gear_box_caps() -> bool:
 	progress.store("item_net")
 	var swapped := progress.carry("item_bow") == 1
 	progress.items["item_porter"] = 1
-	var helped := progress.carry("item_acorns") == 1 and progress.carry("item_snare") == 1 and progress.carry("item_pit") == 0
+	var helped := progress.carry("item_acorns") == 2 and progress.carry("item_snare") == 1 and progress.carry("item_pit") == 0
 	var fresh := Progress.from_dict({})
 	return weapons and baits and traps and hunt_kit and swapped and helped and fresh.carried == {"item_spear": 1, "item_net": 3}
 
