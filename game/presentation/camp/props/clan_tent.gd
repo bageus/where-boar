@@ -24,6 +24,7 @@ const FURNITURE := "res://assets/models/furniture/"
 const QUIVER = preload(FURNITURE + "large_quiver.glb")
 const BASKET = preload(FURNITURE + "stone_basket.glb")
 const STAND = preload(FURNITURE + "weapon_display.glb")
+const ClanEmblem = preload("res://game/presentation/camp/props/clan_emblem.gd")
 const TrophyShelf = preload("res://game/presentation/camp/props/trophy_shelf.gd")
 ## Shelf models by height (tiers = boards): the tent mixes tall and low ones.
 const SHELVES: Array = [[preload(FURNITURE + "shelf_4.glb"), 4], [preload(FURNITURE + "shelf_3.glb"), 3], [preload(FURNITURE + "shelf_2.glb"), 2]]
@@ -57,6 +58,10 @@ const SIDE_ARCS := [Vector2(85.0, 140.0), Vector2(220.0, 275.0)]
 ## Sign colours by clan level: New, Common, Uncommon, Rare, Epic, Legendary.
 const TIER_COLORS: Array[Color] = [Color.WHITE, Color(0.85, 0.85, 0.85), Color(0.45, 1.0, 0.4), Color(0.4, 0.65, 1.0),
 	Color(0.75, 0.45, 1.0), Color(1.0, 0.65, 0.2)]
+
+
+## Height of the name label above each tent model, in model units (a bit over the roof and flags).
+const LABEL_Y: Array[float] = [5.0, 5.0, 4.7, 5.5, 6.7, 7.4]
 
 
 ## Tent scale by clan level (issue #80): door opening of each model times this is about 2.7 m, so the tallest
@@ -145,7 +150,12 @@ static func raise(stations: Node3D, clan: RefCounted, trophies: Array = []) -> v
 	tent.scale = Vector3.ONE * tent_scale(clan.level())
 	tent.title = "%s\n%s tent" % [clan.name, clan.tier_name()]
 	tent.get_node("Label").text = tent.title
-	tent.get_node("Label").modulate = TIER_COLORS[clan.level()]
+	var label: Label3D = tent.get_node("Label")
+	label.modulate = TIER_COLORS[clan.level()]
+	label.font_size = 140  # the clan name must read from afar
+	label.outline_size = 28
+	label.position.y = LABEL_Y[clan.level()]
+	ClanEmblem.apply(tent, clan.level(), clan)
 
 
 static func _chest_at(level: int) -> Vector3:

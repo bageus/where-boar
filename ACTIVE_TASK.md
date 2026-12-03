@@ -9,6 +9,8 @@ updated: 2026-12-03
 
 # Active Task
 
+Clan tent flags (2026-12-03): the clan emblem (chosen emblem and background colour) sits on the tent flags (`camp/props/clan_emblem.gd`; common top pennant, uncommon side flag, rare/epic/legendary two flags), rebuilt on every `ClanTent.raise` so a logo change shows at once; clan name label over the tent is bigger (font 140, outlined, raised per tier). Flag spots read off the glb vertices (no model edits; models are not rendered here, so offsets are NOT checked in a render). Uncommon model already in use.
+
 Camp layout (2026-12-03): shaman hut moved to (21,-1); tavern, hearth, cages and common tent moved north right up to the ritual circle; chest moved off the totem (hunter spawn at 7.2,-3.9); pens turned (end to north fence, door to signpost); legendary clan tent scale 1.72 (+15%); torches by every clan tent and 2 inside each; paths clan square-totem, totem-signpost, totem-huts. Tests: clearance, night lights, clan tent walk pass. Not checked live.
 
 Weapon limit raised to 3 besides the knife (2026-12-03, owner: knife not counted; free spear takes a slot); first-person strike made bigger and slower (#97, hands.gd). Not checked live.
