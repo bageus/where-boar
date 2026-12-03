@@ -13,6 +13,7 @@ const WEAPON_NAMES := ["Spear", "Net", "Club", "Sling", "Bow", "Knife"]
 const WEAPON_IDS := ["item_spear", "item_net", "item_club", "item_sling", "item_bow", "item_knife"]
 const ICON_SIZE := 36.0
 
+var _slots: Array[HBoxContainer] = []
 var _gain_fade: Tween
 var _prompt_pulse: Tween
 ## "bait" or "trap": which ring is open, for its pick sound.
@@ -26,7 +27,14 @@ func _ready() -> void:
 		var label := Label.new()
 		label.add_theme_font_size_override("font_size", 17)
 		slot.add_child(label)
-		$Hotbar.add_child(slot)
+		_slots.append(slot)
+	# Weapons and the knife first, the net (a trap, not a weapon) a little apart at the end.
+	for i in [0, 2, 3, 4, 5]:
+		$Hotbar.add_child(_slots[i])
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 40
+	$Hotbar.add_child(gap)
+	$Hotbar.add_child(_slots[1])
 	# Bait on the left, trap on the right: an icon beside the text (traps have none yet).
 	for label: Label in [$Bait, $Trap]:
 		var margin := StyleBoxEmpty.new()
@@ -87,7 +95,7 @@ func show_loadout(loadout: Loadout, weapon: Loadout.Weapon) -> void:
 		"",
 	]
 	for i in WEAPON_NAMES.size():
-		var slot: HBoxContainer = $Hotbar.get_child(i)
+		var slot := _slots[i]
 		var label: Label = slot.get_child(1)
 		slot.visible = loadout.in_hotbar(i)
 		label.text = "[%d] %s%s" % [i + 1, SPEAR_NAMES.get(loadout.spear_kind, "Spear") if i == 0 else ("Stun sling" if i == 3 and loadout.stun_sling else WEAPON_NAMES[i]), extras[i]]
