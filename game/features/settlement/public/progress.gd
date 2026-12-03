@@ -206,6 +206,18 @@ func found_clan(clan_name: String) -> bool:
 	return true
 
 
+## Disbands the clan for good (issue #95): the clan, its tent and its trophies are lost and the leader has no
+## hut either, so a new one must be bought. False when there is no clan.
+func disband_clan() -> bool:
+	if not clan:
+		return false
+	clan = null
+	items.erase("item_clan_tent")
+	trophies.clear()
+	borrowed = ""
+	return true
+
+
 ## True when the stock holds every part a forge recipe takes.
 func has_parts(item_id: String) -> bool:
 	var parts := ShopCatalog.parts(item_id)

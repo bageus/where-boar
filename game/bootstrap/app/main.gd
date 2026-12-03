@@ -10,6 +10,7 @@ const ViewerScene = preload("res://game/presentation/menus/public/animation_view
 const MapScene = preload("res://game/presentation/hunt_map/public/hunt_map.tscn")
 const GatherScene = preload("res://game/presentation/hunt_map/public/gather_map.tscn")
 const CampScene = preload("res://game/presentation/camp/public/camp.tscn")
+const BoarHitbox = preload("res://game/features/boar/public/boar_hitbox.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 const Progress = preload("res://game/features/settlement/public/progress.gd")
 const Shaman = preload("res://game/features/settlement/public/shaman.gd")
@@ -175,6 +176,7 @@ func show_camp() -> void:
 	_swap(camp)
 	camp.hunter.apply_settings(settings)
 	camp.purchased.connect(_save)
+	camp.rebuild_requested.connect(show_camp, CONNECT_DEFERRED)
 	camp.hunt_requested.connect(start_hunt)
 	camp.gather_requested.connect(start_gather)
 
@@ -194,8 +196,10 @@ func start_hunt() -> void:
 	map.companion = progress.companion
 	map.first_hunt = progress.hunts == 0
 	map.hunts_done = progress.hunts
+	BoarHitbox.stew_damage = 0.0
 	if progress.clan and progress.clan.stew_active(int(Time.get_unix_time_from_system())):
 		map.stew = progress.clan.stew_bonus()
+		BoarHitbox.stew_damage = map.stew["damage"]
 	if progress.blessed_until > int(Time.get_unix_time_from_system()):
 		map.blessing = Shaman.HEALTH_SHARE
 	map.enchanted = progress.enchanted_until > int(Time.get_unix_time_from_system())

@@ -8,6 +8,7 @@ signal hunt_requested
 signal gather_requested
 ## Fact: something was bought; the game saves (section 18).
 signal purchased
+signal rebuild_requested  ## a disbanded clan took its tent (#95)
 
 const BakedShadow = preload("res://game/core/baked_shadow/public/baked_shadow.gd")
 const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
@@ -22,6 +23,7 @@ const ClanTent = preload("res://game/presentation/camp/props/clan_tent.gd")
 const ClanHill = preload("res://game/presentation/camp/props/clan_hill.gd")
 const HutInterior = preload("res://game/presentation/camp/props/hut_interior.gd")
 const TrophyShelf = preload("res://game/presentation/camp/props/trophy_shelf.gd")
+const Roofed = preload("res://game/presentation/camp/props/roofed.gd")
 const ShamanRitual = preload("res://game/presentation/camp/props/shaman_ritual.gd")
 const BeautyPanel = preload("res://game/presentation/camp/hud/beauty_panel.gd")
 const BoxPanel = preload("res://game/presentation/camp/hud/box_panel.gd")
@@ -99,6 +101,7 @@ var progress: Progress
 var layout: Dictionary = {}
 ## Injected: planning mode shows the camp with no hunter, shops or HUD.
 var planning := false
+var _roofed: Array[Rect2] = []  # roofed footprints (#100)
 
 ## Shop windows' extra line for stations whose own features come later.
 const INFO := {
@@ -209,6 +212,7 @@ func _dress() -> void:
 	if scenery and has_node("Dressing"):
 		scenery.clear_rocks((buildings + [$Stations/StartHunt, $Stations/Campfire]).map($Dressing.world_footprint))
 	if has_node("Dressing"):
+		_roofed = Roofed.footprints(buildings, $Dressing, [$Longhouse])
 		$Dressing.dress($Stations/Campfire.global_position, $Stations/StartHunt.global_position, buildings,
 				scenery.rim_rocks if scenery else [] as Array[Rect2])
 
@@ -321,6 +325,7 @@ func _process(delta: float) -> void:
 		if _hunt_left <= 0.0:
 			_start_hunt()
 	var at := hunter.global_position
+	hunter.get_node("ShadowBody").visible = not Roofed.inside(_roofed, at)
 	var east := Vector3(DROP_EAST, 0.0, clampf(at.z, -DROP_EAST, DROP_EAST))
 	var south := Vector3(clampf(at.x, DROP_SOUTH_FROM, DROP_EAST), 0.0, DROP_EAST)
 	$CliffSound.position = east if at.distance_to(east) < at.distance_to(south) else south
@@ -487,6 +492,10 @@ func _on_purchased(item_id: String) -> void:
 	elif item_id == "item_clan_tent" and _shop.visible:  # upgraded in the hut: go on to founding (issue #27)
 		_shop.hide()
 		_clan_panel.open(true)
+	elif item_id == "clan_disbanded":
+		purchased.emit()  # saves
+		rebuild_requested.emit()
+		return
 	elif item_id == "clan":
 		ClanTent.raise($Stations, progress.clan, _trophy_items())
 	elif item_id.begins_with("item_forge") and progress.forge_built():
@@ -581,15 +590,7 @@ func _start_hunt() -> void:
 
 ## The shaman's ritual circle and countdown (issue #20).
 func _add_ritual() -> void:
-	var shaman: Node3D = $Stations/Shaman
-	var ritual := ShamanRitual.new()
-	ritual.progress = progress
-	ritual.hunter = hunter
-	ritual.label = shaman.get_node("Label")
-	ritual.top_level = true
-	ritual.blessed.connect(func() -> void: purchased.emit())
-	shaman.add_child(ritual)
-	ritual.global_position = shaman.global_position
+	ShamanRitual.attach($Stations/Shaman, progress, hunter, func() -> void: purchased.emit())
 
 
 ## Beauty hut paint (issue #18): the bought hut is rebuilt in its new colour; pen boars repaint on the next visit.

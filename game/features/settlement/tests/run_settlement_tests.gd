@@ -179,7 +179,12 @@ func _clan_needs_hut_and_tent() -> bool:
 	progress.add_hunt(hunt)
 	progress.add_hunt(Hunt.new(1))  # nothing killed or caught: not a hunt for the clan
 	var back := Progress.from_dict(JSON.parse_string(JSON.stringify(progress.to_dict())))
-	return no_tent_first and founded and leader_no_hut and back.clan.name == "Tusks" and back.clan.rules == {"hunts": 5} \
+	var gone := Progress.from_dict(JSON.parse_string(JSON.stringify(progress.to_dict())))
+	gone.trophies = {"golden_tusk": 1}
+	gone.tusks = 1000000
+	var disbanded: bool = gone.disband_clan() and gone.clan == null and not gone.owns("item_clan_tent") and gone.trophies.is_empty() \
+		and not gone.disband_clan() and not gone.owns("item_hut") and gone.tusks > 0 and gone.buy("item_hut") and gone.owns("item_hut")
+	return disbanded and no_tent_first and founded and leader_no_hut and back.clan.name == "Tusks" and back.clan.rules == {"hunts": 5} \
 		and back.clan.rating() == 100 + 20 + 50 + 200 and back.clan.achievements() == ["First hunt", "First boar caught", "First terminator"] \
 		and back.clan.tier_name() == "New" and Progress.from_dict({}).clan == null
 

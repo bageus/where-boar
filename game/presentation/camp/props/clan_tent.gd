@@ -216,6 +216,12 @@ static func _furnish(stations: Node3D, tent: Node3D, clan: RefCounted, trophies:
 		var label: Label3D = station.get_node("Label")
 		label.scale = Vector3.ONE / station.scale.x
 		label.position = Vector3(0.0, 2.8, 0.0)  # above the furniture's top (about 2.2) in its own units
+	if not unplaced.is_empty():  # no shelf room left: the rest hangs high on the back wall
+		var room: Dictionary = INTERIORS[level]
+		var rx: float = room["rx"] * 0.93
+		var rz: float = room["rz"] * 0.93
+		var back: float = room["cz"] - rz
+		TrophyShelf.hang(tent, unplaced, Vector2(-rx * 0.6, back), Vector2(rx * 0.6, back), floor_y + 2.4, 0.0, 0.45)
 	var timer := Timer.new()  # supplies fill while the camp is open
 	timer.wait_time = 5.0
 	timer.autostart = true

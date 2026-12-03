@@ -182,7 +182,21 @@ func show_form() -> void:
 		Sfx.ui(self, "buying")
 		purchased.emit("clan")
 		show_page())
+	if clan:
+		_button("Disband the clan...", show_disband)
 	_button("Back", show_page if clan else show_requirements)
+
+
+## Disbanding is for good (issue #95): the tent, the trophies and the membership go, and a leader owns no hut.
+func show_disband() -> void:
+	_clear("Disband %s?" % progress.clan.name)
+	_label("The clan tent, the clan trophies and the clan itself are lost for good and every member leaves. "
+		+ "You will have to buy a new hut if you want one. This cannot be undone.")
+	_button("Yes, disband the clan", func() -> void:
+		progress.disband_clan()
+		close()
+		purchased.emit("clan_disbanded"))
+	_button("No, keep it", show_form)
 
 
 ## Members, places, search and invites; invites wait for co-op.
@@ -237,7 +251,7 @@ func show_tent() -> void:
 	_label("%s tent, rating %d" % [clan.tier_name(), clan.rating()])
 	var bonus := clan.stew_bonus()
 	var now := int(Time.get_unix_time_from_system())
-	_label("Clan stew: +%d%% stamina and +%d%% speed on hunts for %d h." % [roundi(bonus["stamina"] * 100),
+	_label("Clan stew: +%d%% stamina, +%d%% damage and +%d%% speed on hunts for %d h." % [roundi(bonus["stamina"] * 100), roundi(bonus["damage"] * 100),
 		roundi(bonus["speed"] * 100), Clan.STEW_HOURS + clan.level()])
 	var left := clan.stew_until - now
 	var eat := _button("Working: %d:%02d left" % [left / 3600, left / 60 % 60] if left > 0 else "Eat the stew (free)", func() -> void:

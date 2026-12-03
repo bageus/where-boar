@@ -94,3 +94,18 @@ static func _bounds(node: Node3D) -> AABB:
 		var local := xform * mesh.get_aabb()
 		box = local if box.size == Vector3.ZERO else box.merge(local)
 	return box
+
+
+## Hangs what the shelves could not hold (issue #131) on the wall: a flat row of pieces along the line from from_pt
+## to to_pt (local x/z of parent) at height y, facing the way yaw says, each as wide as width. Returns how many hung.
+static func hang(parent: Node3D, pending: Array, from_pt: Vector2, to_pt: Vector2, y: float, yaw: float, width: float) -> int:
+	var count := mini(pending.size(), maxi(1, floori(from_pt.distance_to(to_pt) / width)))
+	for n in count:
+		var piece := _piece(pending[n])
+		var along := (n + 0.5) / count
+		var at := from_pt.lerp(to_pt, along)
+		piece.position = Vector3(at.x, y, at.y)
+		piece.rotation.y = yaw
+		piece.scale = Vector3(1.0, 1.0, 0.35) * (width / 0.6)  # flat against the wall
+		parent.add_child(piece)
+	return count

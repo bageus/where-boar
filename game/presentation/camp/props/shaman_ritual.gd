@@ -66,3 +66,38 @@ static func _glow(color: Color) -> StandardMaterial3D:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.albedo_color = color
 	return material
+
+
+## Issue #99: the hide panels leave gaps and the inside showed through; a dark hide cone just inside them (model
+## units: the hide is 1.35 m wide at the ground, 0.8 at 1 m and 0.1 at the top) closes the hut.
+static func line_hut(model: Node3D) -> void:
+	var cone := CylinderMesh.new()
+	cone.height = 2.3
+	cone.bottom_radius = 1.25
+	cone.top_radius = 0.1
+	cone.radial_segments = 16
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.32, 0.22, 0.14)
+	material.roughness = 1.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var liner := MeshInstance3D.new()
+	liner.mesh = cone
+	liner.material_override = material
+	liner.position.y = 1.15
+	model.add_child(liner)
+
+
+## Puts the ritual circle on the shaman hut and closes the hut's hide (issue #99).
+static func attach(shaman: Node3D, progress: RefCounted, hunter: Node3D, on_blessed: Callable) -> void:
+	var ritual := new()
+	ritual.progress = progress
+	ritual.hunter = hunter
+	ritual.label = shaman.get_node("Label")
+	ritual.top_level = true
+	ritual.blessed.connect(on_blessed)
+	shaman.add_child(ritual)
+	ritual.global_position = shaman.global_position
+	line_hut(shaman.get_node("Model"))

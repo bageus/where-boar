@@ -46,6 +46,10 @@ static func build(stations: Node3D, hut: Node3D, mine: bool, trophies: Array = [
 		node.position = at.call(shelf["at"])
 		node.scale = Vector3.ONE * minf(SHELF_WIDTH * size.x / 2.0, 0.8 * size.y / (TrophyShelf.TIER_Y + TrophyShelf.TIER_STEP * shelf["tiers"]))
 		decor.add_child(node)
+	if not left.is_empty():  # no shelf room left: the rest hangs on the back wall above the shelves
+		var back := box.position.z - size.z * 0.5 + 0.1
+		var x := size.x * 0.45
+		TrophyShelf.hang(decor, left, Vector2(-x, back), Vector2(x, back), box.position.y + size.y * 0.5 - 0.5, 0.0, 0.45)
 	if not mine:  # scenery: the same bed and leaf, nothing to use
 		for part: Array in [[_bed(), BED_AT], [_leaf(), LEAF_AT]]:
 			var piece: Node3D = part[0].instantiate()

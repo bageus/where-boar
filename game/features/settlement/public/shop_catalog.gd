@@ -95,6 +95,8 @@ const PAINTS := {
 	"red": {"name": "Clay red", "color": "#b8442f", "price": 40}, "ochre": {"name": "Ochre", "color": "#d39a2c", "price": 40},
 	"green": {"name": "Moss green", "color": "#5f8a3a", "price": 60}, "blue": {"name": "Berry blue", "color": "#3f5fa8", "price": 80},
 	"purple": {"name": "Plum", "color": "#7a3f8f", "price": 100},
+	"lime": {"name": "Lime", "color": "#a8c93a", "price": 60}, "berry": {"name": "Berry", "color": "#a8325a", "price": 80},
+	"flower": {"name": "Flower pink", "color": "#e87fb0", "price": 100},
 }
 const PAINT_PACK := 5
 ## What can be painted: the hut and the ridden boar (hunter and gear come later, P3-117).
