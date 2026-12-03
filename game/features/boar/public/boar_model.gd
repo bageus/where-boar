@@ -4,6 +4,7 @@ extends Node3D
 ## assets/models/boar_new/*.glb, see _adopt) with its animations: idle, walk and run by speed, eat at bait,
 ## attack and death once.
 
+const EYE_DARK := 0.17  # albedo value below which a material is an eye (sRGB; hooves are about 0.23)
 const WALK_SPEED := 1.5  # ground speed the walk cycle was keyed for, m/s (ASSUMPTION)
 ## Ground speed the run cycle was keyed for (owner, 2026-12-02: legs too slow, boars slid at 9.0). The
 ## boar_new run clips last 0.71-0.88 s, so a boar about 2 m long covers some 3.6 m a cycle.
@@ -112,7 +113,8 @@ static func tint(root: Node, color: Color) -> void:
 			var material := mesh.get_active_material(i)
 			if material is BaseMaterial3D:
 				var painted: BaseMaterial3D = material.duplicate()
-				painted.albedo_color = color
+				# Eyes and nostrils are the darkest materials: on a dark coat they turn white so they still show (#112).
+				painted.albedo_color = Color.WHITE if color.v < 0.35 and material.albedo_color.v < EYE_DARK else color
 				mesh.set_surface_override_material(i, painted)
 
 

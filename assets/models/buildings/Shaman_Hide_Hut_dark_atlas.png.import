@@ -3,37 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcscslk0p638e"
-<<<<<<< HEAD
-path.s3tc="res://.godot/imported/Shaman_Hide_Hut_dark_atlas.png-2b63a473b43a654c4e1915deb7a69df0.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-=======
 path="res://.godot/imported/Shaman_Hide_Hut_dark_atlas.png-2b63a473b43a654c4e1915deb7a69df0.ctex"
 metadata={
 "vram_texture": false
->>>>>>> 0157ed4fb0fcc66f7693a700dcdd2630b51263f9
-}
-generator_parameters={
-"md5": "d3419cd564a0251d6765b8d0aa374b6d"
 }
 
 [deps]
 
 source_file="res://assets/models/buildings/Shaman_Hide_Hut_dark_atlas.png"
-<<<<<<< HEAD
-dest_files=["res://.godot/imported/Shaman_Hide_Hut_dark_atlas.png-2b63a473b43a654c4e1915deb7a69df0.s3tc.ctex"]
-
-[params]
-
-compress/mode=2
-=======
 dest_files=["res://.godot/imported/Shaman_Hide_Hut_dark_atlas.png-2b63a473b43a654c4e1915deb7a69df0.ctex"]
 
 [params]
 
 compress/mode=0
->>>>>>> 0157ed4fb0fcc66f7693a700dcdd2630b51263f9
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -41,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -55,8 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-<<<<<<< HEAD
-detect_3d/compress_to=0
-=======
 detect_3d/compress_to=1
->>>>>>> 0157ed4fb0fcc66f7693a700dcdd2630b51263f9

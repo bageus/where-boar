@@ -6,6 +6,7 @@ extends PanelContainer
 
 const Progress = preload("res://game/features/settlement/public/progress.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
+const ItemIcons = preload("res://game/features/settlement/public/item_icons.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 
 ## Fact: an item was bought (or resources sold, a quest claimed); the camp passes it on so the game saves.
@@ -165,34 +166,21 @@ func _tab_buttons(ids: Array[String]) -> void:
 	%Items.add_child(row)
 
 
-## One row per material the shop buys: a slider in whole tusks' worth, and a sell button showing the pay.
+## Materials the shop buys: a slider in whole tusks' worth and a sell button showing the pay, three to a row.
+## Birds go last on one row and show their icon instead of a name (issue #93).
 func _sell_rows() -> void:
 	var total := 0
 	var prices: Dictionary = ShopCatalog.SELL[_shop_id]
-	for material_id: String in prices:
-		var rate := ShopCatalog.sell_rate(_shop_id, material_id)
-		var units := rate.x
-		var have: int = progress.stock(material_id).get(material_id, 0)
-		total += have / units * rate.y
-		var label := Label.new()
-		label.text = "%s: %d  (%d for %d tusk%s)" % [ShopCatalog.sell_name(material_id), have, units, rate.y, "" if rate.y == 1 else "s"]
-		var row := HBoxContainer.new()
-		var slider := HSlider.new()
-		slider.step = units
-		slider.max_value = have / units * units
-		slider.value = slider.max_value
-		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var button := Button.new()
-		var show_pay := func(value: float) -> void:
-			button.text = "Sell %d — %d tusks" % [int(value), int(value) / units * rate.y]
-			button.disabled = value < units
-		show_pay.call(slider.value)
-		slider.value_changed.connect(show_pay)
-		button.pressed.connect(func() -> void: _sell({material_id: int(slider.value)}))
-		row.add_child(slider)
-		row.add_child(button)
-		%Items.add_child(label)
-		%Items.add_child(row)
+	var plain: Array = prices.keys().filter(func(id: String) -> bool: return id not in ShopCatalog.BIRD_IDS)
+	var birds: Array = prices.keys().filter(func(id: String) -> bool: return id in ShopCatalog.BIRD_IDS)
+	var row: HBoxContainer
+	for i in plain.size():
+		if i % 3 == 0:
+			row = _sell_row()
+		total += _sell_cell(row, plain[i])
+	row = _sell_row()
+	for material_id: String in birds:
+		total += _sell_cell(row, material_id)
 	var all := Button.new()
 	all.text = "Sell all — %d tusks" % total
 	all.disabled = total == 0
@@ -201,6 +189,50 @@ func _sell_rows() -> void:
 		everything[material_id] = progress.stock(material_id).get(material_id, 0)
 	all.pressed.connect(_sell.bind(everything))
 	%Items.add_child(all)
+
+
+func _sell_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	%Items.add_child(row)
+	return row
+
+
+## One material's cell in row; returns what selling all of it pays.
+func _sell_cell(row: HBoxContainer, material_id: String) -> int:
+	var rate := ShopCatalog.sell_rate(_shop_id, material_id)
+	var units := rate.x
+	var have: int = progress.stock(material_id).get(material_id, 0)
+	var cell := VBoxContainer.new()
+	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := HBoxContainer.new()
+	var icon: Texture2D = ItemIcons.of(material_id) if material_id in ShopCatalog.BIRD_IDS else null
+	var label := Label.new()
+	var detail := "%d  (%d for %d tusk%s)" % [have, units, rate.y, "" if rate.y == 1 else "s"]
+	label.text = detail if icon else "%s: %s" % [ShopCatalog.sell_name(material_id), detail]
+	if icon:
+		var picture := TextureRect.new()
+		picture.texture = icon
+		picture.custom_minimum_size = Vector2(32, 32)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		head.add_child(picture)
+	head.add_child(label)
+	var slider := HSlider.new()
+	slider.step = units
+	slider.max_value = have / units * units
+	slider.value = slider.max_value
+	var button := Button.new()
+	var show_pay := func(value: float) -> void:
+		button.text = "Sell %d — %d tusks" % [int(value), int(value) / units * rate.y]
+		button.disabled = value < units
+	show_pay.call(slider.value)
+	slider.value_changed.connect(show_pay)
+	button.pressed.connect(func() -> void: _sell({material_id: int(slider.value)}))
+	cell.add_child(head)
+	cell.add_child(slider)
+	cell.add_child(button)
+	row.add_child(cell)
+	return have / units * rate.y
 
 
 func _quest_rows() -> void:
