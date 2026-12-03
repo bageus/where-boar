@@ -24,5 +24,5 @@ void fragment() { ALBEDO = vec3(1.0, 0.85, 0.3); ALPHA = 0.55 + 0.35 * sin(TIME 
 		return  # called every frame for every pile and thrown item: skip the tree walk when nothing changes
 	item.set_meta("highlit", on)
 	item.set_meta("highlit_green", green)
-	for mesh: Node in item.find_children("*", "MeshInstance3D"):
+	for mesh: Node in item.find_children("*", "MeshInstance3D", true, false):  # owned=false: code-made nodes have no owner
 		mesh.material_overlay = (_green if green else _material) if on else null
