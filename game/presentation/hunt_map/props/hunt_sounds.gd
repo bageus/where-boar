@@ -10,7 +10,7 @@ static func add(map: Node, hunt: RefCounted, music_busy: Callable) -> void:
 	var thunder := SfxScatter.new()
 	thunder.group = "thunder_battle"
 	thunder.interval = Vector2(20.0, 40.0)
-	thunder.active = func() -> bool: return hunt.invasion.started and hunt.invasion.left > 0
+	thunder.active = func() -> bool: return hunt != null and hunt.invasion != null and hunt.invasion.started and hunt.invasion.left > 0
 	map.add_child(thunder)
 	var insects := SfxScatter.new()  # the hunt is always day: chirps in the grass now and then
 	insects.interval = Vector2(20.0, 50.0)
