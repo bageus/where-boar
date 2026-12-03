@@ -69,7 +69,8 @@ func _lunge_costs_stamina() -> bool:
 	var stamina := Stamina.new()
 	var first := stamina.try_lunge()
 	stamina.value = 10.0
-	return first and not stamina.try_lunge() and is_equal_approx(stamina.value, 10.0)
+	var weak := stamina.try_lunge()  # short of stamina: a weaker lunge, stamina to 0
+	return is_equal_approx(first, 1.0) and is_equal_approx(weak, 0.4) and stamina.value == 0.0
 
 
 func _spear_throw_and_pick() -> bool:

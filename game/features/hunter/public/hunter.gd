@@ -369,7 +369,7 @@ func _set_trap(item_id: String, where: Transform3D, ghost: bool) -> Node3D:
 ## E next to a boar held by a snare or a pit, or stunned by a tripwire, takes it for good (owner, 2026-10-30).
 func _take_held_boar() -> void:
 	for boar in BoarBody.near(get_world_3d(), global_position, PICKUP_RADIUS):
-		if boar.take_held():
+		if boar.has_method("take_held") and boar.take_held():  # cyborgs and undead share the hitbox layer
 			_hud.show_gain("Boar caught")
 			return
 
@@ -452,9 +452,10 @@ func _physics_process(delta: float) -> void:
 func _jump_or_lunge(direction: Vector3) -> void:
 	if forge.long_jump(direction):
 		return
-	if direction != Vector3.ZERO and not is_on_wall() and stamina.try_lunge():
-		velocity.x = direction.x * LUNGE_SPEED
-		velocity.z = direction.z * LUNGE_SPEED
+	var strength := stamina.try_lunge() if direction != Vector3.ZERO and not is_on_wall() else 0.0
+	if strength > 0.0:
+		velocity.x = direction.x * LUNGE_SPEED * strength
+		velocity.z = direction.z * LUNGE_SPEED * strength
 		velocity.y = JUMP_SPEED * 0.5
 	else:
 		velocity.y = JUMP_SPEED

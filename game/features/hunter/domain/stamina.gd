@@ -30,12 +30,12 @@ func tick(delta: float, wants_sprint: bool) -> bool:
 	return false
 
 
-## Spends stamina for a lunge; false when there is not enough.
-func try_lunge() -> bool:
-	if _exhausted or value < LUNGE_COST:
-		return false
-	value -= LUNGE_COST
-	return true
+## Spends stamina for a lunge: all of it when short, so the lunge is weaker (owner 2026-12-03).
+## Returns the strength 0..1 (0 = nothing left, the caller makes a plain jump).
+func try_lunge() -> float:
+	var spent := minf(value, LUNGE_COST)
+	value -= spent
+	return spent / LUNGE_COST
 
 
 ## A camp meal raises the maximum for this hunt and starts it full (M012).

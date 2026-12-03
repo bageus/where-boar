@@ -25,4 +25,14 @@ void fragment() { ALBEDO = vec3(1.0, 0.85, 0.3); ALPHA = 0.55 + 0.35 * sin(TIME 
 	item.set_meta("highlit", on)
 	item.set_meta("highlit_green", green)
 	for mesh: Node in item.find_children("*", "MeshInstance3D", true, false):  # owned=false: code-made nodes have no owner
+		if _inside_marked(mesh, item):
+			continue
 		mesh.material_overlay = (_green if green else _material) if on else null
+
+
+## True for meshes of a figure that sits inside the item (meta "no_highlight", e.g. the tavern guests).
+static func _inside_marked(mesh: Node, item: Node) -> bool:
+	for node := mesh.get_parent(); node != null and node != item; node = node.get_parent():
+		if node.get_meta("no_highlight", false):
+			return true
+	return false

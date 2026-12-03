@@ -12,7 +12,7 @@ func _ready() -> void:
 	$Label.text = "%s — ride [E]" % boar_type.display_name
 
 
-## Hidden and without collision while ridden.
+## Without collision while ridden; it stays visible (head and back in view, casting a shadow) and the rider carries it.
 func set_ridden(ridden: bool) -> void:
-	visible = not ridden
+	$Label.visible = not ridden
 	$Collision.disabled = ridden

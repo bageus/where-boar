@@ -341,6 +341,7 @@ func _seat_helper() -> void:
 	var tavern: Node3D = $Stations/Tavern
 	var helper := HunterRig.instance(Helper)
 	tavern.add_child(helper)
+	helper.set_meta("no_highlight", true)
 	helper.position = HELPER_SEAT
 	helper.scale /= tavern.scale.x  # the tavern model is scaled, the helper is not (HunterRig sets his own height)
 	helper.position.y += 0.9 * (1.0 - helper.scale.x * tavern.scale.x) / tavern.scale.x  # smaller: keep the hips on the bench (ASSUMPTION)
@@ -348,6 +349,7 @@ func _seat_helper() -> void:
 	helper.find_child("AnimationPlayer").play("sit")
 	var guest := HunterRig.instance(load(TAVERN_GUESTS.pick_random()))
 	tavern.add_child(guest)
+	guest.set_meta("no_highlight", true)
 	guest.position = GUEST_SEAT
 	guest.scale /= tavern.scale.x
 	guest.position.y += 0.9 * (1.0 - guest.scale.x * tavern.scale.x) / tavern.scale.x
@@ -364,9 +366,9 @@ func _show_progress() -> void:
 	var finds := PackedStringArray()
 	for material_id: String in progress.materials:
 		if progress.materials[material_id] > 0:
-			finds.append("%s%d" % [ItemIcons.bbcode(material_id, 22), progress.materials[material_id]])
+			finds.append("%s%d" % [ItemIcons.bbcode(material_id, 16), progress.materials[material_id]])
 	if not finds.is_empty():
-		lines.append(" ".join(finds))
+		lines.append("[font_size=14]%s[/font_size]" % " ".join(finds))
 	if progress.hunts == 0:
 		lines.append("First time? Walk to Start hunt (north) and press E.\nShops: Armory and Hunting hut (east), Pens (by the shops), Campfire, Tavern and Cages (south), Shaman and Beauty hut (towards the cliff), Forge and Clan hill (west), Well (water), Quests (by the gate).")
 	$Hud/Progress.text = "[right]%s[/right]" % "\n".join(lines)
