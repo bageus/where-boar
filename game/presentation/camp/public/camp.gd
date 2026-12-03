@@ -323,7 +323,16 @@ func _process(delta: float) -> void:
 	if _hunt_left >= 0.0:
 		_hunt_left -= delta
 		_countdown.text = "The hunt starts in %d s: stay in the circle" % ceili(_hunt_left)
-		if _hunt_left <= 0.0:
+		_countdown.add_theme_color_override("font_color", Color.WHITE)
+		if hunter.global_position.distance_to($Stations/StartHunt.global_position) > HUNT_CIRCLE:
+			# Leaving the circle cancels the countdown (issue #105); the red notice stays where the timer was.
+			_hunt_left = -1.0
+			_countdown.text = "Hunt preparation interrupted: stay in the circle"
+			_countdown.add_theme_color_override("font_color", Color.RED)
+			get_tree().create_timer(4.0).timeout.connect(func() -> void:
+				if _hunt_left < 0.0 and _countdown.text.begins_with("Hunt preparation"):
+					_countdown.text = "")
+		elif _hunt_left <= 0.0:
 			_start_hunt()
 	var at := hunter.global_position
 	hunter.get_node("ShadowBody").visible = not Roofed.inside(_roofed, at)
@@ -559,7 +568,7 @@ func _hunt_circle() -> void:
 	add_child(ring)
 	ring.global_position = $Stations/StartHunt.global_position + Vector3(0.0, 0.03, 0.0)
 	_countdown.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_countdown.offset_top = 20.0
+	_countdown.offset_top = 110.0  # below the weapon bar (issue #105)
 	_countdown.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_countdown.add_theme_font_size_override("font_size", 26)
 	$Hud.add_child(_countdown)

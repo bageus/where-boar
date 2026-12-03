@@ -71,6 +71,7 @@ func show_list() -> void:
 	if progress.clan:
 		var row := _button("%s  —  %s, rating %d" % [progress.clan.name, progress.clan.tier_name(), progress.clan.rating()], show_page)
 		row.icon = load(ICON_DIR + progress.clan.icon + ".png")
+		row.add_theme_color_override("icon_normal_color", Color(progress.clan.icon_color))
 		row.expand_icon = false
 		row.add_theme_constant_override("icon_max_width", 32)
 	else:
@@ -152,8 +153,20 @@ func show_form() -> void:
 	var icons := HFlowContainer.new()
 	var picked := [clan.icon if clan else Clan.ICONS[0]]
 	var group := ButtonGroup.new()
+	var colors := [clan.icon_color if clan else "ffffff", clan.bg_color if clan else "3b2a1a"]
+	var buttons: Array[Button] = []
+	var tint := func() -> void:
+		for b in buttons:
+			b.add_theme_color_override("icon_normal_color", Color(colors[0]))
+			b.add_theme_color_override("icon_pressed_color", Color(colors[0]))
+			b.add_theme_color_override("icon_hover_color", Color(colors[0]))
+			var back := StyleBoxFlat.new()
+			back.bg_color = Color(colors[1])
+			for state in ["normal", "pressed", "hover"]:
+				b.add_theme_stylebox_override(state, back)
 	for icon_id in Clan.ICONS:
 		var button := Button.new()
+		buttons.append(button)
 		button.icon = load(ICON_DIR + icon_id + ".png")
 		button.add_theme_constant_override("icon_max_width", 36)
 		button.toggle_mode = true
@@ -162,6 +175,21 @@ func show_form() -> void:
 		button.pressed.connect(func() -> void: picked[0] = icon_id)
 		icons.add_child(button)
 	_box.add_child(icons)
+	for i in 2:
+		var row := HBoxContainer.new()
+		var caption := Label.new()
+		caption.text = "Emblem colour:" if i == 0 else "Background colour:"
+		row.add_child(caption)
+		var picker := ColorPickerButton.new()
+		picker.color = Color(colors[i])
+		picker.custom_minimum_size = Vector2(60, 28)
+		picker.edit_alpha = false
+		picker.color_changed.connect(func(c: Color) -> void:
+			colors[i] = c.to_html(false)
+			tint.call())
+		row.add_child(picker)
+		_box.add_child(row)
+	tint.call()
 	var motto := LineEdit.new()
 	motto.placeholder_text = "Clan motto"
 	motto.max_length = 60
@@ -172,6 +200,8 @@ func show_form() -> void:
 			name_edit.placeholder_text = "Clan name — needed"
 			return
 		progress.clan.icon = picked[0]
+		progress.clan.icon_color = colors[0]
+		progress.clan.bg_color = colors[1]
 		progress.clan.motto = motto.text.strip_edges()
 		progress.clan.rules.clear()
 		for rule_id in spins:
@@ -224,11 +254,18 @@ func show_page() -> void:
 	var clan: Clan = progress.clan
 	_clear(clan.name)
 	var head := TextureRect.new()
+	head.modulate = Color(clan.icon_color)
 	head.texture = load(ICON_DIR + clan.icon + ".png")
 	head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	head.custom_minimum_size = Vector2(64, 64)
-	_box.add_child(head)
+	var frame := PanelContainer.new()
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(clan.bg_color)
+	frame.add_theme_stylebox_override("panel", back)
+	frame.add_child(head)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_box.add_child(frame)
 	if clan.motto != "":
 		_label("\"%s\"" % clan.motto)
 	_label("Status: %s  ·  rating %d" % [clan.tier_name(), clan.rating()])

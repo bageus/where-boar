@@ -9,6 +9,8 @@ const DIR := "res://assets/icon/items/"
 const FILES := {
 	"item_spear": "spear", "item_spear_bone": "spear", "item_spear_wood": "spear", "item_spear_iron": "spear", "item_net": "net", "item_club": "club",
 	"item_sling": "sling", "item_bow": "bow", "item_knife": "knife", "item_arrow": "arrow", "item_stone": "stone",
+	"kiwi": "kiwi", "golden_kiwi": "kiwi", "crow": "crow", "golden_crow": "crow", "falcon": "falcon", "golden_falcon": "falcon",
+	"item_saddle_runner_grey": "saddle", "item_saddle_aggressive_red": "saddle", "item_saddle_armored_black": "saddle",
 	"rooster": "rooster", "turkey": "turkey", "tusk": "tusk",
 	"item_metal_tusk": "metal_tusk", "item_metal_plate": "metal_plate", "item_component": "component",
 	# forest finds (material ids, shop_catalog.gd MATERIAL_NAMES)

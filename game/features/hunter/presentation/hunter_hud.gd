@@ -24,7 +24,7 @@ func _ready() -> void:
 		var slot := HBoxContainer.new()
 		slot.add_child(_icon_rect(ItemIcons.of(WEAPON_IDS[i])))
 		var label := Label.new()
-		label.add_theme_font_size_override("font_size", 22)
+		label.add_theme_font_size_override("font_size", 17)
 		slot.add_child(label)
 		$Hotbar.add_child(slot)
 	# Bait on the left, trap on the right: an icon beside the text (traps have none yet).
