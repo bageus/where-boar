@@ -159,8 +159,8 @@ func mark_attack(weapon: Weapon, thrown := false) -> void:
 	used_classes[{Weapon.NET: "net", Weapon.BOW: "bow", Weapon.SLING: "ranged"}.get(weapon, "ranged" if thrown else "melee")] = true
 
 
-## Weapons carried besides the knife (owner, 2026-12-03): two at most; the net is a trap and does not count.
-const WEAPON_LIMIT := 2
+## Weapons carried besides the knife (owner, 2026-12-03): three at most; the net is a trap and does not count.
+const WEAPON_LIMIT := 3
 const CARRIABLE := [Weapon.SPEAR, Weapon.CLUB, Weapon.SLING, Weapon.BOW]
 
 

@@ -17,7 +17,7 @@ const BOW_REST := Vector3(0.4, -0.15, -0.5)
 const BOW_DRAWN := Vector3(0.46, -0.06, -0.55)
 const RAISED_TILT := 0.25
 const STAB_REACH := 0.45
-const STAB_SECONDS := 0.18
+const STAB_SECONDS := 0.4
 const FOLLOW_RATE := 14.0
 
 var _striking := false
@@ -78,10 +78,14 @@ func pose(weapon: int, armed: bool, aiming: bool, power: float, delta: float) ->
 	rotation.x = lerpf(rotation.x, RAISED_TILT if aiming and target not in [DRAWN, BOW_DRAWN] else 0.0, t)
 
 
-## A short jab forward and back (stab, club swing, net cast, sling or bow shot).
+## A clearly visible blow: wound up back and up, then thrown forward and down, and back (#97).
 func strike() -> void:
 	_striking = true
 	var jab := create_tween()
-	jab.tween_property(self, "position", REST + Vector3(0.0, 0.05, -STAB_REACH), STAB_SECONDS * 0.4)
-	jab.tween_property(self, "position", REST, STAB_SECONDS * 0.6)
+	jab.tween_property(self, "position", REST + Vector3(0.0, 0.12, 0.1), STAB_SECONDS * 0.25)
+	jab.parallel().tween_property(self, "rotation:x", 0.5, STAB_SECONDS * 0.25)
+	jab.tween_property(self, "position", REST + Vector3(0.0, -0.1, -STAB_REACH), STAB_SECONDS * 0.25)
+	jab.parallel().tween_property(self, "rotation:x", -0.6, STAB_SECONDS * 0.25)
+	jab.tween_property(self, "position", REST, STAB_SECONDS * 0.5)
+	jab.parallel().tween_property(self, "rotation:x", 0.0, STAB_SECONDS * 0.5)
 	jab.finished.connect(func() -> void: _striking = false)
