@@ -215,6 +215,7 @@ func _dress() -> void:
 		_roofed = Roofed.footprints(buildings, $Dressing, [$Longhouse])
 		$Dressing.dress($Stations/Campfire.global_position, $Stations/StartHunt.global_position, buildings,
 				scenery.rim_rocks if scenery else [] as Array[Rect2])
+		preload("res://game/presentation/camp/props/night_lights.gd").attach(self, $Dressing, buildings)
 
 
 ## Objects planning mode may move, turn, scale, copy and delete: the longhouse and stations.
@@ -293,8 +294,7 @@ func _fill_pen() -> void:
 		saddle.scale = Vector3.ONE / pens.scale.x
 
 
-## The crackle of the campfire with its brazier and of the tavern hearth, heard only close by; the jungle
-## all around; the wind at the drop-off (owner, 2026-10-29).
+## Fire crackle (close by only), jungle all round, wind at the drop-off (owner, 2026-10-29), camp music and insects.
 func _ambience() -> void:
 	$Stations/Campfire.add_child(SfxLoop.new())
 	var hearth := SfxLoop.new()
@@ -313,6 +313,7 @@ func _ambience() -> void:
 	cliff.single_take = true
 	cliff.max_distance = 20.0
 	add_child(cliff)
+	preload("res://game/presentation/camp/props/camp_sounds.gd").add(self)
 
 
 func _process(delta: float) -> void:

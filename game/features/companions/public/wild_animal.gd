@@ -29,6 +29,10 @@ const PECK_CHANCE := 0.4
 const MODEL_WALK_SPEED := 1.0  # ground speed the walk cycle was keyed for, m/s (ASSUMPTION)
 const MODEL_RUN_SPEED := 4.0
 
+## Logical clip -> the names it may have in a model (first one found is used).
+const ALIASES := {"idle": ["idle", "Perch"], "walk": ["walk", "Walk", "Fly"], "run": ["run", "Run", "Fly"],
+	"peck": ["peck", "Peck"], "fly": ["Fly", "run"]}
+
 @export var animal_id := "rooster"
 ## Model scenes; one is picked when the animal is made.
 @export var models: Array[PackedScene] = []
@@ -39,6 +43,8 @@ var hunter: Node3D
 ## hunter comes within SHY_RADIUS (or `fly_radius`, then it flies away for good), `seek` is a spot a calm bird runs to.
 var speed_mult := 1.0
 var voice := ""
+## Sound group of the bird's own calls (kiwi, crow, falcon: the owner's recordings), "" for the rooster/turkey call and idle sets.
+var sound := ""
 var look: Dictionary = {}
 var perched := false
 var fly_radius := 0.0
@@ -50,14 +56,15 @@ var _call_left := 0.0
 var _idle_left := randf_range(0.0, IDLE_MAX_SECONDS)
 var _pecking := false
 var _player: AnimationPlayer
+var _clips := {}
 
 
 func _ready() -> void:
 	voice = voice if voice != "" else animal_id
-	$Call.stream = Sfx.stream(voice + "_call")
+	$Call.stream = Sfx.stream(_call_group())
 	var model: Node3D = models.pick_random().instantiate()
 	model.name = "Model"
-	if not look.is_empty():  # shortcut: flat tint over the plain model, until the rare birds have art
+	if look.has("golden"):  # shortcut: flat tint over the plain model, until the rare birds have art
 		model.scale = Vector3.ONE * look["scale"]
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = look["tint"]
@@ -66,9 +73,16 @@ func _ready() -> void:
 			mesh.material_override = paint
 	add_child(model)
 	_player = model.find_child("AnimationPlayer") as AnimationPlayer
-	for anim in ["idle", "walk", "run", "peck"]:
-		_player.get_animation(anim).loop_mode = Animation.LOOP_LINEAR
-	_player.play("idle")
+	for anim in ALIASES:  # the rigged kiwi, raven and falcon keep their own clip names
+		for alias: String in ALIASES[anim]:
+			if _player.has_animation(alias):
+				_clips[anim] = alias
+				break
+		if _clips.has(anim) and anim != "fly":
+			_player.get_animation(_clips[anim]).loop_mode = Animation.LOOP_LINEAR
+	if not _clips.has("idle"):
+		_clips["idle"] = _clips["walk"]  # the kiwi has no idle clip: it stands in its first walk pose
+	_player.play(_clips["idle"])
 	_player.seek(randf() * _player.current_animation_length)  # birds in a group do not move in step
 
 
@@ -116,13 +130,13 @@ func _physics_process(delta: float) -> void:
 			_call_left = CALL_SECONDS
 			$Call.play()
 			if randf() < 0.3:  # a second voice over the first now and then
-				Sfx.play(self, voice + "_call", -4.0, 30.0, randf_range(0.1, 0.3))
+				Sfx.play(self, _call_group(), -4.0, 30.0, randf_range(0.1, 0.3))
 	else:
 		_idle_left -= delta
 		if _idle_left <= 0.0:
 			_idle_left = randf_range(IDLE_MIN_SECONDS, IDLE_MAX_SECONDS)
 			if randf() < 0.6:  # not every time (owner, 2026-10-29)
-				Sfx.play(self, voice + "_idle", -10.0, 20.0)
+				Sfx.play(self, sound if sound != "" else voice + "_idle", -10.0, 20.0)
 		_turn_left -= delta
 		if seek != null:
 			_heading = Vector2(seek.x - global_position.x, seek.z - global_position.z).normalized()
@@ -144,12 +158,16 @@ func _physics_process(delta: float) -> void:
 func _fly_off() -> void:
 	set_physics_process(false)
 	$Collision.disabled = true
-	Sfx.play(self, voice + "_call", -2.0, 30.0)
-	_player.play("run", 0.1)
+	Sfx.play(self, _call_group(), -2.0, 30.0)
+	_player.play(_clips["fly"], 0.1)
 	var tween := create_tween().set_parallel()
 	tween.tween_property(self, "position:y", position.y + 14.0, 1.6)
 	tween.tween_property(self, "scale", Vector3.ONE * 0.4, 1.6)
 	tween.chain().tween_callback(queue_free)
+
+
+func _call_group() -> String:
+	return sound if sound != "" else voice + "_call"
 
 
 ## Faces the heading (models look along -Z) and plays the animation for the ground speed.
@@ -157,7 +175,8 @@ func _animate(speed: float) -> void:
 	if speed > 0.0:
 		rotation.y = atan2(-_heading.x, -_heading.y)
 	var anim := ("peck" if _pecking else "idle") if speed == 0.0 else ("walk" if speed < RUN_SPEED else "run")
-	_player.play(anim, 0.2)
+	_player.play(_clips[anim], 0.2)
 	var model: Node3D = $Model
 	model.position.y = move_toward(model.position.y, PECK_LIFT if anim == "peck" else 0.0, 0.5 * get_physics_process_delta_time())
-	_player.speed_scale = 1.0 if speed == 0.0 else speed / (MODEL_WALK_SPEED if anim == "walk" else MODEL_RUN_SPEED)
+	var still: bool = anim == "idle" and _clips["idle"] == _clips["walk"]
+	_player.speed_scale = 0.0 if still else 1.0 if speed == 0.0 else speed / (MODEL_WALK_SPEED if anim == "walk" else MODEL_RUN_SPEED)

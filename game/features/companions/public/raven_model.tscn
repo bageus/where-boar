@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/birds_source/raven_flight.glb" id="1_glb"]
+
+[node name="BirdModel" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]
+rotation = Vector3(0, 1.5707963, 0)

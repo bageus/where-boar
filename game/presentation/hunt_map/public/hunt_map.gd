@@ -282,6 +282,7 @@ func _ambience() -> void:
 	river.max_distance = 25.0
 	add_child(river)
 	add_child(SfxLoop.wind())  # wind over the heights (P3-090)
+	preload("res://game/presentation/hunt_map/props/hunt_sounds.gd").add(self, hunt, func() -> bool: return _music != null and _music.playing)
 	# Trees creak in the wind now and then (owner, 2026-12-01, #40).
 	var creak := Timer.new()
 	creak.one_shot = true

@@ -6,6 +6,8 @@ extends Node3D
 
 signal opened
 
+const Sfx = preload("res://game/core/sfx/public/sfx.gd")
+
 ## Egg radius and height, metres: the cyborg is ~2.5 m long and ~1.5 m high (cyborg_body.gd MODEL_SCALE).
 const RADIUS := 1.7
 const HEIGHT := 3.2
@@ -55,6 +57,7 @@ func _ready() -> void:
 	_light.omni_range = 10.0
 	_light.position.y = HEIGHT / 2.0
 	add_child(_light)
+	Sfx.play(self, "electric", 0.0, 50.0)  # crackling while the egg stands (issue #107)
 	scale = Vector3.ONE * 0.01
 	var tween := create_tween()
 	tween.tween_property(self, "scale", Vector3.ONE, GROW_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

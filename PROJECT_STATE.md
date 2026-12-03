@@ -3,10 +3,10 @@ state_version: 1
 status: IMPLEMENTATION
 current_phase: 3
 current_milestone: P3_VERTICAL_SLICE
-active_task_id: P3-106
+active_task_id: P3-107
 last_completed_task_id: P3-055
 build_status: PASS
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Project State
@@ -207,3 +207,5 @@ Run the game from `game/bootstrap/app/main.tscn`: start screen → hunt → resu
 - P3-141 Rare birds (2026-12-02, P3-141, #81-#86): golden rooster/turkey after 100 roosters/turkeys caught (10% per trip, 2x speed, never again once caught); kiwi 3% per hunt/gather trip, 1.5x speed, runs about collecting a third of each pocket (`POCKET/3` rounded down, one unit per material per pass in random order, `kiwi_gatherer.gd`, straight into the hunt's pockets beside the hunter's own room `Hunt.kiwi_room`); first kiwi seen adds a kiwi quest (`QuestBoard.unlock_kiwi`, then drawn like others); golden kiwi 100 kiwis, 10%; crow 2% when skeletons/zombies rise, golden crow 100 crows, 10%; falcon 2% once the turkey scouted in 100 hunts (the turkey is the bird that finds boars; the brief said rooster for that too, read as turkey), golden falcon 100 falcons, 10%. Crows and falcons sit on stump tops (`Terrain.perches`) and map rocks, one bird per perch, a falcon never with a crow; falcon flies off within 9 m, crow runs when approached. Rare birds are caught like roosters (net or E), kept in `Progress.helpers`, shown on shelves (`Trophies.RARE_BIRDS`), sold in the cages (kiwi 30, crow/falcon 60; golden birds are trophies, not sold), cannot be taken on a hunt. Lifetime counts in `Progress.bird_stats` (saved). Code: `companions/public/rare_birds.gd` (rules), `hunt_map/props/rare_spawner.gd`, `kiwi_gatherer.gd`. Models are the rooster/turkey scaled and tinted (no art), leafless trees not on the maps so no perching there. Tests: companions, settlement, trophy shelf, `hunt_map/tests/run_rare_birds_test.gd`. Not checked live or in a render.
 - P3-140 Trophies on shelves (2026-12-01, P3-140, #19): new `camp/props/trophy_shelf.gd` puts won trophies on shelf boards (boards at 0.2 + 0.6n of the shelf model, 2-4 per model; one size class per board: small 3, medium 2, large 1 — `Trophies.SIZES/PER_ROW`, ASSUMPTION). Clan tent mixes shelf_4/3/2 (one more shelf per 6 trophies, was 4), the player's hut got shelf_3 and shelf_2 at the back corners instead of rack and pads. Trophy models are placeholder boxes; new trophies `skeleton_boar`/`zombie_boar` show the 02_skeleton / 14_green_boar models as small figures (drop chance 0.2% ASSUMPTION). Caged rare birds: `Trophies.RARE_BIRDS` (filled by P3-141), listed ones sit in `Prehistoric_Single_Cage` on a board. Killed birds give no loot (dropped). Test `run_trophy_shelf_tests.gd`. Not checked in a render or live; overflow past the shelves stays hidden until more shelves are reserved.
 - 2026-12-03 sound group P3-081..P3-090 closed: see ACTIVE_TASK.md for what is missing (recordings).
+
+- 2026-12-03: issues #107 (sounds), #108 (kiwi, raven, falcon models) and #109 (torches, campfires at night) done in code; not checked live or in a render.

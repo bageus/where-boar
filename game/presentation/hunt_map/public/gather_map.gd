@@ -6,6 +6,8 @@ extends Node3D
 
 const BakedShadow = preload("res://game/core/baked_shadow/public/baked_shadow.gd")
 const SfxLoop = preload("res://game/core/sfx/public/sfx_loop.gd")
+const SfxScatter = preload("res://game/core/sfx/public/sfx_scatter.gd")
+const AmbientMusic = preload("res://game/core/sfx/public/ambient_music.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 const QuestTracker = preload("res://game/presentation/hunt_map/hud/quest_tracker.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
@@ -140,6 +142,15 @@ func _ambience() -> void:
 	cliff.single_take = true
 	cliff.max_distance = 20.0
 	add_child(cliff)
+	var music := AmbientMusic.new()  # now and then, so the forest is not dull (issue #107)
+	music.gap = Vector2(30.0, 90.0)
+	music.volume_db = -14.0
+	add_child(music)
+	for night in [false, true]:
+		var insects := SfxScatter.new()
+		insects.interval = Vector2(6.0, 14.0) if night else Vector2(20.0, 50.0)
+		insects.active = func() -> bool: return (DayNight.dark >= 0.5) == night
+		add_child(insects)
 
 
 func _find_cliffs() -> void:
@@ -212,6 +223,8 @@ func _on_interacted() -> void:
 		return
 	gatherables.remove(found)
 	_hunter.show_gain("+1 %s (%d/%d)" % [name_, hunt.gathered[material_id], Hunt.POCKET[material_id]])
+	if hunt.gathered[material_id] >= Hunt.POCKET[material_id]:
+		Sfx.ui(self, "music_ritual", -4.0, "Music")  # a pocket is full: a drum phrase (issue #107)
 	Sfx.play(_hunter, "rustle", -6.0)
 	_show_goal()
 

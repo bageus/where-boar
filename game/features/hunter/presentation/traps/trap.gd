@@ -71,14 +71,14 @@ func _on_body_entered(body: Node) -> void:
 			body.snare()
 			_held = body
 			_player.play("Snare_Close")
-			Sfx.play(self, "snare", 0.0, 30.0)
+			Sfx.play(self, "trap_snap", 0.0, 30.0)
 		"tripwire":
 			body.trip(TRIP_STUN_SECONDS)
-			Sfx.play(self, "tripwire", 0.0, 30.0)
+			Sfx.play(self, "trap_snap", 0.0, 30.0)
 		"cage":
 			body.cage_capture()
 			_player.play("Cage_Close")
-			Sfx.play(self, "cage_slam", 0.0, 40.0)
+			Sfx.play(self, "trap_arm", 0.0, 40.0)
 
 
 ## The fruit at the back of the cage, using its imported material.

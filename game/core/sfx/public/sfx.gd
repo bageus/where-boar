@@ -54,10 +54,10 @@ static func play(parent: Node3D, group: String, volume_db := 0.0, max_distance :
 
 
 ## One take of group heard everywhere at the same level, not placed in the world (interface, stings).
-static func ui(parent: Node, group: String, volume_db := 0.0) -> AudioStreamPlayer:
+static func ui(parent: Node, group: String, volume_db := 0.0, bus := AudioBuses.UI) -> AudioStreamPlayer:
 	AudioBuses.ensure()
 	var player := AudioStreamPlayer.new()
-	player.bus = AudioBuses.UI
+	player.bus = bus
 	player.stream = stream(group)
 	player.volume_db = volume_db
 	player.finished.connect(player.queue_free)

@@ -2,19 +2,19 @@ extends RefCounted
 
 ## Rare birds (issues #81-#86): pure rules. Caught ones are trophies in the cages/on shelves (never helpers);
 ## `stats` is Progress.bird_stats: id -> birds of that id caught over all time, plus "turkey_hunts" (hunts that
-## sent the turkey scouting). Models are the rooster/turkey scaled and tinted (no art yet, ASSUMPTION).
+## sent the turkey scouting). Kiwi, raven (crow) and falcon have their own rigged models (issue #108); the golden ones are the same models tinted gold.
 
 const GOLDEN_AFTER := 100
-## id -> name, base model ("rooster" or "turkey"), model scale, tint, speed (x the plain bird). Prices and shelf ids live in ShopCatalog/Trophies (settlement).
+## id -> name, base model ("rooster" or "turkey"), model scale, tint (golden ones only), speed (x the plain bird). Prices and shelf ids live in ShopCatalog/Trophies (settlement).
 const BIRDS := {
 	"golden_rooster": {"name": "Golden rooster", "base": "rooster", "scale": 1.0, "tint": Color(1.0, 0.8, 0.2), "speed": 2.0},
 	"golden_turkey": {"name": "Golden turkey", "base": "turkey", "scale": 1.0, "tint": Color(1.0, 0.8, 0.2), "speed": 2.0},
-	"kiwi": {"name": "Kiwi", "base": "rooster", "scale": 0.55, "tint": Color(0.55, 0.4, 0.25), "speed": 1.5},
-	"golden_kiwi": {"name": "Golden kiwi", "base": "rooster", "scale": 0.55, "tint": Color(1.0, 0.8, 0.2), "speed": 1.5},
-	"crow": {"name": "Crow", "base": "rooster", "scale": 0.6, "tint": Color(0.12, 0.12, 0.15), "speed": 1.0},
-	"golden_crow": {"name": "Golden crow", "base": "rooster", "scale": 0.6, "tint": Color(1.0, 0.8, 0.2), "speed": 1.0},
-	"falcon": {"name": "Falcon", "base": "turkey", "scale": 0.5, "tint": Color(0.5, 0.38, 0.28), "speed": 1.0},
-	"golden_falcon": {"name": "Golden falcon", "base": "turkey", "scale": 0.5, "tint": Color(1.0, 0.8, 0.2), "speed": 1.0},
+	"kiwi": {"name": "Kiwi", "base": "kiwi", "sound": "kiwi", "scale": 0.55, "tint": Color(0.55, 0.4, 0.25), "speed": 1.5},
+	"golden_kiwi": {"name": "Golden kiwi", "base": "kiwi", "sound": "kiwi", "scale": 0.55, "tint": Color(1.0, 0.8, 0.2), "speed": 1.5},
+	"crow": {"name": "Crow", "base": "raven", "sound": "crow", "scale": 0.6, "tint": Color(0.12, 0.12, 0.15), "speed": 1.0},
+	"golden_crow": {"name": "Golden crow", "base": "raven", "sound": "crow", "scale": 0.6, "tint": Color(1.0, 0.8, 0.2), "speed": 1.0},
+	"falcon": {"name": "Falcon", "base": "falcon", "sound": "falcon", "scale": 0.5, "tint": Color(0.5, 0.38, 0.28), "speed": 1.0},
+	"golden_falcon": {"name": "Golden falcon", "base": "falcon", "sound": "falcon", "scale": 0.5, "tint": Color(1.0, 0.8, 0.2), "speed": 1.0},
 }
 ## Chance per trip once the condition holds (golden birds 10%, owner).
 const CHANCE := {"golden_rooster": 0.1, "golden_turkey": 0.1, "kiwi": 0.03, "golden_kiwi": 0.1, "crow": 0.02,

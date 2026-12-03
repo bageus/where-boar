@@ -4,6 +4,7 @@ extends Node3D
 ## every free boar runs off the map, and terminators land around the hunter in teleport eggs.
 ## Terminators are children of this node, kept out of $Boars (the cyborg body is its own thread's work).
 
+const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 const TeleportEgg = preload("res://game/presentation/hunt_map/props/teleport_egg.gd")
 const UndeadBody = preload("res://game/features/boar/public/undead_body.gd")
 const CYBORG_PATH := "res://game/features/boar/public/cyborg_body.tscn"
@@ -41,6 +42,7 @@ static func available() -> bool:
 
 ## kind: "terminators", or "skeletons" / "zombies" that rise from the ground instead (issue #55).
 func start(count: int, kind := "terminators") -> void:
+	Sfx.ui(self, "thunder_leader", -2.0, "Ambience")  # the leader fell (issue #107)
 	_dusk()
 	for boar in boars.get_children():
 		boar.leave()

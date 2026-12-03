@@ -223,6 +223,7 @@ func _quest_rows() -> void:
 				button.disabled = not claimable
 				button.pressed.connect(func() -> void:
 					if progress.claim_quest(i):
+						Sfx.ui(self, "goal_complete")
 						Sfx.ui(self, "tusk")
 						purchased.emit("quest")
 					_refresh())

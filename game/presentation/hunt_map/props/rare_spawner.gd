@@ -8,6 +8,9 @@ const KiwiGatherer = preload("res://game/presentation/hunt_map/props/kiwi_gather
 const WILD := {
 	"rooster": preload("res://game/features/companions/public/wild_rooster.tscn"),
 	"turkey": preload("res://game/features/companions/public/wild_turkey.tscn"),
+	"kiwi": preload("res://game/features/companions/public/wild_kiwi.tscn"),
+	"raven": preload("res://game/features/companions/public/wild_raven.tscn"),
+	"falcon": preload("res://game/features/companions/public/wild_falcon.tscn"),
 }
 ## Rock props are this tall, metres (the collision box of rock.tscn).
 const ROCK_TOP := 1.2
@@ -36,7 +39,10 @@ static func place(map: Node3D, ids: Array[String], hunt: RefCounted, on_caught: 
 		var info: Dictionary = RareBirds.BIRDS[id]
 		bird.animal_id = id
 		bird.voice = info["base"]
+		bird.sound = info.get("sound", "")
 		bird.look = {"scale": info["scale"], "tint": info["tint"]}
+		if id.begins_with("golden_"):
+			bird.look["golden"] = true
 		bird.speed_mult = info["speed"]
 		bird.hunter = map.get_node("Hunter")
 		bird.caught.connect(on_caught)

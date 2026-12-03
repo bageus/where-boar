@@ -6,7 +6,10 @@
   "public_api": [
     "public/sfx.gd",
     "public/footsteps.gd",
-    "public/sfx_loop.gd"
+    "public/sfx_loop.gd",
+    "public/ui_sounds.gd",
+    "public/ambient_music.gd",
+    "public/sfx_scatter.gd"
   ],
   "dependencies": []
 }

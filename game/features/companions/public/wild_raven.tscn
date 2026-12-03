@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://game/features/companions/public/wild_animal.gd" id="1_animal"]
+[ext_resource type="PackedScene" path="res://game/features/companions/public/raven_model.tscn" id="2_model"]
+
+[sub_resource type="SphereShape3D" id="Shape_bird"]
+radius = 0.35
+
+[node name="WildRaven" type="CharacterBody3D"]
+script = ExtResource("1_animal")
+animal_id = "raven"
+models = Array[PackedScene]([ExtResource("2_model")])
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+shape = SubResource("Shape_bird")
+
+[node name="Call" type="AudioStreamPlayer3D" parent="."]
+bus = &"SFX"
+max_distance = 30.0
