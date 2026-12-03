@@ -61,7 +61,7 @@ const TIER_COLORS: Array[Color] = [Color.WHITE, Color(0.85, 0.85, 0.85), Color(0
 
 ## Tent scale by clan level (issue #80): door opening of each model times this is about 2.7 m, so the tallest
 ## hunter (2.54 m) walks in without his head in the cloth. Measured door heights at scale 1: 1.7, 1.5, 1.7, 1.9, 2.1 m.
-const TIER_SCALES: Array[float] = [1.6, 1.6, 1.8, 1.6, 1.45, 1.495]
+const TIER_SCALES: Array[float] = [1.6, 1.6, 1.8, 1.6, 1.45, 1.72]
 
 
 static func tent_scale(level: int) -> float:
@@ -126,6 +126,7 @@ static func raise(stations: Node3D, clan: RefCounted, trophies: Array = []) -> v
 		tent.solid = true
 		tent.walk_in = true
 		tent.position = SPOT
+		tent.set_meta("level", level)
 		tent.rotation.y = YAW
 		stations.add_child(tent)
 		_core(tent, level)

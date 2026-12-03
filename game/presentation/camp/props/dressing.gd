@@ -32,6 +32,8 @@ const MAX_WORN := 48
 ## The totem, the middle of the buildings (camp.tscn); the ground is trodden hardest round it.
 const TOTEM := Vector3(6.0, 0.0, -6.0)
 const HUT_PATH_Z := -15.25
+## The middle of the clan hill's trodden square (ClanHill.CENTRE).
+const CLAN_SQUARE := Vector3(-14.5, 0.0, 14.5)
 const HUT_PATH_X := Vector2(-31.0, -7.0)  # the shader's array size
 
 
@@ -63,15 +65,17 @@ func dress(fire: Vector3, gate_sign: Vector3, buildings: Array[Node3D], rocks: A
 	var worn := PackedVector4Array([_strip(fire, fire), _strip(gate_sign, Vector3(GATE.x, 0.0, GATE.y)),
 			_strip(TOTEM, fire), _strip(TOTEM, TOTEM),
 			_strip(Vector3(HUT_PATH_X.x, 0.0, HUT_PATH_Z), Vector3(HUT_PATH_X.y, 0.0, HUT_PATH_Z)),
-			_strip(Vector3(HUT_PATH_X.y, 0.0, HUT_PATH_Z), gate_sign)])
+			_strip(Vector3(HUT_PATH_X.y, 0.0, HUT_PATH_Z), gate_sign),
+			_strip(CLAN_SQUARE, TOTEM), _strip(TOTEM, gate_sign), _strip(TOTEM, Vector3(HUT_PATH_X.y, 0.0, HUT_PATH_Z))])
 	var radii := PackedFloat32Array([FIRE_WORN_RADIUS, PATH_WORN_RADIUS * 1.4, FIRE_WORN_RADIUS, FIRE_WORN_RADIUS,
-			PATH_WORN_RADIUS * 1.3, PATH_WORN_RADIUS])
+			PATH_WORN_RADIUS * 1.3, PATH_WORN_RADIUS, PATH_WORN_RADIUS * 1.3, PATH_WORN_RADIUS * 1.3, PATH_WORN_RADIUS * 1.3])
 	var ferns: Array[Array] = [[], [], []]
 	var bushes: Array[Array] = [[], [], []]
 	var solids: Array[Rect2] = []
 	for building in buildings:
 		solids.append(world_footprint(building))
 	solids.append(ShopDisplay.TRAP_ZONE)
+	solids.append(Rect2(fire.x - 2.4, fire.z - 1.8, 5.4, 3.6))  # the campfire's stones and logs
 	var plaza_done := false
 	for building in buildings:
 		var box := _footprint(building)
