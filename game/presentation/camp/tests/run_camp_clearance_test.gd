@@ -76,6 +76,7 @@ func _process(_delta: float) -> bool:
 		if station.has_node("Decor"):
 			_check_furniture(str(station.name), station.get_node("Decor").get_children())
 	_check_tent_plans()
+	_check_spawn()
 	print("camp clearance: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)
 	return true
@@ -124,6 +125,29 @@ func _check_furniture(where: String, pieces: Array) -> void:
 
 ## A founded clan's tent holds more stands and shelves than the hill's demo tents: lay out every level with
 ## up to 12 extra pieces as clan_tent.gd does and check that none touch.
+## The hunter's spawn in camp: clear of buildings, tents, rocks and plants, and in reach of the totem and chest.
+func _check_spawn() -> void:
+	var hunter: Node3D = _camp.get_node("Hunter")
+	var spot := Vector2(hunter.global_position.x, hunter.global_position.z)
+	var boxes: Array[Rect2] = [_footprint(_camp.get_node("Longhouse"))]
+	for station: Node3D in _camp.get_node("Stations").get_children():
+		if station.name != "StartHunt":
+			boxes.append(_footprint(station))
+	for tent: Node3D in _camp.get_node("ClanHill").tents:
+		boxes.append(_footprint(tent))
+	boxes.append_array(_camp.get_node("Dressing").plant_boxes)
+	for box in boxes:
+		if box.grow(0.4).has_point(spot):
+			_fail("hunter spawn at %s inside %s" % [spot, box])
+	for rock in _rocks():
+		if Geometry2D.is_point_in_polygon(spot, rock):
+			_fail("hunter spawn at %s inside a rock" % spot)
+	for station_name in ["Totem", "Chest"]:
+		var station: Node3D = _camp.get_node("Stations/" + station_name)
+		if station.distance_to(hunter.global_position) > 2.5:
+			_fail("hunter spawn out of reach of the %s" % station_name)
+
+
 func _check_tent_plans() -> void:
 	for level in ClanTent.INTERIORS.size():
 		for extra in [2, 4, 7, 12]:

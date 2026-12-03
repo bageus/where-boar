@@ -147,12 +147,12 @@ value = 100.0
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -400.0
+offset_left = -640.0
 offset_top = 16.0
-offset_right = 400.0
+offset_right = 640.0
 offset_bottom = 48.0
 grow_horizontal = 2
-theme_override_constants/separation = 30
+theme_override_constants/separation = 14
 alignment = 1
 
 

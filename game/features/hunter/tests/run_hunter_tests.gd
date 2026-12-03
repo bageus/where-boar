@@ -22,6 +22,7 @@ func _init() -> void:
 	failures += _check(_clan_stew_boosts_stamina_and_speed(), "the clan stew raises max stamina and on-foot speed by its shares")
 	failures += _check(_forge_armor_takes_damage_first(), "the best forge armor owned takes damage before health")
 	failures += _check(_bought_weapons_unlock(), "bought weapons unlock; arrows run out")
+	failures += _check(_weapon_limit(), "two weapons besides the knife; the net does not count")
 	failures += _check(_bait_strongest_first(), "bait is placed strongest first and counted as used")
 	failures += _check(_traps_cycle_and_run_out(), "the active trap is placed, then the next in stock")
 	failures += _check(_sling_stones_run_out_and_refill(), "sling stones run out, piles refill them, a new hunt restores the pouch")
@@ -137,6 +138,13 @@ func _forge_armor_takes_damage_first() -> bool:
 	var shielded := health.value == 100 and health.armor == 50
 	health.take(80)
 	return shielded and health.armor == 0 and health.value == 70
+
+
+func _weapon_limit() -> bool:
+	var loadout := Loadout.new()
+	loadout.equip({"item_bow": 1, "item_club": 1, "item_sling": 1})
+	return loadout.has(Loadout.Weapon.SPEAR) and loadout.has(Loadout.Weapon.CLUB) and not loadout.has(Loadout.Weapon.SLING) \
+		and not loadout.has(Loadout.Weapon.BOW) and loadout.has(Loadout.Weapon.NET) and loadout.has(Loadout.Weapon.KNIFE)
 
 
 func _bought_weapons_unlock() -> bool:

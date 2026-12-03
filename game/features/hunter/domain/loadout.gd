@@ -159,9 +159,16 @@ func mark_attack(weapon: Weapon, thrown := false) -> void:
 	used_classes[{Weapon.NET: "net", Weapon.BOW: "bow", Weapon.SLING: "ranged"}.get(weapon, "ranged" if thrown else "melee")] = true
 
 
+## Weapons carried besides the knife (owner, 2026-12-03): two at most; the net is a trap and does not count.
+const WEAPON_LIMIT := 2
+const CARRIABLE := [Weapon.SPEAR, Weapon.CLUB, Weapon.SLING, Weapon.BOW]
+
+
 func has(weapon: Weapon) -> bool:
 	# The knife is never lost: the one weapon left when everything else is thrown away (owner, 2026-10-27).
-	return weapon in [Weapon.SPEAR, Weapon.NET, Weapon.KNIFE] or weapon in _bought
+	if weapon in [Weapon.NET, Weapon.KNIFE]:
+		return true
+	return weapon in CARRIABLE.filter(func(w: Weapon) -> bool: return w == Weapon.SPEAR or w in _bought).slice(0, WEAPON_LIMIT)
 
 
 ## Spears and nets leave the hotbar when none are left; the knife takes their place (owner, 2026-11-01).

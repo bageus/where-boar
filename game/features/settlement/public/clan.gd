@@ -6,8 +6,8 @@ extends RefCounted
 
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
 
-## Icons a chief can pick: file names in assets/icon/items/.
-const ICONS: Array[String] = ["tusk", "spear", "bow", "club", "rooster", "turkey", "feather", "flower", "frog", "mushroom"]
+## Emblems a chief can pick (issue #96): white shapes in assets/icon/items/, tinted by the chosen colours.
+const ICONS: Array[String] = ["emblem_1", "emblem_2", "emblem_3", "emblem_4", "emblem_5", "emblem_6", "emblem_7", "emblem_8", "emblem_9", "emblem_10"]
 ## Join rules a chief can set (issue #27): rule id -> label; 0 means no such rule.
 const RULES := {"fee": "Entry fee, tusks", "hunts": "Hunts done", "kills": "Boars killed", "captures": "Boars caught",
 	"terminators": "Terminators killed"}
@@ -26,6 +26,9 @@ const ACHIEVEMENTS := [["hunts", 1, "First hunt"], ["hunts", 10, "10 hunts"], ["
 
 var name := ""
 var icon: String = ICONS[0]
+## Emblem colour and its background, html strings.
+var icon_color := "ffffff"
+var bg_color := "3b2a1a"
 var motto := ""
 ## rule id -> amount a new member needs.
 var rules: Dictionary = {}
@@ -136,7 +139,7 @@ func achievements() -> Array[String]:
 
 
 func to_dict() -> Dictionary:
-	return {"name": name, "icon": icon, "motto": motto, "rules": rules.duplicate(), "deeds": deeds.duplicate(),
+	return {"name": name, "icon": icon, "icon_color": icon_color, "bg_color": bg_color, "motto": motto, "rules": rules.duplicate(), "deeds": deeds.duplicate(),
 		"stew_until": stew_until, "supplies": supplies.duplicate(true)}
 
 
@@ -147,6 +150,8 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	var clan := new()
 	clan.name = str(data["name"])
 	clan.icon = str(data.get("icon", "")) if str(data.get("icon", "")) in ICONS else ICONS[0]
+	clan.icon_color = str(data.get("icon_color", clan.icon_color)) if str(data.get("icon_color", "")).is_valid_html_color() else clan.icon_color
+	clan.bg_color = str(data.get("bg_color", clan.bg_color)) if str(data.get("bg_color", "")).is_valid_html_color() else clan.bg_color
 	clan.motto = str(data.get("motto", ""))
 	clan.rules = _counts(data.get("rules", {}), RULES)
 	var saved := _counts(data.get("deeds", {}), POINTS)
