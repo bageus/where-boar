@@ -48,7 +48,7 @@ const INTERIORS: Array[Dictionary] = [
 	{"floor": 0.05, "rx": 1.45, "rz": 1.9, "cz": -0.15, "hearth": 0.4, "chest": Vector2(2.1, 4.1)},
 	{"floor": 0.05, "rx": 2.3, "rz": 2.3, "cz": -0.1, "hearth": 0.45, "chest": Vector2(2.8, 4.7)},
 	{"floor": 0.61, "rx": 2.9, "rz": 2.9, "cz": 0.0, "hearth": 0.5, "chest": Vector2(5.2, 4.3)},
-	{"floor": 0.40, "rx": 3.1, "rz": 3.1, "cz": 0.0, "hearth": 0.5, "chest": Vector2(5.0, 3.6)},
+	{"floor": 0.40, "rx": 3.1, "rz": 3.1, "cz": 0.0, "hearth": 0.5, "chest": Vector2(5.0, 3.3)},
 ]
 ## Where the hearth's centre is in the cauldron model's units.
 const HEARTH_CENTRE := Vector3(0.0, 0.0, -0.28)
