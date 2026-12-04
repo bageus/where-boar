@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 		_refresh()
 
 
-func set_enabled(on: bool) -> void:
+func set_enabled(_on: bool) -> void:
 	_tips = false  # loot descriptions are not shown (owner decision)
 	_refresh()
 

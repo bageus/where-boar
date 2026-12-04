@@ -145,12 +145,12 @@ func loot_counts() -> Dictionary:
 ## True while one more bird of this kind fits: this trip's catch plus the cages stay under BIRD_CAP.
 func bird_room(animal_id: String) -> bool:
 	var base := animal_id.trim_prefix("golden_")
-	var total := 0
+	var caught := 0
 	for source: Dictionary in [helpers_caught, cages]:
 		for id: String in source:
 			if id.trim_prefix("golden_") == base:
-				total += source[id]
-	return total < BIRD_CAP.get(base, 1000)
+				caught += source[id]
+	return caught < BIRD_CAP.get(base, 1000)
 
 
 ## A kiwi's find goes straight into the pockets, beside the hunter's own room (issue #82).

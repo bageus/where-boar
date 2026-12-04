@@ -68,6 +68,10 @@ func show_interact(on: bool, label := "") -> void:
 
 func show_health(value: int, top: int) -> void:
 	$Health.max_value = top
+	# Meals raise the maximum: the bar grows with it (300 px per 100 health) so the buff is visible.
+	var half := 1.5 * top
+	$Health.offset_left = -half
+	$Health.offset_right = half
 	$Health.value = value
 
 

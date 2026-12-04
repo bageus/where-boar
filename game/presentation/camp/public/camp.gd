@@ -285,7 +285,7 @@ func planning_removable(node: Node) -> bool:
 func _fill_pen() -> void:
 	var pens: Node3D = get_node_or_null("Stations/Pens")  # a saved plan may have removed the pen
 	var cages: Node3D = get_node_or_null("Stations/Cages")
-	for animal_id in PEN_ANIMALS if cages else []:
+	for animal_id: String in (PEN_ANIMALS.keys() if cages else []):
 		for i in mini(progress.helpers.get(animal_id, 0), CAGE_X.size()):
 			var animal: CharacterBody3D = PEN_ANIMALS[animal_id].instantiate()
 			animal.process_mode = Node.PROCESS_MODE_DISABLED
