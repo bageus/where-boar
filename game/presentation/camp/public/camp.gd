@@ -13,6 +13,10 @@ signal rebuild_requested  ## a disbanded clan took its tent (#95)
 const BakedShadow = preload("res://game/core/baked_shadow/public/baked_shadow.gd")
 const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
 const BoarTypes = preload("res://game/features/boar/public/boar_types.gd")
+const QuestTracker = preload("res://game/core/hud/public/quest_tracker.gd")
+const SideLists = preload("res://game/core/hud/public/side_lists.gd")
+const Buffs = preload("res://game/features/settlement/public/buffs.gd")
+const Hunt = preload("res://game/features/hunt/public/hunt.gd")
 const ItemIcons = preload("res://game/features/settlement/public/item_icons.gd")
 const Progress = preload("res://game/features/settlement/public/progress.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
@@ -148,6 +152,11 @@ func _ready() -> void:
 	add_child(DayNight.new())
 	hunter.interacted.connect(_on_interacted)
 	$Hud/Minimap.hunter = hunter
+	# Same lists as on a hunt (#133 #139): active quests top-left, buffs under the progress block; no loot in camp.
+	var tracker := QuestTracker.new()
+	tracker.entries = func() -> Array: return progress.quests.active(progress.materials, Hunt.new(), false)
+	$Hud.add_child(tracker)
+	SideLists.attach($Hud, 390.0, Callable(), func() -> Array: return Buffs.of(progress, int(Time.get_unix_time_from_system())))
 	hunter.equip(progress.hunt_items())
 	_shop.progress = progress
 	_shop.purchased.connect(_on_purchased)

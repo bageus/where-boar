@@ -1,16 +1,10 @@
 extends Control
 
-## Active quests in the top-left corner of the hunt and gathering maps (owner, 2026-11-23): the map's own kind
+## Active quests in the top-left corner of camp, hunt and gathering (owner, 2026-11-23, #133): the scene's own kind
 ## of quest first. A quest that just got done flashes a banner in the centre; the reward waits at the board.
 
-const QuestBoard = preload("res://game/features/settlement/public/quest_board.gd")
-
-## Set before the node enters the tree.
-var board: QuestBoard
-var materials: Dictionary = {}
-var hunting := true
-## The map, which owns `hunt` (the hunt map replaces it when the boars are spawned).
-var map: Node
+## Set before the node enters the tree: returns [{"text", "have", "amount"}], e.g. QuestBoard.active(...).
+var entries: Callable
 
 var _list := Label.new()
 var _banner := VBoxContainer.new()
@@ -34,7 +28,7 @@ func _ready() -> void:
 	_banner.add_child(_line("Quest complete!", 64, Color(1.0, 0.85, 0.2)))
 	_banner.add_child(_line("Congratulations, great job!", 30, Color(0.5, 1.0, 0.6)))
 	_banner.add_child(_line("Collect your reward at the quest board", 24, Color.WHITE))
-	for entry in _entries():
+	for entry in entries.call():
 		_done[entry["text"]] = entry["have"] >= entry["amount"]  # already met on entry: no banner
 	_refresh()
 
@@ -46,13 +40,9 @@ func _process(delta: float) -> void:
 		_refresh()
 
 
-func _entries() -> Array[Dictionary]:
-	return board.active(materials, map.hunt, hunting)
-
-
 func _refresh() -> void:
 	var lines := PackedStringArray()
-	for entry in _entries():
+	for entry in entries.call():
 		var met: bool = entry["have"] >= entry["amount"]
 		if met and not _done.get(entry["text"], false):
 			_celebrate()

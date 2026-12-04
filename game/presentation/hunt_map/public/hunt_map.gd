@@ -9,7 +9,9 @@ const BoarModel = preload("res://game/features/boar/public/boar_model.gd")
 const CompanionRules = preload("res://game/features/companions/public/companion_rules.gd")
 const RoosterScene = preload("res://game/features/companions/public/rooster_driver.tscn")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
-const QuestTracker = preload("res://game/presentation/hunt_map/hud/quest_tracker.gd")
+const QuestTracker = preload("res://game/core/hud/public/quest_tracker.gd")
+const SideLists = preload("res://game/core/hud/public/side_lists.gd")
+const ItemIcons = preload("res://game/features/settlement/public/item_icons.gd")
 const SfxLoop = preload("res://game/core/sfx/public/sfx_loop.gd")
 const HuntMusic = preload("res://game/presentation/hunt_map/props/hunt_music.gd")
 const ShoutWaveScene = preload("res://game/presentation/hunt_map/props/shout_wave.tscn")
@@ -107,6 +109,8 @@ func _enter_tree() -> void:
 ## The camp's quest board and materials, injected before the map enters the tree (null: no list).
 var quests: RefCounted
 var materials: Dictionary = {}
+## Injected: returns the buffs and debuffs to list under the loot (#139).
+var buffs := Callable()
 
 
 func _ready() -> void:
@@ -137,6 +141,8 @@ func _ready() -> void:
 	for g in groups:
 		total += GROUP_SIZES[g]
 	hunt = Hunt.new(total)
+	hunt.stock = materials
+	hunt.cages = helpers
 	hunt.invasion = Hunt.Invasion.new(hunts_done if InvasionDirector.available() else 0, randf(), randf(), randf())
 	for g in groups:
 		_spawn_group(GROUP_SIZES[g], spawns[g].position, zones, g == 0)
@@ -159,7 +165,7 @@ func _ready() -> void:
 			var at := Vector2(spot.position.x, spot.position.z) + Vector2.from_angle(randf() * TAU) * randf_range(1.0, WILD_SPREAD)
 			animal.position = Vector3(at.x, _terrain.height_at(at.x, at.y) + 0.3, at.y)
 			_add_wild(animal)
-	hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, false, hunt, _on_helper_caught))
+	hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, false, hunt, _on_helper_caught, _on_bird_refused))
 	hunt.pocket_bonus = items.get("item_up_backpack", 0)
 	_hunter.equip(items)
 	_hunter.health.blessing = blessing
@@ -268,6 +274,8 @@ func _batch_props() -> void:
 
 func _add_wild(animal: CharacterBody3D) -> void:
 	animal.caught.connect(_on_helper_caught)
+	animal.room = hunt.bird_room
+	animal.refused.connect(_on_bird_refused)
 	animal.killed.connect(func(animal_id: String) -> void: _announce("Killed a %s" % animal_id))
 	$Wild.add_child(animal)
 
@@ -406,6 +414,10 @@ func summon(animal_id: String) -> void:
 	_show_goal()
 
 
+func _on_bird_refused(animal_id: String) -> void:
+	_announce("No room for more %ss in the cages" % animal_id.replace("_", " "))
+
+
 func _on_helper_caught(animal_id: String) -> void:
 	hunt.helpers_caught[animal_id] = hunt.helpers_caught.get(animal_id, 0) + 1
 	_announce("Caught a %s for the pen" % animal_id.replace("_", " "))
@@ -434,7 +446,7 @@ func _on_outcome(type_id: String, kind: int, wounded: bool, leader := false) -> 
 	_announce("%s %s" % [type.display_name if type else type_id, verb])
 	if invaded:
 		_invasion.start(hunt.invasion.size, hunt.invasion.mode)
-		hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, true, hunt, _on_helper_caught) if hunt.invasion.undead() else [])  # crows, #85
+		hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, true, hunt, _on_helper_caught, _on_bird_refused) if hunt.invasion.undead() else [])  # crows, #85
 		_announce("Terminators are coming! Fight, or run back to camp" if not hunt.invasion.undead() else
 				"The dead rise from the earth! Only enchanted weapons hurt them: run back to camp")
 	elif leader and kind == BoarOutcome.Kind.CAPTURED and not hunt.invasion.started:
@@ -514,7 +526,7 @@ func _gather() -> void:
 		_hunter.show_gain("Can't carry more %s" % name_.to_lower())
 		return
 	gatherables.remove(found)
-	_hunter.show_gain("+1 %s (%d/%d)" % [name_, hunt.gathered[material_id], Hunt.POCKET[material_id]])
+	_hunter.show_gain("+1 %s (%d/%d)" % [name_, hunt.carried(material_id), Hunt.pocket_of(material_id, hunt.pocket_bonus)])
 	Sfx.play(_hunter, "rustle", -6.0)
 
 
@@ -619,10 +631,9 @@ func stats_text() -> String:
 
 
 func _show_quests() -> void:
+	SideLists.attach($Hud, 226.0, func() -> Array: return ItemIcons.entries(hunt.loot_counts()), buffs)
 	if quests == null:
 		return
 	var tracker := QuestTracker.new()
-	tracker.board = quests
-	tracker.materials = materials
-	tracker.map = self
+	tracker.entries = func() -> Array: return quests.active(materials, hunt, true)
 	$Hud.add_child(tracker)

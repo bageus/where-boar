@@ -9,7 +9,9 @@ const SfxLoop = preload("res://game/core/sfx/public/sfx_loop.gd")
 const SfxScatter = preload("res://game/core/sfx/public/sfx_scatter.gd")
 const AmbientMusic = preload("res://game/core/sfx/public/ambient_music.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
-const QuestTracker = preload("res://game/presentation/hunt_map/hud/quest_tracker.gd")
+const QuestTracker = preload("res://game/core/hud/public/quest_tracker.gd")
+const SideLists = preload("res://game/core/hud/public/side_lists.gd")
+const ItemIcons = preload("res://game/features/settlement/public/item_icons.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
 const BoarScene = preload("res://game/features/boar/public/boar_body.tscn")
 const BoarTypes = preload("res://game/features/boar/public/boar_types.gd")
@@ -48,8 +50,12 @@ var _cliffs: Array[Vector3] = []
 ## The camp's quest board and materials, injected before the map enters the tree.
 var quests: RefCounted
 var materials: Dictionary = {}
+## Injected: returns the buffs and debuffs to list under the loot (#139).
+var buffs := Callable()
 ## Birds caught over all time (Progress.bird_stats), injected: they decide which rare birds may appear (issues #81-#86).
 var bird_stats: Dictionary = {}
+## Birds in the camp cages (they use up the room, #134).
+var helpers: Dictionary = {}
 ## Injected: the planned layout (planning mode, issues #29, #45) and planning mode itself (no hunter, no HUD).
 var layout: Dictionary = {}
 var planning := false
@@ -82,8 +88,10 @@ func _ready() -> void:
 		node.position.y = _terrain.height_at(node.position.x, node.position.z) + 0.1
 	_find_cliffs()
 	_ambience()
+	hunt.stock = materials
+	hunt.cages = helpers
 	_spawn_birds()
-	hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, false, hunt, _on_bird_caught))
+	hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, false, hunt, _on_bird_caught, _on_bird_refused))
 	_spawn_strays()
 	hunt.pocket_bonus = items.get("item_up_backpack", 0)
 	_hunter.equip(items)
@@ -97,12 +105,10 @@ func _ready() -> void:
 	$Hud/Minimap.hunter = _hunter
 	$Hud/Minimap.return_point = Vector2($ReturnPoint.position.x, $ReturnPoint.position.z)
 	_show_goal()
+	SideLists.attach($Hud, 226.0, func() -> Array: return ItemIcons.entries(hunt.loot_counts()), buffs)
 	if quests != null:
 		var tracker := QuestTracker.new()
-		tracker.board = quests
-		tracker.materials = materials
-		tracker.hunting = false
-		tracker.map = self
+		tracker.entries = func() -> Array: return quests.active(materials, hunt, false)
 		$Hud.add_child(tracker)
 
 
@@ -120,8 +126,14 @@ func _spawn_birds() -> void:
 			var at := Vector2(spot.x, spot.z) + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.0, WILD_SPREAD)
 			animal.position = Vector3(at.x, _terrain.height_at(at.x, at.y) + 0.3, at.y)
 			animal.caught.connect(_on_bird_caught)
+			animal.room = hunt.bird_room
+			animal.refused.connect(_on_bird_refused)
 			animal.killed.connect(func(animal_id: String) -> void: _hunter.show_gain("Killed a %s" % animal_id))
 			$Wild.add_child(animal)
+
+
+func _on_bird_refused(animal_id: String) -> void:
+	_hunter.show_gain("No room for more %ss in the cages" % animal_id.replace("_", " "))
 
 
 func _on_bird_caught(animal_id: String) -> void:
@@ -223,8 +235,8 @@ func _on_interacted() -> void:
 		_hunter.show_gain("Can't carry more %s" % name_.to_lower())
 		return
 	gatherables.remove(found)
-	_hunter.show_gain("+1 %s (%d/%d)" % [name_, hunt.gathered[material_id], Hunt.POCKET[material_id]])
-	if hunt.gathered[material_id] >= Hunt.POCKET[material_id]:
+	_hunter.show_gain("+1 %s (%d/%d)" % [name_, hunt.carried(material_id), Hunt.pocket_of(material_id, hunt.pocket_bonus)])
+	if hunt.carried(material_id) >= Hunt.pocket_of(material_id, hunt.pocket_bonus):
 		Sfx.ui(self, "music_ritual", -4.0, "Music")  # a pocket is full: a drum phrase (issue #107)
 	Sfx.play(_hunter, "rustle", -6.0)
 	_show_goal()
@@ -250,7 +262,7 @@ func _show_goal() -> void:
 func stats_text() -> String:
 	var lines := PackedStringArray()
 	for material_id: String in Hunt.POCKET:
-		lines.append("%s: %d/%d" % [ShopCatalog.MATERIAL_NAMES[material_id], hunt.gathered.get(material_id, 0), Hunt.POCKET[material_id]])
+		lines.append("%s: %d/%d" % [ShopCatalog.MATERIAL_NAMES[material_id], hunt.carried(material_id), Hunt.pocket_of(material_id, hunt.pocket_bonus)])
 	return "\n".join(lines)
 
 

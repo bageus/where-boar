@@ -14,6 +14,7 @@ const BoarHitbox = preload("res://game/features/boar/public/boar_hitbox.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 const UiSounds = preload("res://game/core/sfx/public/ui_sounds.gd")
 const Progress = preload("res://game/features/settlement/public/progress.gd")
+const Buffs = preload("res://game/features/settlement/public/buffs.gd")
 const Shaman = preload("res://game/features/settlement/public/shaman.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
 const SaveStore = preload("res://game/infrastructure/save/public/save_store.gd")
@@ -188,6 +189,10 @@ func _save() -> void:
 	save_store.save_data(progress.to_dict())
 
 
+func _buffs() -> Array:
+	return Buffs.of(progress, int(Time.get_unix_time_from_system()))
+
+
 func start_hunt() -> void:
 	var map := MapScene.instantiate()
 	map.layout = _layout("hunt")
@@ -196,6 +201,7 @@ func start_hunt() -> void:
 	map.bird_stats = progress.bird_stats
 	map.quests = progress.quests
 	map.materials = progress.materials
+	map.buffs = _buffs
 	map.companion = progress.companion
 	map.first_hunt = progress.hunts == 0
 	map.hunts_done = progress.hunts
@@ -218,9 +224,11 @@ func start_gather() -> void:
 	var map := GatherScene.instantiate()
 	map.layout = _layout("gather")
 	map.items = progress.hunt_items()
+	map.helpers = progress.helpers
 	map.bird_stats = progress.bird_stats
 	map.quests = progress.quests
 	map.materials = progress.materials
+	map.buffs = _buffs
 	if progress.paint.has("mount"):
 		map.mount_paint = Color(ShopCatalog.PAINTS[progress.paint["mount"]]["color"])
 	map.hunt_ended.connect(_show_results, CONNECT_DEFERRED)

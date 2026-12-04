@@ -13,6 +13,7 @@
     "core.clouds",
     "core.sfx",
     "core.minimap",
+    "core.hud",
     "features.boar",
     "features.companions",
     "features.hunt",

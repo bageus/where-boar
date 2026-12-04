@@ -10,6 +10,8 @@ const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 signal caught(animal_id: String)
 ## Fact: a weapon killed this animal (owner, 2026-10-27); nothing goes to the pen.
 signal killed(animal_id: String)
+## Fact: the net or a hand reached it but the cages have no room for its kind (#135).
+signal refused(animal_id: String)
 
 # ASSUMPTION numbers (D013): slower than a sprinting hunter (7 m/s).
 const WANDER_SPEED := 1.0
@@ -37,6 +39,8 @@ const ALIASES := {"idle": ["idle", "Perch"], "walk": ["walk", "Walk", "Fly"], "r
 ## Model scenes; one is picked when the animal is made.
 @export var models: Array[PackedScene] = []
 
+## Injected by the map: animal_id -> whether the cages have room for one more.
+var room := func(_id: String) -> bool: return true
 ## Injected by the map.
 var hunter: Node3D
 ## Rare birds (RareBirds): speed factor, sound of the plain bird, model look, a perched bird sits still until the
@@ -102,6 +106,9 @@ func spear_hit(_amount: int) -> void:
 
 ## Same entry point the net uses on boars.
 func net_hit() -> void:
+	if not room.call(animal_id):
+		refused.emit(animal_id)
+		return
 	caught.emit(animal_id)
 	queue_free()
 

@@ -33,6 +33,16 @@ static func of(item_id: String) -> Texture2D:
 	return load(path) if path != "" else null
 
 
+## id -> count as the loot list rows [{"icon", "text"}]; ids without an icon show their name.
+static func entries(counts: Dictionary) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for id: String in counts:
+		if counts[id] > 0:
+			var name_: String = ShopCatalog.MATERIAL_NAMES.get(id, id.trim_prefix("item_").replace("_", " ").capitalize())
+			rows.append({"icon": of(id), "text": "%d" % counts[id] if of(id) else "%s %d" % [name_, counts[id]]})
+	return rows
+
+
 ## "[img]" for a RichTextLabel, empty when item_id has no icon.
 static func bbcode(item_id: String, size := 28) -> String:
 	var icon := of(item_id)

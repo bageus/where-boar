@@ -1,0 +1,11 @@
+{
+  "id": "core.hud",
+  "layer": "core",
+  "purpose": "HUD widgets shared by camp, hunt and gathering: active quests top-left, loot by type and buffs/debuffs under the minimap (data comes in through callables).",
+  "state_owner": [],
+  "public_api": [
+    "public/quest_tracker.gd",
+    "public/side_lists.gd"
+  ],
+  "dependencies": []
+}

@@ -16,6 +16,8 @@
     "features.boar",
     "features.hunter",
     "features.settlement",
-    "features.companions"
+    "features.companions",
+    "core.hud",
+    "features.hunt"
   ]
 }

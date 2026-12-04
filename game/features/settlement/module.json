@@ -13,7 +13,8 @@
     "public/hunt_lobby.gd",
     "public/clan.gd",
     "public/trophies.gd",
-    "public/shaman.gd"
+    "public/shaman.gd",
+    "public/buffs.gd"
   ],
   "dependencies": [
     "features.boar",

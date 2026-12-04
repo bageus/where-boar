@@ -13,6 +13,12 @@ const POCKET := {"grass": 12, "stick": 12, "feather": 12, "poison_berry": 6, "da
 ## Extra room in every pocket from the backpack upgrade (#141).
 var pocket_bonus := 0
 
+## Birds one trip may bring to the cages, plain and golden together (#135); the cages' own birds count too (#134).
+const BIRD_CAP := {"rooster": 5, "turkey": 5, "kiwi": 3, "crow": 1, "falcon": 1}
+
+## Forest finds already in the camp stock and birds already in the cages: they use up the room (#134).
+var stock: Dictionary = {}
+var cages: Dictionary = {}
 ## Boars on the map when the hunt started.
 var total := 0
 var returned := false
@@ -112,10 +118,35 @@ static func pocket_of(material_id: String, bonus: int) -> int:
 ## Puts one find in the pockets; false (nothing taken) when that pocket is full or the find unknown.
 func gather(material_id: String) -> bool:
 	var have: int = gathered.get(material_id, 0)
-	if have >= pocket_of(material_id, pocket_bonus) + kiwi_room.get(material_id, 0):
+	if have + stock.get(material_id, 0) >= pocket_of(material_id, pocket_bonus) + kiwi_room.get(material_id, 0):
 		return false
 	gathered[material_id] = have + 1
 	return true
+
+
+## What the pockets hold of a find: this trip's plus the camp stock.
+func carried(material_id: String) -> int:
+	return gathered.get(material_id, 0) + stock.get(material_id, 0)
+
+
+## Everything picked up so far by id: forest finds, terminator metal, birds for the cages (loot list, #136).
+func loot_counts() -> Dictionary:
+	var all := gathered.duplicate()
+	for source: Dictionary in [invasion.loot, helpers_caught]:
+		for id: String in source:
+			all[id] = all.get(id, 0) + source[id]
+	return all
+
+
+## True while one more bird of this kind fits: this trip's catch plus the cages stay under BIRD_CAP.
+func bird_room(animal_id: String) -> bool:
+	var base := animal_id.trim_prefix("golden_")
+	var held := 0
+	for source: Dictionary in [helpers_caught, cages]:
+		for id: String in source:
+			if id.trim_prefix("golden_") == base:
+				held += source[id]
+	return held < BIRD_CAP.get(base, 1000)
 
 
 ## A kiwi's find goes straight into the pockets, beside the hunter's own room (issue #82).

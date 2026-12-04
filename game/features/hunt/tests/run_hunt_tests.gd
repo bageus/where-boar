@@ -19,6 +19,7 @@ func _init() -> void:
 	failures += _check(_undead_modes(), "half the invasions are skeletons or zombies, at most 8, and they stay")
 	failures += _check(_invasion_sizes(), "2-30 terminators, more as hunts go on")
 	failures += _check(_hunt_waits_for_terminators(), "hunt goes on until the terminators are gone; kills drop metal")
+	failures += _check(_stock_and_cages_use_room(), "camp stock and caged birds use up the room of a trip (#134 #135)")
 	failures += _check(_pockets_have_limits(), "forest finds fill the pockets up to their limit; unknown finds are refused")
 	failures += _check(_downed_loses_half(), "downed hunter loses half of the hunt's loot and tusks")
 	print("hunt tests: %d failure(s)" % failures)
@@ -29,6 +30,15 @@ func _check(ok: bool, name: String) -> int:
 	if not ok:
 		push_error("FAIL: " + name)
 	return 0 if ok else 1
+
+
+func _stock_and_cages_use_room() -> bool:
+	var hunt := Hunt.new()
+	hunt.stock = {"larva": 3}
+	hunt.cages = {"kiwi": 2}
+	hunt.helpers_caught = {"golden_kiwi": 1}
+	return hunt.gather("larva") and not hunt.gather("larva") and not hunt.bird_room("kiwi") and hunt.bird_room("falcon") \
+			and hunt.carried("larva") == 4 and hunt.loot_counts() == {"larva": 1, "golden_kiwi": 1}
 
 
 func _pockets_have_limits() -> bool:

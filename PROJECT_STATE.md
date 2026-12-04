@@ -12,6 +12,7 @@ updated: 2026-12-04
 # Project State
 
 Shops and tavern batch (2026-12-04, #119 #120 #121 #141 #142): birds can be bought in the cages without a catch (rooster 20, turkey 30 tusks, ASSUMPTION) and the Take-on-hunt buttons stay; tavern rows show icons for warrior, healer, builder (trap setter), porter (placeholder drawn by `tools/make_tavern_icons.py`, replace with owner art); every hired crewman stays and a free Take button per hire picks who goes on the hunt (`Progress.crew_pick`, saved as `crewman`); bait rows show pull radius and lifetime (data moved from `bait.gd` into `ShopCatalog` `pull`/`lasts`); hunting hut Other tab sells 5 upgrades (backpack +1 pocket per find, quiver +1 arrow, pouch +1 stone, spear lashing +1 spear, bait pouch +1 bait slot; prices and maxes as the issue). Backpack bonus applies to hunt/gather pockets and the camp stock cap (`Hunt.pocket_bonus`), the kiwi's goals ignore it. Not checked live; hunter test keeps its 2 earlier failures, settlement its 1.
+Gathering and loot batch (2026-12-04, DONE): issues #136 #138 #134 #135 #139 #133 done in code (loot list by type, buffs list, camp quests, pocket and bird limits), not checked live; see ACTIVE_TASK.
 
 Camp small fixes batch (2026-12-04, P3-143, DONE): issues #113 #117 #118 #126 #90 #132 #140 done in code, not checked live; clan chests #127-#131 not done, the screenshots could not be opened from here.
 

@@ -23,14 +23,14 @@ const KIWI_DISTANCE := Vector2(8.0, 16.0)
 
 
 ## Rolls and places the birds; undead: the zombie/skeleton mode started (crows only). Returns the ids that appeared.
-static func spawn(map: Node3D, stats: Dictionary, undead: bool, hunt: RefCounted, on_caught: Callable) -> Array[String]:
+static func spawn(map: Node3D, stats: Dictionary, undead: bool, hunt: RefCounted, on_caught: Callable, on_refused := Callable()) -> Array[String]:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	return place(map, RareBirds.roll(stats, undead, rng), hunt, on_caught)
+	return place(map, RareBirds.roll(stats, undead, rng), hunt, on_caught, on_refused)
 
 
 ## Puts the given rare birds on the map.
-static func place(map: Node3D, ids: Array[String], hunt: RefCounted, on_caught: Callable) -> Array[String]:
+static func place(map: Node3D, ids: Array[String], hunt: RefCounted, on_caught: Callable, on_refused := Callable()) -> Array[String]:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var terrain: Node3D = map.get_node("Terrain")
@@ -50,6 +50,9 @@ static func place(map: Node3D, ids: Array[String], hunt: RefCounted, on_caught: 
 		bird.speed_mult = info["speed"]
 		bird.hunter = map.get_node("Hunter")
 		bird.caught.connect(on_caught)
+		bird.room = hunt.bird_room
+		if on_refused.is_valid():
+			bird.refused.connect(on_refused)
 		if id in RareBirds.PERCHERS:
 			bird.perched = true
 			bird.fly_radius = FALCON_FLY_RADIUS if id.ends_with("falcon") else RAVEN_FLY_RADIUS
