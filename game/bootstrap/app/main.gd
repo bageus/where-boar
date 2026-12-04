@@ -18,6 +18,7 @@ const Buffs = preload("res://game/features/settlement/public/buffs.gd")
 const Shaman = preload("res://game/features/settlement/public/shaman.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
 const SaveStore = preload("res://game/infrastructure/save/public/save_store.gd")
+const IntroScene = preload("res://game/presentation/menus/public/intro_screen.gd")
 const TutorialGuide = preload("res://game/core/tutorial/public/tutorial_guide.gd")
 const TutorialTexts = preload("res://game/features/settlement/public/tutorial_texts.gd")
 const Planner = preload("res://game/presentation/planning/public/planner.gd")
@@ -30,7 +31,7 @@ var save_store := SaveStore.new()
 var progress: Progress
 ## Settings live in their own file, apart from progress (section 18).
 var settings_store := _settings_store()
-var settings := {"quality": "high", "fov": 80.0, "mouse_sensitivity": 0.002, "camera_motion": true, "sfx_volume": 1.0, "music_volume": 1.0, "ambience_volume": 1.0, "ui_volume": 1.0, "character": "bearded", "time_of_day": "day", "brightness": 1.0, "tutorial": true}
+var settings := {"quality": "high", "fov": 80.0, "mouse_sensitivity": 0.002, "camera_motion": true, "sfx_volume": 1.0, "music_volume": 1.0, "ambience_volume": 1.0, "ui_volume": 1.0, "character": "bearded", "time_of_day": "day", "brightness": 1.0, "tutorial": true, "intro_done": false}
 var _pause: CanvasLayer
 ## Full-screen tint over everything: black below brightness 1, additive white above.
 var _dim := ColorRect.new()
@@ -127,7 +128,7 @@ func show_start() -> void:
 		settings["brightness"] = value / 100.0
 		settings_store.save_data(settings)
 		_apply_brightness())
-	start.get_node("%Start").pressed.connect(show_camp)
+	start.get_node("%Start").pressed.connect(show_intro_or_camp)
 	start.get_node("%Animations").pressed.connect(show_viewer)
 	start.get_node("%PlanHunt").pressed.connect(show_planning.bind("hunt"))
 	start.get_node("%PlanGather").pressed.connect(show_planning.bind("gather"))
@@ -176,13 +177,27 @@ func _layout(level_id: String) -> Dictionary:
 	return data
 
 
+## First entry (setting "intro_done" unset): welcome and hunter choice, then the camp with its tutorial.
+func show_intro_or_camp() -> void:
+	if settings["intro_done"] or progress.hunts > 0:
+		show_camp()
+		return
+	var intro := IntroScene.new()
+	_swap(intro)
+	intro.chosen.connect(func(kind: String) -> void:
+		settings["character"] = kind
+		settings["intro_done"] = true
+		settings_store.save_data(settings)
+		show_camp(), CONNECT_DEFERRED)
+
+
 func show_camp() -> void:
 	var camp := CampScene.instantiate()
 	camp.progress = progress
 	camp.layout = _layout("camp")
 	_swap(camp)
 	camp.hunter.apply_settings(settings)
-	var guide := _guide(camp, "camp", progress.hunts == 0)
+	var guide := _guide(camp, "camp")
 	camp.station_used.connect(func(id: String) -> void: guide.hint("station_" + id, TutorialTexts.station_steps(id)))
 	camp.purchased.connect(_save)
 	camp.rebuild_requested.connect(show_camp, CONNECT_DEFERRED)
@@ -246,11 +261,11 @@ func start_gather() -> void:
 
 
 ## Tutorial mode box of a level, with the mode's walkthrough; the setting is applied to it and the loot tips too.
-func _guide(level: Node, mode: String, first_time := false) -> Node:
+func _guide(level: Node, mode: String) -> Node:
 	var guide := TutorialGuide.new()
 	level.add_child(guide)
 	get_tree().call_group("tutorial", "set_enabled", settings["tutorial"])
-	guide.steps(TutorialTexts.intro(mode, first_time))
+	guide.steps(TutorialTexts.intro(mode))
 	return guide
 
 

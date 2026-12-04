@@ -7,7 +7,6 @@ const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.
 
 const SELL_LINE := " Press 'Sell resources' in its window: the loot you gathered sells for tusks."
 
-const WELCOME := "Welcome\nWelcome to the tribe! Your goal is to hunt boars and gather finds, then trade them for tusks in camp."
 const BAG := "Everything you gather or catch, on a hunt or in the woods, stays in your bag until you sell it or hand it in for a quest."
 
 const INTRO := {
@@ -55,12 +54,9 @@ const STATIONS := {
 }
 
 
-## The walkthrough steps of mode "camp", "hunt" or "gather"; the first ever entry to camp starts with a welcome.
-static func intro(mode: String, first_time := false) -> Array:
-	var steps: Array = INTRO[mode].duplicate()
-	if first_time and mode == "camp":
-		steps.push_front(WELCOME)
-	return steps
+## The walkthrough steps of mode "camp", "hunt" or "gather" (the welcome is the intro screen's).
+static func intro(mode: String) -> Array:
+	return INTRO[mode].duplicate()
 
 
 ## The description of a camp object, "" for one with none.

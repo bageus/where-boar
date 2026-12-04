@@ -36,7 +36,6 @@ func _run() -> void:
 	for id: String in ShopCatalog.SELL:
 		if TutorialTexts.STATIONS.has(id):
 			failures += _check("Sell resources" in TutorialTexts.station(id), "selling shop %s explains selling" % id)
-	failures += _check(TutorialTexts.intro("camp", true).size() == TutorialTexts.intro("camp").size() + 1, "first visit adds a welcome")
 	print("tutorial tests: %d failure(s)" % failures)
 	quit(1 if failures else 0)
 
