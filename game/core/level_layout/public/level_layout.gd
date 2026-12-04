@@ -55,7 +55,8 @@ static func apply_moved(root: Node, data: Dictionary, prefix: String) -> void:
 	for path: String in moved:
 		var node := root.get_node_or_null(path) as Node3D if path.begins_with(prefix) else null
 		if node:
-			node.set_meta(START_META, node.transform)
+			if not node.has_meta(START_META):  # a node built already moved keeps its true original
+				node.set_meta(START_META, node.transform)
 			node.transform = from_array(moved[path])
 
 

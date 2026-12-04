@@ -69,7 +69,7 @@ var planning := false
 
 ## The ground must take its planned heights and paint before it dresses itself in its own _ready.
 func _enter_tree() -> void:
-	$Terrain.apply_layout(layout)
+	$Terrain.apply_layout(layout, planning)
 
 
 func _ready() -> void:
@@ -276,6 +276,7 @@ func stats_text() -> String:
 func planning_targets() -> Array[Node]:
 	var nodes: Array[Node] = $Props.get_children()
 	nodes.append($ReturnPoint)
+	nodes.append_array($Terrain.planning_objects())
 	return nodes
 
 
@@ -301,4 +302,4 @@ func planning_decor() -> Array[Node]:
 
 
 func planning_removable(node: Node) -> bool:
-	return node.get_parent() == $Props
+	return node.get_parent() in [$Props, $Terrain.get_node_or_null("Scattered")]

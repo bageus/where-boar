@@ -96,6 +96,7 @@ var _see_through: Array[RID] = []
 
 func _ready() -> void:
 	_targets = level.planning_targets()
+	_removed.assign(level.layout.get("removed", []) if "layout" in level else [])  # earlier deletions stay on re-save
 	for node in _targets:
 		if node is Node3D and not node.has_meta(LevelLayout.START_META):
 			node.set_meta(LevelLayout.START_META, node.transform)

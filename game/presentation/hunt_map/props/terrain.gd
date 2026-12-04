@@ -60,6 +60,8 @@ const CLIFF_STEP := 10
 const Trunk = preload("res://game/presentation/hunt_map/props/trunk.gd")
 const RiverCourse = preload("res://game/presentation/hunt_map/props/river_course.gd")
 const Gatherables = preload("res://game/presentation/hunt_map/props/gatherables.gd")
+const CliffRocks = preload("res://game/presentation/hunt_map/props/cliff_rocks.gd")
+const ScatterEdits = preload("res://game/presentation/hunt_map/props/scatter_edits.gd")
 const STUMP := preload("res://assets/nature/meshes/peak/PeakStump1.res")
 ## Fallen trees and logs (owner, 2026-10-28).
 const LOGS: Array[Mesh] = [
@@ -113,6 +115,9 @@ var height_edits: Dictionary = {}
 var ground_paint: Dictionary = {}
 ## Injected before _ready: planned scattering, SCATTER key -> {"count": int, "seed": int} (planning mode, P3-104).
 var scatter_edits: Dictionary = {}
+## Planning mode: scattered trees, stumps, logs and cliff rocks are separate nodes; edits by "<kind>_<n>" (scatter_edits.gd).
+var planning := false
+var _object_edits: Dictionary = {}
 ## Injected before _ready: the river drawn in planning mode, {"points": [[x, z]], "half": metres} (P3-106); empty keeps the map's own.
 var river: Dictionary = {}
 ## Vegetation density: stumps, logs, trees, undergrowth and tall-grass patches times this, packed this much closer
@@ -140,7 +145,9 @@ static func short_grass_scale(x: float, z: float, rng: RandomNumberGenerator) ->
 
 
 ## Takes the planned layout (planning mode); the level calls this before the terrain enters the tree.
-func apply_layout(layout: Dictionary) -> void:
+func apply_layout(layout: Dictionary, planning_mode := false) -> void:
+	planning = planning_mode
+	_object_edits = ScatterEdits.read(layout, name)
 	height_edits = layout.get("heights", {})
 	ground_paint = layout.get("paint", {})
 	scatter_edits = layout.get("scatter", {})
@@ -148,6 +155,10 @@ func apply_layout(layout: Dictionary) -> void:
 
 
 ## How many of a SCATTER kind the ground places: the planned count, else the usual one times density.
+func planning_objects() -> Array[Node]:
+	return ScatterEdits.objects(self)
+
+
 func scatter_count(kind: String) -> int:
 	return int(scatter_edits[kind]["count"]) if scatter_edits.has(kind) else roundi(SCATTER[kind] * (1.0 if kind == "cliffs" else density))
 
@@ -175,12 +186,12 @@ func _ready() -> void:
 		if node != self and not is_ancestor_of(node):
 			_taken.append((node as Node3D).global_position)
 	var clear := CLEAR_RADIUS / sqrt(density)
-	var stumps := _scatter([STUMP], scatter_count("stumps"), Vector2(1.0, 1.4), false, _scatter_seed("stumps", 13), true, clear)
+	var stumps := _scatter([STUMP], scatter_count("stumps"), Vector2(1.0, 1.4), false, _scatter_seed("stumps", 13), true, clear, FERN_RANGE, "stumps")
 	for host: Array in stumps:  # tops of the stumps: perches for falcons and crows (issues #85, #86)
 		var box: AABB = (host[0] as Mesh).get_aabb()
 		perches.append(to_global((host[1] as Transform3D) * Vector3(box.get_center().x, box.end.y, box.get_center().z)))
-	var logs := _scatter(LOGS, scatter_count("logs"), Vector2(1.0, 1.4), false, _scatter_seed("logs", 14), true, clear)
-	var trees := _scatter(TREES, scatter_count("trees"), Vector2(6.0, 10.0), true, _scatter_seed("trees", 15), true, clear)
+	var logs := _scatter(LOGS, scatter_count("logs"), Vector2(1.0, 1.4), false, _scatter_seed("logs", 14), true, clear, FERN_RANGE, "logs")
+	var trees := _scatter(TREES, scatter_count("trees"), Vector2(6.0, 10.0), true, _scatter_seed("trees", 15), true, clear, FERN_RANGE, "trees")
 	_scatter(FERNS, scatter_count("ferns"), Vector2(1.0, 1.6), false, _scatter_seed("ferns", 16), false, 1.5 / sqrt(density))
 	var shrubs := _scatter(BUSHES, scatter_count("bushes"), Vector2(1.0, 1.5), false, _scatter_seed("bushes", 17), false, 2.5 / sqrt(density), BUSH_RANGE)
 	_plant_grass()
@@ -330,53 +341,15 @@ func _plant_grass() -> void:
 			_add_multimesh(WHEAT, wheat, centre, null, GRASS_RANGE + GRASS_CHUNK * 0.71)
 
 
-## Broad cliff walls half sunk into every steep stretch, so cliffs read as one rocky face.
-## Returns [mesh, Transform3D] of every cliff rock placed (moss grows on them, gatherables.gd).
 func _place_cliff_rocks() -> Array:
-	var w := _shape.map_width
-	var d := _shape.map_depth
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	var spots: Array = CLIFF_ROCKS.map(func(_m: Mesh) -> Array[Transform3D]: return [] as Array[Transform3D])
-	var hulls: Array = CLIFF_ROCKS.map(func(m: Mesh) -> Shape3D: return m.create_convex_shape(true, true))
-	for cj in range(1, d - 2, CLIFF_STEP):
-		for ci in range(1, w - 2, CLIFF_STEP):
-			var best := Vector2i(-1, -1)
-			var best_y := ROCK_NORMAL_Y
-			for j in range(cj, mini(cj + CLIFF_STEP, d - 1)):
-				for i in range(ci, mini(ci + CLIFF_STEP, w - 1)):
-					var ny := _normal(i, j).y
-					if ny < best_y:
-						best_y = ny
-						best = Vector2i(i, j)
-			if best.x < 0:
-				continue
-			var k := rng.randi() % CLIFF_ROCKS.size()
-			var box := CLIFF_ROCKS[k].get_aabb()
-			var size := rng.randf_range(16.0, 22.0) / box.size.x
-			var x := best.x - (w - 1) * 0.5
-			var z := best.y - (d - 1) * 0.5
-			var down := _normal(best.x, best.y)  # the wall's face (+z) looks down the slope
-			var rot := Basis(Vector3.UP, atan2(down.x, down.z) + rng.randf_range(-0.2, 0.2)).scaled(Vector3.ONE * size)
-			var spot := Transform3D(rot, Vector3(x, height_at(x, z) - box.size.y * size * 0.45, z))
-			spots[k].append(spot)
-			var shape := CollisionShape3D.new()
-			shape.shape = hulls[k]
-			shape.transform = spot
-			add_child(shape)
-	var placed := []
-	for k in CLIFF_ROCKS.size():
-		_add_multimesh(CLIFF_ROCKS[k], spots[k], Vector3.ZERO, null, 0.0)
-		for spot: Transform3D in spots[k]:
-			placed.append([CLIFF_ROCKS[k], spot])
-	return placed
+	return CliffRocks.place(self)
 
 
 ## Puts count copies of meshes on open grass, clear of everything else by clear metres. A solid one gets a
 ## collision shape on this body: a box for stumps and logs, a trunk for trees (fit_height: size_range is the
 ## height, else a scale). The rest (ferns) are drawn only near the camera, like grass.
 func _scatter(meshes: Array[Mesh], count: int, size_range: Vector2, fit_height: bool, rng_seed: int,
-		solid := true, clear := CLEAR_RADIUS, draw_range := FERN_RANGE) -> Array:
+		solid := true, clear := CLEAR_RADIUS, draw_range := FERN_RANGE, kind := "") -> Array:
 	var placed_spots := []  # [mesh, Transform3D] of everything placed
 	var w := _shape.map_width
 	var d := _shape.map_depth
@@ -408,8 +381,11 @@ func _scatter(meshes: Array[Mesh], count: int, size_range: Vector2, fit_height: 
 		var foot_at := at + turn * foot * size
 		# A model whose lowest vertex is above its origin (some oaks) is lowered by that much too.
 		at.y = lowest_under(foot_at.x, foot_at.z, foot_r) - 0.15 - (box.position.y * size if fit_height else 0.0)
-		var spot := Transform3D(turn.scaled(Vector3.ONE * size), at)
-		spots[k].append(spot)
+		var original := Transform3D(turn.scaled(Vector3.ONE * size), at)
+		var edit: Variant = _object_edits.get("%s_%d" % [kind, placed - 1])  # planned move (Transform3D) or delete (false)
+		if edit is bool:
+			continue
+		var spot: Transform3D = edit if edit is Transform3D else original
 		placed_spots.append([meshes[k], spot])
 		# No grass inside the footprint (a tree: its trunk), turned with the model.
 		var reach := ceili(maxf(box.size.x, box.size.z) * size * 0.5)
@@ -419,6 +395,10 @@ func _scatter(meshes: Array[Mesh], count: int, size_range: Vector2, fit_height: 
 				var local := spot.affine_inverse() * Vector3(at.x + di, at.y, at.z + dj) - box.get_center()
 				if absf(local.x) < half.x + 0.3 / size and absf(local.z) < half.y + 0.3 / size:
 					_blocked[Vector2i(i + di, j + dj)] = true
+		if planning and kind != "":
+			ScatterEdits.make_prop(self, "%s_%d" % [kind, placed - 1], meshes[k], spot, original, fit_height)
+			continue
+		spots[k].append(spot)
 		if not solid:
 			continue
 		var shape := CollisionShape3D.new()

@@ -108,7 +108,7 @@ var planning := false
 
 ## The ground must take its planned heights before it dresses itself in its own _ready.
 func _enter_tree() -> void:
-	$Terrain.apply_layout(layout)
+	$Terrain.apply_layout(layout, planning)
 
 
 ## The camp's quest board and materials, injected before the map enters the tree (null: no list).
@@ -204,6 +204,7 @@ func _ready() -> void:
 func planning_targets() -> Array[Node]:
 	var nodes: Array[Node] = $Props.get_children() + $EscapeZones.get_children()
 	nodes.append_array([$ReturnPoint, $Bridge])
+	nodes.append_array($Terrain.planning_objects())
 	return nodes
 
 
@@ -242,7 +243,7 @@ func planning_decor() -> Array[Node]:
 
 ## Props and escape zones may go; the return point and the bridge only move.
 func planning_removable(node: Node) -> bool:
-	return node.get_parent() in [$Props, $EscapeZones]
+	return node.get_parent() in [$Props, $EscapeZones, $Terrain.get_node_or_null("Scattered")]
 
 
 func _batch_props() -> void:
