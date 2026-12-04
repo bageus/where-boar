@@ -340,7 +340,7 @@ func _process(delta: float) -> void:
 	hunter.point_at(reach, name_line, reach != null and _is_my_hut(reach))
 	if _hunt_left >= 0.0:
 		_hunt_left -= delta
-		_countdown.text = "The hunt starts in %d s: stay in the circle" % ceili(_hunt_left)
+		_countdown.text = "%s hunt starts in %d s: stay in the circle" % [_hunt_mode.capitalize() if _hunt_mode in ["clan", "private", "public"] else "The", ceili(_hunt_left)]
 		_countdown.add_theme_color_override("font_color", Color.WHITE)
 		if hunter.global_position.distance_to($Stations/StartHunt.global_position) > HUNT_CIRCLE:
 			# Leaving the circle cancels the countdown (issue #105); the red notice stays where the timer was.
