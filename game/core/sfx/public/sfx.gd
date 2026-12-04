@@ -31,7 +31,12 @@ static func stream(group: String) -> AudioStreamRandomizer:
 ## Loads every group now, so the first sound of a kind in play doesn't stall the frame decoding its files.
 static func preload_all() -> void:
 	for group in ResourceLoader.list_directory(ROOT):
-		stream(group.trim_suffix("/"))
+		var name_ := group.trim_suffix("/")
+		# A leftover folder with no OGG (stale .import files of deleted takes) is not a group.
+		for file in ResourceLoader.list_directory(ROOT + name_):
+			if file.get_extension() == "ogg":
+				stream(name_)
+				break
 
 
 ## One take of group heard at parent and moving with it, after delay seconds; heard up to max_distance metres.
