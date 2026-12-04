@@ -63,6 +63,8 @@ func eat_stew(now: int) -> bool:
 
 ## Counts a finished hunt's deeds.
 func add_hunt(hunt: RefCounted) -> void:
+	if not hunt.clan:  # only clan hunts are rated (#116)
+		return
 	var kills: int = hunt.count_all(BoarOutcome.Kind.DEAD)
 	var captures: int = hunt.count_all(BoarOutcome.Kind.CAPTURED)
 	deeds["hunts"] += 1 if kills + captures > 0 else 0

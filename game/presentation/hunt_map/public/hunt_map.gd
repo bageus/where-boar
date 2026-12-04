@@ -440,7 +440,17 @@ func _on_outcome(type_id: String, kind: int, wounded: bool, leader := false) -> 
 		_announce("The leader is caught: no terminators this hunt")
 	_show_goal()
 	if hunt.is_over():
-		_end()
+		if hunt.returned:
+			_end()
+		else:
+			_start_linger("Hunt complete! It ends in 20 s: collect the loot and arrows")  # #122
+
+
+## Keeps the map open LINGER_TIME seconds after the last boar so loot and arrows can be picked up.
+func _start_linger(message: String) -> void:
+	hunt.lingering = true
+	_linger_left = LINGER_TIME
+	_announce(message)
 
 
 func _on_undead_shrugged() -> void:
@@ -459,9 +469,7 @@ func _on_terminator_gone(killed: bool) -> void:
 	_show_goal()
 	if hunt.is_over():
 		if killed and not hunt.invasion.undead():
-			hunt.lingering = true  # let the player collect loot before the hunt closes
-			_linger_left = LINGER_TIME
-			_announce("All terminators down! The hunt ends in 20 s: collect the loot")
+			_start_linger("All terminators down! The hunt ends in 20 s: collect the loot")
 		else:
 			_end()
 

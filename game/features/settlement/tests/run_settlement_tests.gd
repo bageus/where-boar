@@ -173,6 +173,7 @@ func _clan_needs_hut_and_tent() -> bool:
 	var leader_no_hut := not progress.owns("item_hut") and not progress.buy("item_hut") and progress.hut_slot == -1
 	progress.clan.rules = {"hunts": 5}
 	var hunt := Hunt.new(3)
+	hunt.clan = true
 	hunt.record("common_brown", BoarOutcome.Kind.DEAD)
 	hunt.record("golden_tusk", BoarOutcome.Kind.CAPTURED)
 	hunt.invasion.record_terminator(true)

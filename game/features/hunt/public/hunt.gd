@@ -15,6 +15,8 @@ var total := 0
 var returned := false
 ## True during the loot countdown after the last terminator falls: the hunt stays open until it runs out.
 var lingering := false
+## A clan hunt: only these count for the clan rating (#116). Clan hunts need co-op, so nothing sets it yet.
+var clan := false
 ## A trip to the gathering woods (no boars): its finds count, but not as a hunt.
 var gathering := false
 ## item_id -> consumables (bait, traps) spent during the hunt.

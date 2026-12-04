@@ -54,7 +54,7 @@ const CHARGED_DAMAGE_SCALE := 2.0
 const CHARGED_RANGE_SCALE := 1.6
 const SLING_SPEED := 24.0
 const ARROW_MIN_SPEED := 3.0  # a click sheds the arrow 1-2 m away; arrows fall, so aim high at far targets (#34)
-const ARROW_SPEED := 40.0
+const ARROW_SPEED := 28.0  # range halved (#125): range ~ speed squared, 40 / sqrt(2)
 ## Throw speed caps (owner, 2026-10-28): range net < spear < sling < bow; charge cannot exceed them.
 const NET_SPEED := 10.0
 ## A net reaches at most 15 m on flat ground (owner, 2026-11-01): a 45° throw lands v²/g away, so the cap is sqrt(15 * 9.8).

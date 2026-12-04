@@ -19,14 +19,14 @@ var _left := 0.0
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_list.position = Vector2(20, 20)
 	_list.add_theme_font_size_override("font_size", 20)
 	_list.add_theme_constant_override("outline_size", 6)
 	_list.add_theme_color_override("font_outline_color", Color.BLACK)
 	add_child(_list)
-	_banner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_banner.alignment = BoxContainer.ALIGNMENT_CENTER
 	_banner.modulate.a = 0.0
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE

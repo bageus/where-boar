@@ -9,6 +9,8 @@ updated: 2026-12-04
 
 # Active Task
 
+Hunt batch (2026-12-04, #125 #123 #122 #124 #116): arrow speed 40 -> 28 (range halved); skeleton model and shown size -30%; hunt now lingers 20 s after the last boar too (loot, arrows); quest banner uses full-rect offsets so it is centred (cause not seen live, ASSUMPTION: zero offsets); clan rating counts only hunts with `Hunt.clan` (nothing sets it yet, clan hunts need co-op). Not checked live; Godot not run.
+
 Camp small fixes batch (2026-12-04, P3-143, issues #113 #118 #126 #90 #117 #132 #140): clan tent label reads "Your clan" under the name (#117); furniture is one world size in every clan tent, 0.456 m, shrunk only if the gap needs it (#118, `ClanTent.FURNITURE_WORLD`); brazier coals moved right 0.15 (#126, assumed +x is right); tavern oven flame wider (x/z 0.5) and 0.2 shallower (#90, assumed the deep side is -z); left hut shelf moved 0.12 forward off the back wall (#132); enchant weapons hidden from the shaman hut (`item_enchant` `hidden`, #140); object texts for the camp stations (`Camp.INFO`, #113, written in English). NOT DONE: chests in the clan tents (#127-#131), the screenshots are not reachable from here (403), so the direction is unknown. Nothing checked live.
 
 Unified HUD (2026-12-04): hunter HUD (health, stamina, weapon bar, bait/trap, water, prompts) was already one scene (`hunter.tscn`) in every mode; the top-right block differed. Camp now has the same minimap (hunter arrow) in the top-right slot as hunt and gathering, with its tusks/mount block moved to the same spot under it (y 188, as the hunt goal line). Minimap moved to `core/minimap` so both presentation modules can use it. Camp has no quest tracker top-left (its board shows the count in the world). Not checked live.

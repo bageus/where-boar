@@ -15,6 +15,8 @@ const MODELS := {
 }
 ## The models are about 3 m long as imported; this makes them about a large boar's size (ASSUMPTION).
 const MODEL_SCALE := 0.6
+## Skeleton is 30% smaller (#123); the zombie keeps its size.
+const SKELETON_SHRINK := 0.7
 ## The clips each undead has (the importer drops "_loop"); the skeleton has no wake-up, so it rises by a tween.
 const DEATH := {Undead.Kind.SKELETON: "Death_break_apart", Undead.Kind.ZOMBIE: "Death_down"}
 const WALK := "Walk"
@@ -60,7 +62,7 @@ func _ready() -> void:
 	_hitbox.add_child(shape)
 	add_child(_hitbox)
 	_model = MODELS[kind].instantiate()
-	_model.scale = Vector3.ONE * MODEL_SCALE
+	_model.scale = Vector3.ONE * MODEL_SCALE * (SKELETON_SHRINK if kind == Undead.Kind.SKELETON else 1.0)
 	add_child(_model)
 	_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_player.get_animation(WALK).loop_mode = Animation.LOOP_LINEAR
