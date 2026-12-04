@@ -85,6 +85,7 @@ func _ready() -> void:
 	_spawn_birds()
 	hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, false, hunt, _on_bird_caught))
 	_spawn_strays()
+	hunt.pocket_bonus = items.get("item_up_backpack", 0)
 	_hunter.equip(items)
 	_hunter.start_hunt()
 	if _hunter.mount_node() and mount_paint.a > 0.0:

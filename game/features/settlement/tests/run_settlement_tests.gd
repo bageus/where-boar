@@ -16,7 +16,8 @@ func _init() -> void:
 	failures += _check(_round_trip(), "progress survives to_dict/from_dict")
 	failures += _check(_bad_data_falls_back(), "malformed save data falls back to defaults")
 	failures += _check(_buy_weapon_once(), "a weapon is bought once for its price")
-	failures += _check(_one_crewman_at_a_time(), "hiring a warrior sends the trap setter home; the porter stays")
+	failures += _check(_one_crewman_at_a_time(), "all hires stay; the picked crewman is the only one on the hunt (#121)")
+	failures += _check(_birds_and_upgrades(), "birds can be bought uncaught, upgrades stack to their max (#119 #141)")
 	failures += _check(_lobby_picks_and_splits(), "the signpost sends the right players and splits a crowd into even hunts")
 	failures += _check(_pick_helper_from_pen(), "a helper in the pen can be taken on the hunt, one at a time")
 	failures += _check(_extra_spears_stop_at_two(), "spears stack to three, arrows come in packs, new games get the starter kit once")
@@ -217,8 +218,25 @@ func _one_crewman_at_a_time() -> bool:
 	var progress := Progress.new()
 	progress.tusks = 1000
 	var hired := progress.buy("item_porter") and progress.buy("item_trap_setter") and progress.buy("item_warrior")
-	return hired and progress.owns("item_warrior") and not progress.owns("item_trap_setter") \
-		and progress.team() == PackedStringArray(["Porter", "Warrior"])
+	var on_hunt := progress.hunt_items()
+	var first := hired and progress.owns("item_trap_setter") and progress.crew_pick() == "item_warrior" and on_hunt.has("item_warrior") \
+		and not on_hunt.has("item_trap_setter") and on_hunt.has("item_porter") \
+		and progress.team() == PackedStringArray(["Porter", "Trap setter", "Warrior"])
+	var again := Progress.from_dict(progress.to_dict())
+	return first and progress.buy("item_take_trap_setter") and progress.hunt_items().has("item_trap_setter") \
+		and not progress.hunt_items().has("item_warrior") and again.crew_pick() == "item_warrior" and not Progress.new().buy("item_take_healer")
+
+
+func _birds_and_upgrades() -> bool:
+	var progress := Progress.new()
+	progress.tusks = 10000
+	var bird: bool = progress.buy("item_buy_rooster") and progress.helpers.get("rooster", 0) == 1 and progress.tusks == 10000 - 20
+	for i in 9:
+		progress.buy("item_up_backpack")
+	progress.buy("item_up_bait_pouch")
+	return bird and progress.level("item_up_backpack") == 8 and progress.slot_cap("bait") == ShopCatalog.SLOTS["bait"] + 1 \
+		and Hunt.pocket_of("grass", 8) == 20 and Hunt.pocket_of("nothing", 8) == 0 \
+		and not Progress.new().buy("item_buy_turkey")
 
 
 func _lobby_picks_and_splits() -> bool:

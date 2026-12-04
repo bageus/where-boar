@@ -19,6 +19,9 @@ const FILES := {
 	# survival atlas (issue #62) and the feast sheet; the token medallion is the team pass for group hunts
 	"item_water_bag": "water_bag", "item_water": "water", "item_stew": "stew", "item_roast": "roast",
 	"item_feast": "feast", "item_team_pass": "token",
+	# tavern helpers (#120, tools/make_tavern_icons.py); the pick buttons share them
+	"item_warrior": "helper_warrior", "item_take_warrior": "helper_warrior", "item_healer": "helper_healer", "item_take_healer": "helper_healer",
+	"item_trap_setter": "helper_builder", "item_take_trap_setter": "helper_builder", "item_porter": "helper_porter",
 }
 
 

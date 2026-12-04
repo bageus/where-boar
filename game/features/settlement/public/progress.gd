@@ -28,6 +28,8 @@ var helpers: Dictionary = {}
 var hunts := 0
 ## Helper animal taken on the next hunt ("rooster", "turkey" or "" for the first one in the pen).
 var companion := ""
+## Tavern crewman picked for the next hunt (#121); "" takes the first one hired.
+var crewman := ""
 ## Saddled boar type ridden on the next hunt ("" for the first saddle bought; issue #16).
 var mount := ""
 ## Slotted item_id -> count packed for the hunt (issue #15); the rest of items stays in the gear box.
@@ -82,7 +84,7 @@ func add_hunt(hunt: Hunt, rng := RandomNumberGenerator.new()) -> void:
 		items[item_id] = items.get(item_id, 0) + hunt.invasion.loot[item_id]
 	for material_id in hunt.gathered:
 		# Camp stock is capped like the pockets (owner 2026-12-03); the surplus is lost. ASSUMPTION: cap = pocket size.
-		materials[material_id] = mini(materials.get(material_id, 0) + hunt.gathered[material_id], Hunt.POCKET.get(material_id, 0))
+		materials[material_id] = mini(materials.get(material_id, 0) + hunt.gathered[material_id], Hunt.pocket_of(material_id, level("item_up_backpack")))
 	for item_id in hunt.used_items:
 		items[item_id] = maxi(0, items.get(item_id, 0) - hunt.used_items[item_id])
 	_fit_carried()
@@ -113,13 +115,20 @@ func spend(cost: int) -> bool:
 ## Buys one catalog item; false when unknown, already owned (unique), locked or too expensive.
 func buy(item_id: String) -> bool:
 	var item: Dictionary = ShopCatalog.ITEMS.get(item_id, {})
-	if item.has("companion") or item.has("mount"):
+	if item.has("companion") or item.has("mount") or item.has("pick"):
 		if not unlocked(item_id):
 			return false
 		if item.has("mount"):
 			mount = item["mount"]
+		elif item.has("pick"):
+			crewman = item["pick"]
 		else:
 			companion = item["companion"]
+		return true
+	if item.has("bird"):  # a bought bird needs no catch (#119)
+		if not spend(ShopCatalog.price(item_id)):
+			return false
+		helpers[item["bird"]] = helpers.get(item["bird"], 0) + 1
 		return true
 	if item.is_empty() or sold_out(item_id) or not unlocked(item_id) or (forge_built() and item.has("donate")) \
 			or not has_parts(item_id) or not spend(ShopCatalog.price(item_id)):
@@ -133,10 +142,8 @@ func buy(item_id: String) -> bool:
 	if item.has("enchant"):  # a spell, not a thing: nothing goes into the pack
 		enchanted_until = int(Time.get_unix_time_from_system()) + item["enchant"]
 		return true
-	if item.get("crew", false):  # one crewman per hunt (issue #12)
-		for other in ShopCatalog.ITEMS:
-			if ShopCatalog.ITEMS[other].get("crew", false):
-				items.erase(other)
+	if item.get("crew", false):  # all hires stay, the newest goes along until another is picked (#121)
+		crewman = item_id
 	items[item_id] = mini(items.get(item_id, 0) + item.get("pack", 1), item.get("max", 1 << 30))
 	if item_id == "item_clan_tent":  # the hut became the tent: a clan leader owns no hut and cannot buy one
 		items.erase("item_hut")
@@ -154,6 +161,8 @@ func sold_out(item_id: String) -> bool:
 		return companion == item["companion"]
 	if item.has("mount"):
 		return riding() == item["mount"]
+	if item.has("pick"):
+		return crew_pick() == item["pick"]
 	var have: int = items.get(item_id, 0)
 	return (item.get("unique", false) and have > 0) or have >= item.get("max", 1 << 30)
 
@@ -236,6 +245,8 @@ func unlocked(item_id: String) -> bool:
 		return forge_built()
 	if ShopCatalog.ITEMS.get(item_id, {}).has("requires_item"):
 		return owns(ShopCatalog.ITEMS[item_id]["requires_item"])
+	if ShopCatalog.ITEMS.get(item_id, {}).has("pick"):
+		return owns(ShopCatalog.ITEMS[item_id]["pick"])
 	var animal: String = ShopCatalog.ITEMS.get(item_id, {}).get("companion", "")
 	if animal != "":
 		return helpers.get(animal, 0) > 0
@@ -281,13 +292,29 @@ func riding() -> String:
 	return ""
 
 
+## The crewman who goes on the next hunt: the picked one while hired, else the first hired; "" when none.
+func crew_pick() -> String:
+	if crewman != "" and owns(crewman):
+		return crewman
+	for item_id in ShopCatalog.ITEMS:
+		if ShopCatalog.ITEMS[item_id].get("crew", false) and owns(item_id):
+			return item_id
+	return ""
+
+
+## Levels bought of an upgrade (#141).
+func level(item_id: String) -> int:
+	return items.get(item_id, 0)
+
+
 ## A hired helper (porter or any tavern crewman) doubles the baits and traps taken (issue #15).
 func helped() -> bool:
 	return owns("item_porter") or ShopCatalog.ITEMS.keys().any(func(id: String) -> bool: return ShopCatalog.ITEMS[id].get("crew", false) and owns(id))
 
 
 func slot_cap(slot: String) -> int:
-	return ShopCatalog.HELPER_SLOTS.get(slot, ShopCatalog.SLOTS[slot]) if helped() else ShopCatalog.SLOTS[slot]
+	var base: int = ShopCatalog.HELPER_SLOTS.get(slot, ShopCatalog.SLOTS[slot]) if helped() else ShopCatalog.SLOTS[slot]
+	return base + (level("item_up_bait_pouch") if slot == "bait" else 0)
 
 
 ## Room used in a slot: pieces for baits and traps, kinds for the rest (all spears are one kind).
@@ -339,6 +366,9 @@ func hunt_items() -> Dictionary:
 	for item_id in items:
 		if ShopCatalog.ITEMS.get(item_id, {}).has("slot"):
 			taken[item_id] = carried.get(item_id, 0)
+		elif ShopCatalog.ITEMS.get(item_id, {}).get("crew", false):  # only the picked crewman goes
+			if item_id == crew_pick():
+				taken[item_id] = items[item_id]
 		elif not item_id.begins_with(SADDLE) or item_id == SADDLE + riding():
 			taken[item_id] = items[item_id]
 	if borrowed != "":
@@ -416,7 +446,7 @@ func owns(item_id: String) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"tusks": tusks, "caught": caught.duplicate(), "items": items.duplicate(), "helpers": helpers.duplicate(),
-		"pen": pen.duplicate(), "hunts": hunts, "kit": true, "start_topup": true, "companion": companion, "mount": mount,
+		"pen": pen.duplicate(), "hunts": hunts, "kit": true, "start_topup": true, "companion": companion, "crewman": crewman, "mount": mount,
 		"carried": carried.duplicate(), "materials": materials.duplicate(),
 		"hut_slot": hut_slot, "leaf_taken_at": leaf_taken_at, "hut_variant": hut_variant, "forge": forge, "quests": quests.to_dict(),
 		"clan": clan.to_dict() if clan else {}, "trophies": trophies.duplicate(), "blessed_until": blessed_until, "enchanted_until": enchanted_until,
@@ -444,10 +474,11 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	progress.pen = progress.pen.slice(maxi(0, progress.pen.size() - PEN_MAX))
 	progress.helpers = _counts(data.get("helpers", {}))
 	progress.companion = str(data.get("companion", ""))
+	progress.crewman = str(data.get("crewman", ""))
 	progress.mount = str(data.get("mount", ""))
 	progress.materials = _counts(data.get("materials", {}))
 	for material_id in progress.materials:  # saves from before the camp cap
-		progress.materials[material_id] = mini(progress.materials[material_id], Hunt.POCKET.get(material_id, 0))
+		progress.materials[material_id] = mini(progress.materials[material_id], Hunt.pocket_of(material_id, progress.level("item_up_backpack")))
 	var slot := int(data.get("hut_slot", -1))
 	var variant := int(data.get("hut_variant", -1))
 	if slot >= 0 and slot < 6 and variant >= 0 and variant < 5:

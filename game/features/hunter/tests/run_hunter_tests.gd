@@ -12,6 +12,7 @@ const Landing = preload("res://game/features/hunter/presentation/landing.gd")
 
 func _init() -> void:
 	var failures := 0
+	failures += _check(_upgrades_raise_caps(), "quiver, pouch and spear lashing raise the carry caps (#141)")
 	failures += _check(_sprint_drains_stamina(), "sprint drains stamina")
 	failures += _check(_walking_restores_stamina(), "walking restores stamina")
 	failures += _check(_empty_stamina_locks_sprint_until_recovered(), "empty stamina locks sprint until 20")
@@ -211,6 +212,13 @@ func _porter_and_any_trap() -> bool:
 	loadout.equip({"item_porter": 1, "item_cage": 1, "item_net": 9, "item_arrow": 30})
 	return loadout.nets == Loadout.NET_CAP + 2 and loadout.arrows == Loadout.ARROW_CAP + 6 \
 		and loadout.place_any_trap() == "item_cage" and loadout.place_any_trap() == ""
+
+
+func _upgrades_raise_caps() -> bool:
+	var loadout := Loadout.new()
+	loadout.equip({"item_up_quiver": 2, "item_up_pouch": 3, "item_up_spear_rack": 1, "item_spear": 9, "item_arrow": 99, "item_stone": 99})
+	return loadout.arrows == Loadout.ARROW_CAP + 2 and loadout.stones == Loadout.STONE_CAP + 3 \
+		and loadout.max_spears == Loadout.MAX_SPEARS + 1 and loadout.spears == Loadout.MAX_SPEARS + 1
 
 
 func _trap_carry_caps() -> bool:

@@ -114,13 +114,14 @@ func _item_rows() -> void:
 			continue
 		var button := Button.new()
 		var owned: bool = progress.sold_out(item_id)
-		var count: String = "" if item["unique"] or item.has("donate") else "  (have %d)" % progress.items.get(item_id, 0)
-		if item.has("requires_item") and not progress.unlocked(item_id):
-			continue  # the clan tent upgrade shows once the hut is bought
+		var have: int = progress.helpers.get(item["bird"], 0) if item.has("bird") else progress.items.get(item_id, 0)
+		var count: String = "" if item["unique"] or item.has("donate") else "  (have %d)" % have
+		if (item.has("requires_item") or item.has("pick")) and not progress.unlocked(item_id):
+			continue  # the clan tent upgrade shows once the hut is bought, a crewman's pick once he is hired
 		var locked := "" if progress.unlocked(item_id) else ("  (saddle it first)" if item.has("mount") else "  (catch one first)")
 		if item_id == "item_water" and not progress.owns("item_water_bag"):
 			locked = "  (needs the Water bag: sips show 0 without it)"
-		var taken := "taken" if item.has("companion") else ("riding" if item.has("mount") else ("owned" if item["unique"] else "max"))
+		var taken := "taken" if item.has("companion") or item.has("pick") else ("riding" if item.has("mount") else ("owned" if item["unique"] else "max"))
 		var price_text: String = taken if owned else ("free" if ShopCatalog.price(item_id) == 0 else "%d tusks" % ShopCatalog.price(item_id))
 		var short := "" if owned or progress.tusks >= ShopCatalog.price(item_id) else "  (not enough tusks)"
 		if short == "" and not owned and not progress.has_parts(item_id):
@@ -130,10 +131,13 @@ func _item_rows() -> void:
 			price_text += ", %d %s" % [parts[part_id], ShopCatalog.PART_NAMES[part_id]]
 		if item.has("donate"):
 			price_text = "%d tusks" % item["donate"]
-		if item.has("icon"):
-			button.icon = load(item["icon"])
+		var icon: Texture2D = ItemIcons.of(item_id) if item.has("icon") or _shop_id == "tavern" else null
+		if icon:
+			button.icon = icon
 			button.add_theme_constant_override("icon_max_width", ICON_WIDTH)
-			button.text = "%s%s" % [price_text, count]
+		if item.has("icon"):
+			var pull := "" if not item.has("pull") else ", pulls from %d m, lasts %d s" % [item["pull"], item["lasts"]]  # what the dearer baits do better (#142)
+			button.text = "%s%s%s" % [price_text, count, pull]
 		else:
 			button.text = "%s — %s%s%s%s" % [item["name"], price_text, count, locked, short]
 		button.disabled = owned or short != "" or (locked != "" and item_id != "item_water") or (item.has("donate") and progress.forge_built())

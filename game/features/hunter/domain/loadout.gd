@@ -56,6 +56,11 @@ const PORTER_ID := "item_porter"
 const PORTER_NETS := 2
 const PORTER_ARROWS := 6
 ## Camp item "item_saddle_<boar type id>" puts a saddle on a caught boar of that type.
+## Upgrades from the hunting hut (#141): one more arrow, stone or spear carried per level.
+const QUIVER_UP := "item_up_quiver"
+const POUCH_UP := "item_up_pouch"
+const SPEAR_UP := "item_up_spear_rack"
+## Camp item "item_saddle_<boar type id>"
 const SADDLE_PREFIX := "item_saddle_"
 
 ## Weapon classes used so far this hunt (see Hunt.weapons_used).
@@ -143,11 +148,13 @@ func equip(items: Dictionary) -> void:
 			saddled.append(item_id.trim_prefix(SADDLE_PREFIX))
 	var porter: bool = items.get(PORTER_ID, 0) > 0
 	net_cap = NET_CAP + (PORTER_NETS if porter else 0)
-	arrow_cap = ARROW_CAP + (PORTER_ARROWS if porter else 0)
+	arrow_cap = ARROW_CAP + (PORTER_ARROWS if porter else 0) + items.get(QUIVER_UP, 0)
+	stone_cap = STONE_CAP + items.get(POUCH_UP, 0)
+	max_spears = MAX_SPEARS + items.get(SPEAR_UP, 0)
 	spear_kinds.clear()
 	for kind in SPEAR_KINDS:
 		for i in items.get(SPEAR_ITEMS[kind], 0):
-			if spear_kinds.size() < MAX_SPEARS:
+			if spear_kinds.size() < max_spears:
 				spear_kinds.append(kind)
 	nets = mini(items.get(NET_ID, 0), net_cap)
 	arrows = mini(items.get(ARROW_ID, 0), arrow_cap)
@@ -194,7 +201,7 @@ func throw_spear() -> bool:
 
 ## Takes a landed spear back; it goes behind the better ones.
 func pick_spear(kind: String = "flint") -> void:
-	if spear_kinds.size() >= MAX_SPEARS:
+	if spear_kinds.size() >= max_spears:
 		return
 	spear_kinds.append(kind)
 	spear_kinds.sort_custom(func(a: String, b: String) -> bool: return SPEAR_KINDS.find(a) < SPEAR_KINDS.find(b))

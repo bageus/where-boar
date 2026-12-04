@@ -160,6 +160,7 @@ func _ready() -> void:
 			animal.position = Vector3(at.x, _terrain.height_at(at.x, at.y) + 0.3, at.y)
 			_add_wild(animal)
 	hunt.rare_seen.append_array(RareSpawner.spawn(self, bird_stats, false, hunt, _on_helper_caught))
+	hunt.pocket_bonus = items.get("item_up_backpack", 0)
 	_hunter.equip(items)
 	_hunter.health.blessing = blessing
 	_hunter.set_meta("enchanted", enchanted)  # read by skeletons and zombies (hunter.gd is at its size limit)

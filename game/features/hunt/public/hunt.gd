@@ -10,6 +10,9 @@ const Invasion = preload("res://game/features/hunt/public/invasion.gd")
 const POCKET := {"grass": 12, "stick": 12, "feather": 12, "poison_berry": 6, "daisy": 10, "berry": 10,
 	"mushroom": 10, "frog": 6, "larva": 4, "stone": 12, "bait": 5}
 
+## Extra room in every pocket from the backpack upgrade (#141).
+var pocket_bonus := 0
+
 ## Boars on the map when the hunt started.
 var total := 0
 var returned := false
@@ -101,10 +104,15 @@ func is_over() -> bool:
 	return returned or (remaining() <= 0 and invasion.left <= 0 and not lingering)
 
 
+## Pocket size of a find with the backpack's bonus; 0 for an unknown find.
+static func pocket_of(material_id: String, bonus: int) -> int:
+	return POCKET[material_id] + bonus if POCKET.has(material_id) else 0
+
+
 ## Puts one find in the pockets; false (nothing taken) when that pocket is full or the find unknown.
 func gather(material_id: String) -> bool:
 	var have: int = gathered.get(material_id, 0)
-	if have >= POCKET.get(material_id, 0) + kiwi_room.get(material_id, 0):
+	if have >= pocket_of(material_id, pocket_bonus) + kiwi_room.get(material_id, 0):
 		return false
 	gathered[material_id] = have + 1
 	return true
