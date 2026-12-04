@@ -38,12 +38,7 @@ static func apply(root: Node, data: Dictionary) -> void:
 		if gone:
 			gone.get_parent().remove_child(gone)
 			gone.free()
-	var moved: Dictionary = data.get("moved", {})
-	for path: String in moved:
-		var node := root.get_node_or_null(path) as Node3D
-		if node:
-			node.set_meta(START_META, node.transform)
-			node.transform = from_array(moved[path])
+	apply_moved(root, data, "")
 	for entry: Dictionary in data.get("added", []):
 		var parent := root.get_node_or_null(entry.get("parent", "."))
 		var node := make(entry.get("res", ""), entry.get("solid", ""))
@@ -52,6 +47,16 @@ static func apply(root: Node, data: Dictionary) -> void:
 		node.name = entry.get("name", "Added")
 		node.transform = from_array(entry["t"])
 		parent.add_child(node)
+
+
+## Moves the nodes of data["moved"] whose path starts with prefix; for props built after the level's first apply.
+static func apply_moved(root: Node, data: Dictionary, prefix: String) -> void:
+	var moved: Dictionary = data.get("moved", {})
+	for path: String in moved:
+		var node := root.get_node_or_null(path) as Node3D if path.begins_with(prefix) else null
+		if node:
+			node.set_meta(START_META, node.transform)
+			node.transform = from_array(moved[path])
 
 
 ## Palette entries {name, res, solid} for the shared nature models and tall-grass wheat.

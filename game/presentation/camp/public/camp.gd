@@ -144,6 +144,7 @@ func _ready() -> void:
 		hunter.free()
 		$Hud.hide()
 		set_process(false)
+		_add_clan_hill()
 		_dress()
 		return
 	add_child(SunFx.new())
@@ -219,6 +220,7 @@ func _add_clan_hill() -> void:
 	hill.name = "ClanHill"
 	hill.demo_tents = progress.clan == null
 	add_child(hill)
+	LevelLayout.apply_moved(self, layout, "ClanHill")
 
 
 func _dress() -> void:
@@ -242,10 +244,15 @@ func _dress() -> void:
 		preload("res://game/presentation/camp/props/night_lights.gd").attach(self, $Dressing, buildings)
 
 
-## Objects planning mode may move, turn, scale, copy and delete: the longhouse and stations.
+## Objects planning mode may move, turn, scale, copy and delete: the longhouse, stations, clan hill and tents, torches and fires.
 func planning_targets() -> Array[Node]:
 	var nodes: Array[Node] = [$Longhouse]
 	nodes.append_array($Stations.get_children())
+	if has_node("ClanHill"):
+		nodes.append($ClanHill)
+		nodes.append_array($ClanHill.tents)
+	if has_node("NightLights"):
+		nodes.append_array($NightLights.pickable())
 	nodes.append_array(get_children().filter(func(n: Node) -> bool: return n.has_meta(LevelLayout.ADDED_META)))
 	return nodes
 

@@ -151,7 +151,9 @@ func show_planning(level_id: String) -> void:
 	_swap(level)
 	var planner := Planner.new()
 	planner.level = level
-	planner.saved.connect(func(data: Dictionary) -> void: _layout_store(level_id).save_data(data))
+	planner.saved.connect(func(data: Dictionary) -> void:
+		_layout_store(level_id).save_data(data)
+		_save_shipped_layout(level_id, data))
 	planner.reset_requested.connect(func() -> void:
 		var store := _layout_store(level_id)
 		for file_path in [store.path, store.backup_path()]:
@@ -160,6 +162,16 @@ func show_planning(level_id: String) -> void:
 	planner.reload_requested.connect(show_planning.bind(level_id))
 	planner.closed.connect(show_start)
 	level.add_child(planner)
+
+
+## In an editor run, Save also writes the layout the game ships with (res://), so git sees it.
+static func _save_shipped_layout(level_id: String, data: Dictionary) -> void:
+	if not OS.has_feature("editor"):
+		return
+	DirAccess.make_dir_recursive_absolute(SHIPPED_LAYOUT.get_base_dir())
+	var file := FileAccess.open(SHIPPED_LAYOUT % level_id, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(data, "\t"))
 
 
 static func _layout_store(level_id: String) -> SaveStore:

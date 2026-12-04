@@ -5,6 +5,7 @@ extends Node3D
 ## round the totem; campfires burn on the clan square and in the shaman's ritual circle.
 ## Nothing is placed on a building, another torch or the fire: a spot that does not fit is nudged outwards, then dropped.
 
+const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
 const Dressing = preload("res://game/presentation/camp/props/dressing.gd")
 const ClanHill = preload("res://game/presentation/camp/props/clan_hill.gd")
 const Shaman = preload("res://game/features/settlement/public/shaman.gd")
@@ -45,6 +46,7 @@ static func attach(camp: Node3D, dressing: Node3D, buildings: Array[Node3D]) -> 
 	lights._dressing = dressing
 	camp.add_child(lights)
 	lights.build(camp, buildings)
+	LevelLayout.apply_moved(camp, camp.layout, "NightLights/")
 
 
 func build(camp: Node3D, buildings: Array[Node3D]) -> void:
@@ -82,6 +84,11 @@ func build(camp: Node3D, buildings: Array[Node3D]) -> void:
 	_campfire(_ritual_spot(shaman))
 	set_process(true)
 	_apply(DayNight.dark >= 0.5, true)
+
+
+## Torches and campfires, which planning mode picks and moves (their lights and flames ride along).
+func pickable() -> Array[Node]:
+	return get_children().filter(func(n: Node) -> bool: return n.has_meta("pick_first"))
 
 
 func _process(_delta: float) -> void:
@@ -197,13 +204,15 @@ func _place_torch(spot: Vector3, inside := false) -> void:
 	torch.position = spot
 	if inside:
 		torch.set_meta("inner", true)
+	torch.name = "Torch%d" % _torches.size()
+	torch.set_meta("pick_first", true)
 	add_child(torch)
 	var flame: Node3D = HearthFire.FLAME.instantiate()
 	flame.position = Vector3(0.0, TORCH_TIP, 0.0)
 	flame.scale = Vector3.ONE * (FLAME_SIZE / TORCH_SCALE)
 	torch.add_child(flame)
 	_fires.append(flame)
-	_add_light(spot + Vector3(0.0, TORCH_TIP * TORCH_SCALE + 0.2, 0.0), 1.2, 6.5)
+	_add_light(torch, Vector3(0.0, TORCH_TIP + 0.2 / TORCH_SCALE, 0.0), 1.2, 6.5)
 	_torches.append(Vector2(spot.x, spot.z))
 
 
@@ -213,6 +222,8 @@ func _campfire(spot: Vector3) -> void:
 	var fire: Node3D = CAMPFIRE.instantiate()
 	fire.scale = Vector3.ONE * CAMPFIRE_SCALE
 	fire.position = spot
+	fire.name = "Fire%d" % _solids.size()
+	fire.set_meta("pick_first", true)
 	add_child(fire)
 	_solids.append(Rect2(spot.x - 1.0, spot.z - 1.0, 2.0, 2.0))
 	var flame: Node3D = HearthFire.FLAME.instantiate()
@@ -220,18 +231,18 @@ func _campfire(spot: Vector3) -> void:
 	flame.scale = Vector3.ONE * (CAMPFIRE_FLAME / CAMPFIRE_SCALE)
 	fire.add_child(flame)
 	_fires.append(flame)
-	_add_light(spot + Vector3(0.0, 1.4, 0.0), 1.6, 11.0)
+	_add_light(fire, Vector3(0.0, 1.4 / CAMPFIRE_SCALE, 0.0), 1.6, 11.0)
 
 
-## Warm point light, shown only at night (see _apply).
-func _add_light(pos: Vector3, energy: float, light_range: float) -> void:
+## Warm point light on owner_node, shown only at night (see _apply).
+func _add_light(owner_node: Node3D, pos: Vector3, energy: float, light_range: float) -> void:
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.62, 0.3)
 	light.light_energy = energy
 	light.omni_range = light_range
 	light.shadow_enabled = false
-	light.position = pos
-	add_child(light)
+	light.position = pos  # local to the torch or fire, so it moves with it
+	owner_node.add_child(light)
 	_lights.append(light)
 
 

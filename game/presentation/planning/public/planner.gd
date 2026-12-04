@@ -257,7 +257,9 @@ func to_centre() -> void:
 func _use_brush(brush: String, radius := 0.0) -> void:
 	_brush = brush
 	_radius = radius if radius > 0.0 else _radius
-	_see_through = _target_bodies() if brush != "" else []
+	_see_through.clear()
+	if brush != "":
+		_see_through.assign(_target_bodies())
 	_pick(null)
 	_palette.deselect_all()
 	_river_points.clear()
@@ -489,6 +491,10 @@ func _pick(node: Node3D) -> void:
 func _find(hit: Dictionary) -> Node3D:
 	if hit.is_empty():
 		return null
+	for target in _targets:  # small props (torches, fires) stand on collidable ground: they win near the hit
+		if is_instance_valid(target) and target.has_meta("pick_first") and target is Node3D \
+				and Vector2(target.global_position.x - hit.position.x, target.global_position.z - hit.position.z).length() < 1.2:
+			return target
 	var node: Node = hit.collider
 	while node and node != level:
 		if node in _targets:
