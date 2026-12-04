@@ -55,6 +55,10 @@ var _resolved := 0
 var leader_killed := false
 ## Weapon classes used this hunt: "melee", "net", "bow", "ranged" (quests, issue #25).
 var weapons_used: Dictionary = {}
+## Weapon -> boars it killed (#137: "spear", "club", "knife", "sling", "bow"); the last weapon swung or fired gets the kill.
+var kills_by: Dictionary = {}
+## Boars that were held in traps when the hunt ended (#137); the rest of the live catches were nets.
+var trap_catches := 0
 
 
 func _init(p_total: int = 0) -> void:

@@ -83,6 +83,7 @@ func _process(delta: float) -> void:
 	var at := hunter.global_position - global_position
 	if on and Vector2(at.x, at.z).length() <= Shaman.RADIUS and blessed_for < Shaman.BLESSING - 60:
 		progress.blessed_until = now + Shaman.BLESSING
+		progress.stats["ritual"] = progress.stats.get("ritual", 0) + 1
 		blessed.emit()
 
 

@@ -7,6 +7,7 @@ const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.
 const QuestBoard = preload("res://game/features/settlement/public/quest_board.gd")
 const Clan = preload("res://game/features/settlement/public/clan.gd")
 const Trophies = preload("res://game/features/settlement/public/trophies.gd")
+const Achievements = preload("res://game/features/settlement/public/achievements.gd")
 
 ## Tusks a fresh save starts with (owner request 2026-12-02, ASSUMPTION: start balance, not a cheat).
 const START_TUSKS := 50000000
@@ -50,6 +51,10 @@ var clan: Clan = null
 ## trophy id -> count won on hunts (issue #19); last_trophies are the last hunt's, for the results.
 var trophies: Dictionary = {}
 var last_trophies: Array[String] = []
+## Lifetime deed counters, earned achievement ids and the last hunt's new ones (#137).
+var stats: Dictionary = {}
+var achieved: Array[String] = []
+var last_achieved: Array[String] = []
 ## Weapon lent by the clan tent's stand for the next hunt only (issue #50); shortcut: not saved, lost on quit.
 var borrowed := ""
 ## Unix time the shaman's blessing wears off (issue #20).
@@ -74,6 +79,9 @@ func add_hunt(hunt: Hunt, rng := RandomNumberGenerator.new()) -> void:
 	last_trophies = Trophies.roll(earned, rng)
 	for trophy_id in last_trophies:
 		trophies[trophy_id] = trophies.get(trophy_id, 0) + 1
+	Achievements.count_hunt(stats, hunt)
+	last_achieved = Achievements.newly_done(stats, achieved)
+	achieved.append_array(last_achieved)
 	tusks += hunt.tusks()
 	for animal_id in hunt.helpers_caught:
 		helpers[animal_id] = helpers.get(animal_id, 0) + hunt.helpers_caught[animal_id]
@@ -164,7 +172,7 @@ func sold_out(item_id: String) -> bool:
 	if item.has("pick"):
 		return crew_pick() == item["pick"]
 	var have: int = items.get(item_id, 0)
-	return (item.get("unique", false) and have > 0) or have >= item.get("max", 1 << 30)
+	return (item.get("unique", false) and have > 0) or have >= item.get("max", 1 << 30) + Achievements.extra_cap(achieved, item_id)
 
 
 ## Buys a pack of a paid colour (issue #18); white and black are free and never run out.
@@ -253,6 +261,8 @@ func unlocked(item_id: String) -> bool:
 	var ride: String = ShopCatalog.ITEMS.get(item_id, {}).get("mount", "")
 	if ride != "":
 		return owns(SADDLE + ride)
+	if hunts < ShopCatalog.ITEMS.get(item_id, {}).get("requires_hunts", 0) and not ShopCatalog.free_for_testing:
+		return false
 	var needs: String = ShopCatalog.ITEMS.get(item_id, {}).get("requires_caught", "")
 	return needs == "" or caught.get(needs, 0) > 0 or ShopCatalog.free_for_testing
 
@@ -451,7 +461,7 @@ func to_dict() -> Dictionary:
 		"hut_slot": hut_slot, "leaf_taken_at": leaf_taken_at, "hut_variant": hut_variant, "forge": forge, "quests": quests.to_dict(),
 		"clan": clan.to_dict() if clan else {}, "trophies": trophies.duplicate(), "blessed_until": blessed_until, "enchanted_until": enchanted_until,
 		"paint": paint.duplicate(), "paints": paints.duplicate(), "spots": spots.duplicate(true),
-		"bird_stats": bird_stats.duplicate()}
+		"bird_stats": bird_stats.duplicate(), "stats": stats.duplicate(), "achieved": achieved.duplicate()}
 
 
 ## Unknown or malformed fields fall back to defaults instead of failing the load.
@@ -495,6 +505,10 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	progress.enchanted_until = maxi(0, int(data.get("enchanted_until", 0)))
 	progress.paints = _counts(data.get("paints", {}))
 	progress.bird_stats = _counts(data.get("bird_stats", {}))
+	progress.stats = _counts(data.get("stats", {}))
+	for id in data.get("achieved", []):
+		if Achievements.DEFS.has(str(id)):
+			progress.achieved.append(str(id))
 	var saved_spots: Variant = data.get("spots")
 	if saved_spots is Dictionary:
 		for kind in saved_spots:

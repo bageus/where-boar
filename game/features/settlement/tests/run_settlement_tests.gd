@@ -10,6 +10,8 @@ const HuntLobby = preload("res://game/features/settlement/public/hunt_lobby.gd")
 func _init() -> void:
 	ShopCatalog.free_for_testing = false
 	var failures := 0
+	failures += _check(_achievements_count_and_reward(), "deeds are counted over hunts, reaching a goal earns the achievement once and opens an extra net (#137)")
+	failures += _check(_difficulty_steps(), "boars toughen by 10% every 50 hunts (#114)")
 	failures += _check(_free_for_testing_costs_nothing(), "while testing, items are free and saddles unlocked")
 	failures += _check(_hunt_adds_tusks_and_catches(), "a hunt adds tusks and live catches and spends bait")
 	failures += _check(_spend_needs_enough_tusks(), "spending needs enough tusks")
@@ -60,7 +62,7 @@ func _hunt_adds_tusks_and_catches() -> bool:
 	var progress := Progress.new()
 	progress.items = {"item_acorns": 3}
 	progress.add_hunt(hunt)
-	return progress.tusks == 22 and progress.hunts == 1 and progress.caught == {"golden_tusk": 1} and progress.items["item_acorns"] == 2 \
+	return progress.tusks == 23 and progress.hunts == 1 and progress.caught == {"golden_tusk": 1} and progress.items["item_acorns"] == 2 \
 		and progress.helpers == {"rooster": 1} and progress.items["item_metal_plate"] == 2
 
 
@@ -93,13 +95,13 @@ func _round_trip() -> bool:
 
 func _forge_recipes_need_forge_and_metal() -> bool:
 	var progress := Progress.new()
-	progress.tusks = 2500
+	progress.tusks = 2100
 	progress.items = {"item_metal_plate": 25, "item_component": 5, "item_metal_tusk": 10}
 	var before_built := not progress.buy("item_armor")
 	progress.forge = ShopCatalog.FORGE_COST
 	var short := not progress.buy("item_armor_shock")
-	return before_built and short and progress.buy("item_armor") and progress.owns("item_armor") and progress.tusks == 500 \
-		and progress.items["item_metal_plate"] == 5 and progress.items["item_component"] == 0 and not progress.buy("item_armor")
+	return before_built and short and progress.buy("item_armor") and progress.owns("item_armor") and progress.tusks == 1500 \
+		and progress.items["item_metal_plate"] == 13 and progress.items["item_component"] == 1 and not progress.buy("item_armor")
 
 
 func _trophies_paint_and_blessing() -> bool:
@@ -112,7 +114,7 @@ func _trophies_paint_and_blessing() -> bool:
 	var progress := Progress.new()
 	progress.tusks = 100
 	var paint: bool = progress.paint_target("hut", "white") and not progress.paint_target("mount", "red") \
-		and not progress.buy_paint("white") and progress.buy_paint("red") and progress.tusks == 60 \
+		and not progress.buy_paint("white") and progress.buy_paint("red") and progress.tusks == 75 \
 		and progress.paint_target("mount", "red") and progress.paints["red"] == ShopCatalog.PAINT_PACK - 1
 	progress.trophies = {"lucky_coin": 1}
 	progress.blessed_until = 5000
@@ -127,6 +129,7 @@ func _hunter_spots_and_tent_tiers() -> bool:
 	var progress := Progress.new()
 	progress.clan = Progress.Clan.new()
 	progress.clan.name = "Tuskers"
+	progress.tusks = 100
 	progress.buy_paint("red")
 	var coat: int = progress.paints["red"]
 	var stroke: bool = progress.paint_part("lanky", "Рот", "red") and progress.paint_part("lanky", "Шея", "white") \
@@ -168,7 +171,7 @@ func _clan_stew_lasts_and_grows() -> bool:
 
 func _clan_needs_hut_and_tent() -> bool:
 	var progress := Progress.new()
-	progress.tusks = 8000
+	progress.tusks = 20000
 	var no_tent_first := not progress.buy("item_clan_tent") and progress.buy("item_hut") and not progress.found_clan("Tusks")
 	var founded := progress.buy("item_clan_tent") and not progress.found_clan("  ") and progress.found_clan(" Tusks ")
 	var leader_no_hut := not progress.owns("item_hut") and not progress.buy("item_hut") and progress.hut_slot == -1
@@ -230,7 +233,7 @@ func _one_crewman_at_a_time() -> bool:
 func _birds_and_upgrades() -> bool:
 	var progress := Progress.new()
 	progress.tusks = 10000
-	var bird: bool = progress.buy("item_buy_rooster") and progress.helpers.get("rooster", 0) == 1 and progress.tusks == 10000 - 20
+	var bird: bool = progress.buy("item_buy_rooster") and progress.helpers.get("rooster", 0) == 1 and progress.tusks == 10000 - 45
 	for i in 9:
 		progress.buy("item_up_backpack")
 	progress.buy("item_up_bait_pouch")
@@ -256,11 +259,11 @@ func _lobby_picks_and_splits() -> bool:
 
 func _buy_weapon_once() -> bool:
 	var progress := Progress.new()
-	progress.tusks = 60
+	progress.tusks = 120
 	var bought := progress.buy("item_sling")
 	var twice := progress.buy("item_sling")
-	var too_expensive := progress.buy("item_bow")
-	return bought and not twice and not too_expensive and progress.tusks == 35 \
+	var too_expensive := progress.buy("item_bow")  # 10 left, the bow costs 190
+	return bought and not twice and not too_expensive and progress.tusks == 10 \
 		and progress.owns("item_sling") and not progress.buy("item_unknown")
 
 
@@ -273,15 +276,17 @@ func _extra_spears_stop_at_two() -> bool:
 	var kit: Dictionary = Progress.from_dict({}).items
 	var old_save_kit: Dictionary = Progress.from_dict({"items": {"item_net": 1}}).items
 	var kept: Dictionary = Progress.from_dict({"items": {"item_net": 1}, "kit": true}).items
-	return spears and arrows and kit == ShopCatalog.STARTER_KIT and old_save_kit["item_net"] == 3 and kept == {"item_net": 1}
+	return spears and arrows and kit == ShopCatalog.STARTER_KIT and old_save_kit["item_net"] == 1 and kept == {"item_net": 1}
 
 
 func _saddle_needs_caught_boar() -> bool:
 	var progress := Progress.new()
-	progress.tusks = 100
+	progress.tusks = 1100
 	var locked := not progress.buy("item_saddle_runner_grey")
 	progress.caught = {"runner_grey": 1}
-	return locked and progress.tusks == 100 and progress.buy("item_saddle_runner_grey") and progress.tusks == 50
+	var young := not progress.buy("item_saddle_runner_grey")  # needs 45 hunts too
+	progress.hunts = 45
+	return locked and young and progress.tusks == 1100 and progress.buy("item_saddle_runner_grey") and progress.tusks == 100
 
 
 func _hunt_brings_finds_home() -> bool:
@@ -305,10 +310,10 @@ func _sell_whole_tusks_only() -> bool:
 func _forge_takes_gifts_until_built() -> bool:
 	var progress := Progress.new()
 	progress.tusks = ShopCatalog.FORGE_COST + 500
-	for i in ShopCatalog.FORGE_COST / 10000:
-		progress.buy("item_forge_10000")
+	for i in ShopCatalog.FORGE_COST / 5000:
+		progress.buy("item_forge_5000")
 	return progress.forge_built() and not progress.buy("item_forge_100") and progress.tusks == 500 \
-		and not progress.items.has("item_forge_10000")
+		and not progress.items.has("item_forge_5000")
 
 
 func _quests_accept_progress_claim() -> bool:
@@ -395,10 +400,10 @@ func _sell_birds_and_baits() -> bool:
 	progress.items = {"item_mango": 3}
 	progress.carried = {"item_mango": 3}
 	var rate := ShopCatalog.sell_rate("cages", "rooster")
-	var birds: bool = progress.sell("rooster", 1, rate.x, rate.y) == 10 and progress.helpers["rooster"] == 1
+	var birds: bool = progress.sell("rooster", 1, rate.x, rate.y) == 12 and progress.helpers["rooster"] == 1
 	rate = ShopCatalog.sell_rate("hunting_hut", "item_mango")
 	var bait: bool = progress.sell("item_mango", 2, rate.x, rate.y) == 12 and progress.items["item_mango"] == 1
-	return birds and bait and progress.carried["item_mango"] == 1 and ShopCatalog.sell_rate("pens", "grass") == Vector2i(12, 1)
+	return birds and bait and progress.carried["item_mango"] == 1 and ShopCatalog.sell_rate("pens", "grass") == Vector2i(6, 2)
 
 
 func _gear_box_caps() -> bool:
@@ -418,7 +423,7 @@ func _gear_box_caps() -> bool:
 	progress.items["item_porter"] = 1
 	var helped := progress.carry("item_acorns") == 2 and progress.carry("item_snare") == 1 and progress.carry("item_pit") == 0
 	var fresh := Progress.from_dict({})
-	return weapons and baits and traps and hunt_kit and swapped and helped and fresh.carried == {"item_spear": 1, "item_net": 3}
+	return weapons and baits and traps and hunt_kit and swapped and helped and fresh.carried.get("item_net") == 1 and fresh.carried.get("item_spear") == 1
 
 
 func _rare_birds_stats_and_kiwi_quest() -> bool:
@@ -433,3 +438,28 @@ func _rare_birds_stats_and_kiwi_quest() -> bool:
 	var sold: int = again.sell("kiwi", 1, 1, ShopCatalog.sell_rate("cages", "kiwi").y)
 	return again.bird_stats == {"rooster": 2, "kiwi": 1, "turkey_hunts": 1} and again.quests.kiwi_seen and kiwi_quests.size() == 1 and kiwi_quests[0]["state"] == "open" \
 			and sold == 30 and ShopCatalog.SELL["cages"].keys().all(func(id: String) -> bool: return id in ShopCatalog.BIRD_IDS)
+
+
+func _achievements_count_and_reward() -> bool:
+	var progress := Progress.new()
+	progress.items["item_net"] = 5
+	progress.stats["net"] = 249
+	var hunt := Hunt.new(1)
+	hunt.record("common_brown", BoarOutcome.Kind.CAPTURED)
+	hunt.record("common_brown", BoarOutcome.Kind.DEAD)
+	hunt.kills_by = {"bow": 1}
+	hunt.used_items = {"item_water": 2, "item_stew": 1}
+	hunt.gathered = {"stone": 3}
+	progress.add_hunt(hunt)
+	var first: bool = progress.last_achieved == ["quiet_hunter"] and progress.stats["kill_bow"] == 1 and progress.stats["water"] == 2 \
+		and progress.stats["food"] == 1 and progress.stats["stone"] == 3 and progress.stats["loot"] == 3
+	progress.add_hunt(Hunt.new(1))
+	var extra: bool = progress.last_achieved.is_empty() and progress.sold_out("item_net") == false
+	var back := Progress.from_dict(progress.to_dict())
+	return first and extra and back.achieved == ["quiet_hunter"] and back.stats["net"] == 250
+
+
+func _difficulty_steps() -> bool:
+	var Difficulty = load("res://game/features/boar/public/difficulty.gd")
+	return Difficulty.scale(49) == 1.0 and is_equal_approx(Difficulty.scale(50), 1.1) and is_equal_approx(Difficulty.scale(120), 1.2) \
+		and Difficulty.scaled(3, 1.0) == 3 and Difficulty.scaled(3, 1.1) == 4 and Difficulty.scaled(20, 1.1) == 22

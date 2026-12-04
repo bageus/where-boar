@@ -80,7 +80,7 @@ func _ends_when_no_boars_left() -> bool:
 	hunt.record("common_brown", BoarOutcome.Kind.DEAD)
 	var open := not hunt.is_over() and hunt.remaining() == 1
 	hunt.record("golden_tusk", BoarOutcome.Kind.CAPTURED)
-	return open and hunt.is_over() and hunt.tusks() == 2 + 20 \
+	return open and hunt.is_over() and hunt.tusks() == 3 + 20 \
 		and hunt.count_all(BoarOutcome.Kind.DEAD) == 1
 
 
@@ -97,7 +97,7 @@ func _trapped_boars_end_hunt_and_count() -> bool:
 	var over := hunt.is_over()
 	hunt.close_traps(["armored_black"])
 	return over and hunt.held == 0 and hunt.count("armored_black", BoarOutcome.Kind.CAPTURED) == 1 \
-		and hunt.tusks() == 2 + 14
+		and hunt.tusks() == 3 + 14
 
 
 func _no_terminators_before_eleventh_hunt() -> bool:

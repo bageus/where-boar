@@ -6,6 +6,7 @@ extends CharacterBody3D
 ## Spawned by invasion_director.gd.
 
 const Undead = preload("res://game/features/boar/domain/undead.gd")
+const Difficulty = preload("res://game/features/boar/public/difficulty.gd")
 const BoarHitbox = preload("res://game/features/boar/public/boar_hitbox.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 
@@ -42,9 +43,13 @@ var _player: AnimationPlayer
 var _hitbox := StaticBody3D.new()
 
 
+## Health and bite scale from the hunter's finished hunts (#114); set before add_child.
+var difficulty := 1.0
+
+
 func _ready() -> void:
 	kind = Undead.Kind.ZOMBIE if zombie else Undead.Kind.SKELETON
-	undead = Undead.new(kind)
+	undead = Undead.new(kind, Difficulty.scaled(Undead.STATS[kind]["health"], difficulty))
 	var body := CollisionShape3D.new()
 	body.shape = CapsuleShape3D.new()
 	(body.shape as CapsuleShape3D).radius = 0.4
@@ -122,7 +127,7 @@ func _physics_process(delta: float) -> void:
 		rotation.y = rotate_toward(rotation.y, atan2(-to.x, -to.z), TURN_RATE * delta)
 		var dist := to.length()
 		if undead.strike(dist):
-			hunter.knock(to.normalized() * KNOCK_FORCE, undead.damage())
+			hunter.knock(to.normalized() * KNOCK_FORCE, Difficulty.scaled(undead.damage(), difficulty))
 			Sfx.play(self, "bump", 0.0, 25.0)
 			_player.speed_scale = 1.0
 			_player.play(ATTACK)

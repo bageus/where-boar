@@ -8,6 +8,7 @@ const BoarTypes = preload("res://game/features/boar/public/boar_types.gd")
 const BoarModel = preload("res://game/features/boar/public/boar_model.gd")
 const CompanionRules = preload("res://game/features/companions/public/companion_rules.gd")
 const RoosterScene = preload("res://game/features/companions/public/rooster_driver.tscn")
+const Difficulty = preload("res://game/features/boar/public/difficulty.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 const QuestTracker = preload("res://game/core/hud/public/quest_tracker.gd")
 const SideLists = preload("res://game/core/hud/public/side_lists.gd")
@@ -150,6 +151,7 @@ func _ready() -> void:
 	_invasion = InvasionDirector.new()
 	_invasion.name = "Invasion"
 	_invasion.hunter = _hunter
+	_invasion.difficulty = Difficulty.scale(hunts_done)
 	_invasion.terrain = _terrain
 	_invasion.boars = $Boars
 	_invasion.world = $Environment
@@ -352,6 +354,7 @@ func _spawn_group(size: int, centre: Vector3, zones: Array[Vector2], leader := f
 		boar.hunter = _hunter
 		boar.escape_zones = zones
 		boar.baits = _baits
+		boar.difficulty = Difficulty.scale(hunts_done)
 		if size > 1:
 			boar.herd = herd
 			herd.append(boar)
@@ -429,6 +432,8 @@ func _on_outcome(type_id: String, kind: int, wounded: bool, leader := false) -> 
 		return
 	var tusks_before := hunt.tusks()
 	var invaded := hunt.record(type_id, kind, wounded, leader)
+	if kind == BoarOutcome.Kind.DEAD and _hunter.loadout.last_weapon != "":
+		hunt.kills_by[_hunter.loadout.last_weapon] = hunt.kills_by.get(_hunter.loadout.last_weapon, 0) + 1
 	if hunt.tusks() > tusks_before:
 		_hunter.show_gain("+%d tusks" % (hunt.tusks() - tusks_before))
 		Sfx.ui(self, "tusk")
@@ -547,6 +552,7 @@ func _end() -> void:
 	for boar in $Boars.get_children():
 		if boar.state_name() == "TRAPPED":
 			held_types.append(boar.boar_type.id)
+	hunt.trap_catches = held_types.size()
 	hunt.close_traps(held_types)
 	hunt_ended.emit(hunt)
 

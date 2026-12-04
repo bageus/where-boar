@@ -8,6 +8,7 @@ extends CharacterBody3D
 const CyborgRules = preload("res://game/features/boar/domain/cyborg.gd")
 const Surroundings = preload("res://game/features/boar/presentation/boar_surroundings.gd")
 const CyborgShot = preload("res://game/features/boar/presentation/cyborg_shot.gd")
+const Difficulty = preload("res://game/features/boar/public/difficulty.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 const Footsteps = preload("res://game/core/sfx/public/footsteps.gd")
 
@@ -81,8 +82,20 @@ var _icon: Sprite3D
 var _text: Label3D
 
 
+## Toughness and damage scale from the hunter's finished hunts (#114); set before add_child.
+var difficulty := 1.0
+
+
+func _armor() -> int:
+	return Difficulty.scaled(ARMOR[variant], difficulty)
+
+
+func _health() -> int:
+	return Difficulty.scaled(HEALTH, difficulty)
+
+
 func _ready() -> void:
-	cyborg = CyborgRules.new(CyborgRules.Gun.CANNON if variant == "cannon" else CyborgRules.Gun.MACHINEGUN, ARMOR[variant], HEALTH)
+	cyborg = CyborgRules.new(CyborgRules.Gun.CANNON if variant == "cannon" else CyborgRules.Gun.MACHINEGUN, _armor(), _health())
 	_model = MODELS[variant].instantiate()
 	_model.rotation.y = -PI / 2.0
 	_model.scale = Vector3.ONE * MODEL_SCALE
@@ -232,7 +245,7 @@ func _kick(pos: Vector2, hunter_pos: Vector2) -> void:
 	_kick_left = KICK_COOLDOWN
 	_sure_left = SURE_SECONDS
 	var away := (hunter_pos - pos).normalized()
-	hunter.knock(Vector3(away.x, 0.0, away.y) * KICK_IMPULSE + Vector3.UP * 3.0, KICK_DAMAGE)
+	hunter.knock(Vector3(away.x, 0.0, away.y) * KICK_IMPULSE + Vector3.UP * 3.0, Difficulty.scaled(KICK_DAMAGE, difficulty))
 	Sfx.play(self, "bump", 0.0, 25.0)
 	cyborg.point_blank(hunter_pos)
 	# Tusk clip first: _fire() keeps its own recoil clip off while _firing_left is running.
@@ -249,7 +262,7 @@ func _fire() -> void:
 	var aim := hunter.global_position + Vector3.UP * HUNTER_RISE - muzzle
 	shot.direction = aim.normalized()
 	shot.speed = cyborg.shot_speed()
-	shot.damage = cyborg.shot_damage()
+	shot.damage = Difficulty.scaled(cyborg.shot_damage(), difficulty)
 	shot.hunter = hunter
 	shot.homing = _sure_left > 0.0
 	shot.exclude = [get_rid()]
@@ -285,7 +298,7 @@ func _die() -> void:
 func _report(kind: int) -> void:
 	if not _reported:
 		_reported = true
-		outcome_reached.emit("cyborg_" + variant, kind, cyborg.armor + cyborg.health < ARMOR[variant] + HEALTH)
+		outcome_reached.emit("cyborg_" + variant, kind, cyborg.armor + cyborg.health < _armor() + _health())
 
 
 ## Armour shows blue over the green-to-red health.

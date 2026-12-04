@@ -243,7 +243,7 @@ func _show_results(hunt: RefCounted) -> void:
 	var results := ResultsScene.instantiate()
 	_swap(results)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	results.show_results(hunt, progress.tusks, Progress.Trophies.names(progress.last_trophies))
+	results.show_results(hunt, progress.tusks, Progress.Trophies.names(progress.last_trophies) + Progress.Achievements.names(progress.last_achieved))
 	results.get_node("%Again").pressed.connect(show_camp)
 
 

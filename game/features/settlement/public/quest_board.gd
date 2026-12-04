@@ -11,7 +11,7 @@ const POOL_SIZE := 5
 ## kind -> text (with %d for the amount), amounts to pick from, reward in tusks for each amount.
 ## ASSUMPTION rewards (D013): a little more than selling the same finds (issue #25).
 const KINDS := {
-	"catch": {"text": "Catch %d boars alive", "amounts": [2, 4], "rewards": [20, 45]},
+	"catch": {"text": "Catch %d boars alive", "amounts": [2, 4], "rewards": [12, 30]},
 	"kill": {"text": "Kill %d boars", "amounts": [3, 6], "rewards": [15, 35]},
 	"tusks": {"text": "Earn %d tusks in one hunt", "amounts": [60, 120], "rewards": [20, 40]},
 	"bird": {"text": "Catch %d bird", "amounts": [1], "rewards": [15]},
@@ -22,17 +22,17 @@ const KINDS := {
 	"melee": {"text": "Hunt with melee weapons only", "amounts": [1], "rewards": [40]},
 	"net": {"text": "Hunt with the net only", "amounts": [1], "rewards": [40]},
 	"bow": {"text": "Hunt with the bow only", "amounts": [1], "rewards": [45]},
-	"stick": {"text": "Bring %d sticks for the fire", "amounts": [12], "rewards": [2]},
-	"grass": {"text": "Bring %d grass for the boars", "amounts": [12], "rewards": [2]},
-	"stone": {"text": "Bring %d stones for slings", "amounts": [12], "rewards": [2]},
-	"feather": {"text": "Bring %d feathers for arrows", "amounts": [12], "rewards": [2]},
-	"berry": {"text": "Bring %d berries for paint", "amounts": [10], "rewards": [2]},
-	"daisy": {"text": "Bring %d daisies for paint", "amounts": [10], "rewards": [2]},
-	"larva": {"text": "Bring %d larvae for the shaman", "amounts": [4], "rewards": [2]},
-	"frog": {"text": "Bring %d frogs", "amounts": [6], "rewards": [2]},
-	"poison_berry": {"text": "Bring %d poisonous berries", "amounts": [6], "rewards": [2]},
-	"mushroom": {"text": "Bring %d mushrooms", "amounts": [10], "rewards": [2]},
-	"bait": {"text": "Bring %d baits", "amounts": [5], "rewards": [2]},
+	"stick": {"text": "Bring %d sticks for the fire", "amounts": [12], "rewards": [6]},
+	"grass": {"text": "Bring %d grass for the boars", "amounts": [12], "rewards": [6]},
+	"stone": {"text": "Bring %d stones for slings", "amounts": [12], "rewards": [6]},
+	"feather": {"text": "Bring %d feathers for arrows", "amounts": [12], "rewards": [6]},
+	"berry": {"text": "Bring %d berries for paint", "amounts": [10], "rewards": [6]},
+	"daisy": {"text": "Bring %d daisies for paint", "amounts": [10], "rewards": [6]},
+	"larva": {"text": "Bring %d larvae for the shaman", "amounts": [4], "rewards": [6]},
+	"frog": {"text": "Bring %d frogs", "amounts": [6], "rewards": [6]},
+	"poison_berry": {"text": "Bring %d poisonous berries", "amounts": [6], "rewards": [6]},
+	"mushroom": {"text": "Bring %d mushrooms", "amounts": [10], "rewards": [6]},
+	"bait": {"text": "Bring %d baits", "amounts": [5], "rewards": [6]},
 }
 const HUNT_KINDS := ["catch", "kill", "tusks", "bird", "leader_catch", "leader_kill", "calm", "melee", "net", "bow", "kiwi"]
 ## Hunt quests in the pool; they are drawn again after every hunt, the gathering ones every 12 hours (#25).

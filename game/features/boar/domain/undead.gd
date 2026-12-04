@@ -22,13 +22,16 @@ var kind: Kind
 var health: int
 var down := false
 var _revive_left := 0.0
+var _full := 0
 var _rise_left := RISE_SECONDS
 var _strike_wait := 0.0
 
 
-func _init(p_kind: Kind) -> void:
+## p_health: full health when scaled up by difficulty (-1 keeps the table value).
+func _init(p_kind: Kind, p_health := -1) -> void:
 	kind = p_kind
-	health = STATS[kind]["health"]
+	_full = p_health if p_health > 0 else STATS[kind]["health"]
+	health = _full
 
 
 func rising() -> bool:
@@ -55,7 +58,7 @@ func tick(delta: float) -> bool:
 	if _revive_left > 0.0:
 		return false
 	down = false
-	health = STATS[kind]["health"]
+	health = _full
 	_rise_left = RISE_SECONDS
 	return true
 

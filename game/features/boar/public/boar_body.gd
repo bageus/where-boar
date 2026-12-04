@@ -59,6 +59,9 @@ const ALERT_MARKS := ["", "?", "!", "!!"]
 const ALERT_COLORS := [Color.WHITE, Color.YELLOW, Color.ORANGE, Color.RED]
 ## Hunter health lost per point of boar damage (hunter health 100, boar damage 1–2).
 const HP_PER_DAMAGE := 20
+const Difficulty = preload("res://game/features/boar/public/difficulty.gd")
+var difficulty := 1.0  # health and ram damage scale with finished hunts (#114); set before add_child
+var _max_health := 1
 ## A free boar running this close to a snared one frees it (owner, 2026-10-30; distance ASSUMPTION).
 const RESCUE_RADIUS := 2.0
 const RESCUE_MIN_SPEED := 1.0
@@ -122,7 +125,7 @@ var _leaving := false
 
 
 func _ready() -> void:
-	boar = Boar.new(boar_type.id, boar_type.max_health)
+	_max_health = Difficulty.scaled(boar_type.max_health, difficulty); boar = Boar.new(boar_type.id, _max_health)
 	$Model.show_type(boar_type)
 	_show_state()
 
@@ -487,7 +490,7 @@ func _steer(delta: float, pos: Vector2, hunter_pos: Vector2) -> void:
 			else:
 				_idle(delta, pos)
 		Boar.State.CHARGE:
-			_heading = dash.heading(self, delta, pos, hunter_pos, RAM_IMPULSE, boar_type.damage * HP_PER_DAMAGE)
+			_heading = dash.heading(self, delta, pos, hunter_pos, RAM_IMPULSE, Difficulty.scaled(boar_type.damage * HP_PER_DAMAGE, difficulty))
 			if boar.state != Boar.State.CHARGE:
 				_state_time = 0.0
 				_show_state()
@@ -555,7 +558,7 @@ func _ram(delta: float) -> void:
 		if other.has_method("knock") and _ram_cooldown <= 0.0 and Vector2(velocity.x, velocity.z).length() >= RAM_MIN_SPEED:
 			var push := Vector3(velocity.x, 0.0, velocity.z).normalized()
 			var charging := boar.state == Boar.State.CHARGE
-			other.knock(push * RAM_IMPULSE + Vector3.UP * 3.0, boar_type.damage * HP_PER_DAMAGE if charging else 0, boar_type)
+			other.knock(push * RAM_IMPULSE + Vector3.UP * 3.0, Difficulty.scaled(boar_type.damage * HP_PER_DAMAGE, difficulty) if charging else 0, boar_type)
 			_ram_cooldown = RAM_COOLDOWN
 			BoarBump.thud(self, other)
 			if charging:
@@ -591,6 +594,6 @@ func _show_state() -> void:
 	$Sounds.running = boar.state in [Boar.State.FLEE, Boar.State.PANIC, Boar.State.CHARGE] and not hideout.hidden()
 	$Sounds.panicking = (boar.state == Boar.State.PANIC and not hideout.hidden()) or boar.state in [Boar.State.TRAPPED, Boar.State.CAPTURED]
 	$HealthBar.visible = boar.state != Boar.State.DEAD
-	var ratio := float(boar.health) / boar_type.max_health
+	var ratio := float(boar.health) / _max_health
 	_health_fill.scale.x = maxf(ratio, 0.001)
 	(_health_fill.material_override as StandardMaterial3D).albedo_color = Color.RED.lerp(Color.GREEN, ratio)

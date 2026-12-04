@@ -28,6 +28,8 @@ const LEAVE_SECONDS := 25.0
 const VANISH_DISTANCE := 30.0
 
 var hunter: Node3D
+## Cyborg and undead toughness from the hunter's finished hunts (#114).
+var difficulty := 1.0
 var terrain: Node3D
 var boars: Node
 var world: WorldEnvironment
@@ -114,6 +116,7 @@ func _raise(at: Vector2, kind: String) -> void:
 	var body := UndeadBody.new()
 	body.zombie = kind == "zombies"
 	body.hunter = hunter
+	body.difficulty = difficulty
 	body.position = Vector3(at.x, terrain.height_at(at.x, at.y) + 0.1, at.y)
 	body.shrugged.connect(undead_shrugged.emit)
 	add_child(body)
@@ -123,6 +126,7 @@ func _spawn(at: Vector3, variant: String) -> void:
 	var cyborg: Node3D = load(CYBORG_PATH).instantiate()
 	cyborg.variant = variant
 	cyborg.hunter = hunter
+	cyborg.difficulty = difficulty
 	cyborg.position = at
 	cyborg.outcome_reached.connect(func(_type_id: String, kind: int, _wounded: bool) -> void:
 		terminator_gone.emit(kind == BoarOutcome.Kind.DEAD))

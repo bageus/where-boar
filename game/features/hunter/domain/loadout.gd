@@ -65,6 +65,8 @@ const SADDLE_PREFIX := "item_saddle_"
 
 ## Weapon classes used so far this hunt (see Hunt.weapons_used).
 var used_classes: Dictionary = {}
+## Weapon last swung or fired ("spear", "club", "knife", "sling", "bow", "net"), credited with a kill (#137).
+var last_weapon := ""
 
 ## Spears carried right now; thrown ones are picked up again.
 var spear_kinds: Array[String] = ["flint"]
@@ -163,6 +165,7 @@ func equip(items: Dictionary) -> void:
 
 ## Notes a real attack for the "only melee / net / bow" quests; a thrown spear counts as ranged.
 func mark_attack(weapon: Weapon, thrown := false) -> void:
+	last_weapon = Weapon.keys()[weapon].to_lower()
 	used_classes[{Weapon.NET: "net", Weapon.BOW: "bow", Weapon.SLING: "ranged"}.get(weapon, "ranged" if thrown else "melee")] = true
 
 
