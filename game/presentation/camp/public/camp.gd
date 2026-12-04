@@ -281,18 +281,19 @@ func planning_removable(node: Node) -> bool:
 
 ## Roosters and turkeys caught on hunts stand in the cages, the newest boars (up to five) in the pen.
 func _fill_pen() -> void:
-	var pens: Node3D = $Stations/Pens
-	for animal_id in PEN_ANIMALS:
+	var pens: Node3D = get_node_or_null("Stations/Pens")  # a saved plan may have removed the pen
+	var cages: Node3D = get_node_or_null("Stations/Cages")
+	for animal_id in PEN_ANIMALS if cages else []:
 		for i in mini(progress.helpers.get(animal_id, 0), CAGE_X.size()):
 			var animal: CharacterBody3D = PEN_ANIMALS[animal_id].instantiate()
 			animal.process_mode = Node.PROCESS_MODE_DISABLED
-			$Stations/Cages.add_child(animal)
+			cages.add_child(animal)
 			animal.position = Vector3(CAGE_X[i], CAGE_ROW_Y[animal_id], CAGE_Z)
-			animal.scale = Vector3.ONE / $Stations/Cages.scale.x  # the rack is scaled, the birds keep their size
+			animal.scale = Vector3.ONE / cages.scale.x  # the rack is scaled, the birds keep their size
 			animal.rotation.y = PI  # faces out of the cage
 			animal.get_node("Model").process_mode = Node.PROCESS_MODE_ALWAYS  # idles in the cage
 	var penned: Array[Node3D] = []
-	for i in mini(progress.pen.size(), PEN_SPOTS.size()):
+	for i in mini(progress.pen.size(), PEN_SPOTS.size()) if pens else 0:
 		var boar: Node3D = BoarModelScene.instantiate()
 		pens.add_child(boar)
 		penned.append(boar)
