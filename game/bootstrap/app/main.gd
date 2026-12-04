@@ -183,7 +183,7 @@ func show_camp() -> void:
 	_swap(camp)
 	camp.hunter.apply_settings(settings)
 	var guide := _guide(camp, "camp", progress.hunts == 0)
-	camp.station_used.connect(func(id: String) -> void: guide.hint("station_" + id, TutorialTexts.station(id)))
+	camp.station_used.connect(func(id: String) -> void: guide.hint("station_" + id, TutorialTexts.station_steps(id)))
 	camp.purchased.connect(_save)
 	camp.rebuild_requested.connect(show_camp, CONNECT_DEFERRED)
 	camp.hunt_requested.connect(start_hunt)

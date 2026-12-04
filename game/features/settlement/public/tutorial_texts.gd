@@ -7,26 +7,31 @@ const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.
 
 const SELL_LINE := " Press 'Sell resources' in its window: the loot you gathered sells for tusks."
 
-const WELCOME := "Welcome to the tribe! Your goal is to hunt boars and gather finds, then trade them for tusks in camp."
+const WELCOME := "Welcome\nWelcome to the tribe! Your goal is to hunt boars and gather finds, then trade them for tusks in camp."
 const BAG := "Everything you gather or catch, on a hunt or in the woods, stays in your bag until you sell it or hand it in for a quest."
 
 const INTRO := {
 	"camp": [
-		"This is your camp. Walk with W A S D, look with the mouse, jump with Space. Press E at an object to use it.",
-		"Each building does something different. Stand next to one: its name shows and E opens it. Tutorial mode explains each one as you use it.",
-		"Quests are on the quest board. Sell finds at the shops for tusks, buy weapons and traps, then go to the hunt pointer to set out.",
+		"Your camp\nThis is your camp. Walk with W A S D, look with the mouse, jump with Space. Press E at an object to use it.",
+		"Buildings\nEach building does something different. Stand next to one: its name shows and E opens it. Tutorial mode explains each one as you use it.",
+		"Quests and hunts\nQuests are on the quest board. Sell finds at the shops for tusks, buy weapons and traps, then go to the hunt pointer to set out.",
 	],
 	"hunt": [
-		"The hunt: catch the boars of your goal (top right) with weapons, nets and traps. Your health, stamina and weapons are shown on the HUD, the same as everywhere.",
-		"Left mouse attacks, right mouse aims the spear, 1-6 pick a weapon, F holds the bait menu, T the trap menu, Q drinks water, R shouts.",
-		BAG + " The loot list is at the right, under the minimap.",
-		"When you are done, go back to the return point and press E.",
+		"The hunt\nCatch the boars of your goal (top right) with weapons, nets and traps. Your health, stamina and weapons are shown on the HUD, the same as everywhere.",
+		"Controls\nLeft mouse attacks, right mouse aims the spear, 1-6 pick a weapon, F holds the bait menu, T the trap menu, Q drinks water, R shouts.",
+		"Your bag\n" + BAG + " The loot list is at the right, under the minimap.",
+		"Done?\nWhen you are done, go back to the return point and press E.",
 	],
 	"gather": [
-		"Gathering: walk the woods and press E at berries, mushrooms, sticks and other finds to put them in your pockets.",
-		BAG,
-		"The loot list at the right shows what you hold. Press E at the return point to go back to camp.",
+		"Gathering\nWalk the woods and press E at berries, mushrooms, sticks and other finds to put them in your pockets.",
+		"Your bag\n" + BAG,
+		"Loot list\nThe loot list at the right shows what you hold. Press E at the return point to go back to camp.",
 	],
+}
+
+## The main zone of a building's window, shown after the Sell resources step.
+const ZONES := {
+	"beauty_hut": "The paint zone\nThis is the main zone: pick a colour on the left, then click a part of the model to repaint your hunter, riding boar, hut or weapons. Without a riding boar or a hut their tabs stay greyed out and cannot be pressed.",
 }
 
 const STATIONS := {
@@ -62,6 +67,20 @@ static func intro(mode: String, first_time := false) -> Array:
 static func station(id: String) -> String:
 	var text: String = STATIONS.get(id, "")
 	return text + SELL_LINE if text != "" and ShopCatalog.SELL.has(id) else text
+
+
+## A walkthrough for an object: its description, then (for a shop that buys loot) the Sell resources button, then the main zone.
+static func station_steps(id: String) -> Array:
+	var text: String = STATIONS.get(id, "")
+	if text == "":
+		return []
+	var cut := text.find(". ")
+	var out: Array = [text.substr(0, cut) + "\n" + text.substr(cut + 2)]
+	if ShopCatalog.SELL.has(id):
+		out.append("Sell resources\n" + SELL_LINE.strip_edges().replace("Press 'Sell resources' in its window: the", "The button at the top of the window: press it and the"))
+	if ZONES.has(id):
+		out.append(ZONES[id])
+	return out
 
 
 ## What the hunt and gathering show for an event: "bait", "shout", "pit", "downed" or "find".

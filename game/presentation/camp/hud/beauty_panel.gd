@@ -46,6 +46,8 @@ func _ready() -> void:
 
 
 func open() -> void:
+	if (_tab == "mount" and not BoarTypes.find(progress.riding())) or (_tab == "hut" and not progress.owns("item_hut")):
+		_tab = "hunter"
 	_refresh()
 	show()
 
@@ -73,6 +75,7 @@ func _refresh() -> void:
 		tab.toggle_mode = true
 		tab.button_pressed = tab_id == _tab
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.disabled = (tab_id == "mount" and not BoarTypes.find(progress.riding())) or (tab_id == "hut" and not progress.owns("item_hut"))
 	_body.add_child(tabs)
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
