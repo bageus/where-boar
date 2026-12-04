@@ -162,7 +162,8 @@ func _skip_all() -> void:
 
 func _close_card() -> void:
 	if _dim.visible:
-		Input.mouse_mode = _mouse
+		var hunter := get_parent().get_node_or_null("Hunter")  # a camp window froze it: keep the cursor
+		Input.mouse_mode = _mouse if hunter == null or hunter.is_physics_processing() else Input.MOUSE_MODE_VISIBLE
 	_dim.hide()
 
 
