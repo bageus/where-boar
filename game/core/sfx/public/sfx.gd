@@ -33,8 +33,10 @@ static func preload_all() -> void:
 	for group in ResourceLoader.list_directory(ROOT):
 		var name_ := group.trim_suffix("/")
 		# A leftover folder with no OGG (stale .import files of deleted takes) is not a group.
-		if ResourceLoader.list_directory(ROOT + name_).any(func(file: String) -> bool: return file.get_extension() == "ogg"):
-			stream(name_)
+		for file in ResourceLoader.list_directory(ROOT + name_):
+			if file.get_extension() == "ogg":
+				stream(name_)
+				break
 
 
 ## One take of group heard at parent and moving with it, after delay seconds; heard up to max_distance metres.
