@@ -316,6 +316,15 @@ func _spend_trap(item_id: String) -> String:
 
 ## Eats one of each meal kind carried; different meals stack, the same one does not (owner, 2026-10-27).
 ## Returns Vector2(max stamina bonus, max health bonus).
+## What eat_meals() would give, without eating (the camp bars show the buff).
+func meal_bonus() -> Vector2:
+	var bonus := Vector2.ZERO
+	for item_id in MEALS:
+		if _meals[item_id] > 0:
+			bonus += Vector2(MEALS[item_id], MEAL_HEALTH[item_id])
+	return bonus
+
+
 func eat_meals() -> Vector2:
 	var bonus := Vector2.ZERO
 	for item_id in MEALS:

@@ -160,7 +160,7 @@ func _ready() -> void:
 	tracker.entries = func() -> Array: return progress.quests.active(progress.materials, Hunt.new(), false)
 	$Hud.add_child(tracker)
 	SideLists.attach($Hud, 390.0, func() -> Array: return ItemIcons.entries(progress.materials), func() -> Array: return Buffs.of(progress, int(Time.get_unix_time_from_system())))
-	hunter.equip(progress.hunt_items())
+	hunter.equip(progress.hunt_items(), true)
 	_shop.progress = progress
 	_shop.purchased.connect(_on_purchased)
 	_shop.closed.connect(_on_shop_closed)
@@ -481,7 +481,7 @@ func _use(station: Node3D) -> void:
 		var got := progress.take_leaf_bait(int(Time.get_unix_time_from_system()))
 		_shop.info = "Took 1 %s from the leaf." % ShopCatalog.ITEMS[got]["name"] if got != "" else "The leaf has no bait yet; a new one grows in a day."
 		if got != "":
-			hunter.equip(progress.hunt_items())
+			hunter.equip(progress.hunt_items(), true)
 			purchased.emit()
 		_shop.open("leaf", "Burdock leaf")
 		return
@@ -510,7 +510,7 @@ func _use_supply(station: Node3D) -> void:
 		_:
 			var weapon := progress.borrow_weapon(now)
 			said = "Lent for this hunt: %s" % ("a bow" if weapon == "item_bow" else "a spear") if weapon != "" else "Nothing to lend"
-	hunter.equip(progress.hunt_items())
+	hunter.equip(progress.hunt_items(), true)
 	_show_progress()
 	ClanTent.refresh($Stations, progress.clan)
 	_shop.info = said
@@ -534,7 +534,7 @@ func _on_purchased(item_id: String) -> void:
 		ClanTent.raise($Stations, progress.clan, _trophy_items())
 	elif item_id.begins_with("item_forge") and progress.forge_built():
 		_dress_forge()
-	hunter.equip(progress.hunt_items())
+	hunter.equip(progress.hunt_items(), true)
 	_show_progress()
 	purchased.emit()
 

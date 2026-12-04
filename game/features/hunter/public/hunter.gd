@@ -167,9 +167,16 @@ func apply_settings(settings: Dictionary) -> void:
 
 
 ## Gives the hunter the weapons bought in camp (item_id -> count).
-func equip(items: Dictionary) -> void:
+## preview: camp only, the bars already show the meals' buff (they are eaten when the hunt starts).
+func equip(items: Dictionary, preview := false) -> void:
 	loadout.equip(items)
 	_update_hud()
+	if preview:
+		var meals := loadout.meal_bonus()
+		stamina.eat(meals.x)
+		health.eat(int(meals.y))
+		_hud.show_stamina(stamina.value, stamina.max_value)
+		_hud.show_health(health.value, health.max_value)
 
 
 func _unhandled_input(event: InputEvent) -> void:
