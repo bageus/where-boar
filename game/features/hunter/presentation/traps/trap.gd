@@ -55,7 +55,8 @@ func _ready() -> void:
 		stretch_to(global_position + global_basis.x * WIRE_LENGTH * 0.5)
 	elif kind == "cage":
 		_put_fruit()
-		add_to_group(BAITS_GROUP)
+	if kind != "tripwire":
+		add_to_group(BAITS_GROUP)  # every trap has bait built in (owner, 2026-12-04)
 	body_entered.connect(_on_body_entered)
 
 
@@ -93,9 +94,9 @@ func _put_fruit() -> void:
 	add_child(fruit)
 
 
-## The loop opens again once a passing boar has freed the one it held; a built, empty cage draws boars.
+## The loop opens again once a passing boar has freed the one it held; a built, unused trap draws boars.
 func _physics_process(_delta: float) -> void:
-	if kind == "cage":
+	if kind != "tripwire":
 		attract_radius = CAGE_PULL if monitoring and not _used else 0.0
 	if _held and is_instance_valid(_held) and _held.boar.is_free():
 		_held = null

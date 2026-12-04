@@ -84,6 +84,8 @@ func show_throw_power(aiming: bool, power: float) -> void:
 func show_stamina(value: float, max_value: float) -> void:
 	# Meals raise the maximum above 100 (e.g. 120%); the label shows the real value.
 	$Stamina.max_value = max_value
+	$Stamina.offset_left = -1.5 * max_value  # grows with the buff like the health bar (300 px per 100)
+	$Stamina.offset_right = 1.5 * max_value
 	$Stamina.value = value
 	$Stamina/Value.text = "Stamina %d%%" % roundi(value)
 

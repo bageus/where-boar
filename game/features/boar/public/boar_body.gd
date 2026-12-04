@@ -486,7 +486,8 @@ func _steer(delta: float, pos: Vector2, hunter_pos: Vector2) -> void:
 			if bait != -1:
 				# Walk up to the bait, then stand and eat it up (owner 2026-11-01: 10 s, then it is gone).
 				var to_bait := Vector2(spots[bait].x, spots[bait].y) - pos
-				_eating = to_bait.length() <= BoarSenses.EAT_DISTANCE
+				# Only real bait is eaten; a trap's built-in bait is walked into.
+				_eating = to_bait.length() <= BoarSenses.EAT_DISTANCE and live[bait].has_method("eat")
 				_heading = Vector2.ZERO if _eating else to_bait.normalized()
 				if _eating and live[bait].has_method("eat"):
 					live[bait].eat(delta)
