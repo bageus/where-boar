@@ -71,7 +71,8 @@ func move(speed: float, eating := false) -> void:
 		return
 	var anim := ("eat" if eating else "idle") if speed < 0.3 else ("walk" if speed < RUN_FROM else "run")
 	_player.play(anim, 0.4 if anim == "eat" else 0.2)
-	_player.speed_scale = 1.0 if anim == "idle" else speed / (WALK_SPEED if anim == "walk" else RUN_SPEED)
+	# Idle and eat play at their own pace: scaling them by a standing speed of 0 froze the grazing boar.
+	_player.speed_scale = 1.0 if anim in ["idle", "eat"] else speed / (WALK_SPEED if anim == "walk" else RUN_SPEED)
 	_dust.emitting = anim == "run"
 	_head_idle.active = anim == "idle"
 	if anim == "eat" and Time.get_ticks_msec() >= _next_chomp:
