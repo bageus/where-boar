@@ -155,11 +155,11 @@ func _ready() -> void:
 	add_child(DayNight.new())
 	hunter.interacted.connect(_on_interacted)
 	$Hud/Minimap.hunter = hunter
-	# Same lists as on a hunt (#133 #139): active quests top-left, buffs under the progress block; no loot in camp.
+	# Same lists as on a hunt (#133 #139): active quests top-left, buffs under the progress block; loot in rows of 3 like on a hunt.
 	var tracker := QuestTracker.new()
 	tracker.entries = func() -> Array: return progress.quests.active(progress.materials, Hunt.new(), false)
 	$Hud.add_child(tracker)
-	SideLists.attach($Hud, 390.0, Callable(), func() -> Array: return Buffs.of(progress, int(Time.get_unix_time_from_system())))
+	SideLists.attach($Hud, 390.0, func() -> Array: return ItemIcons.entries(progress.materials), func() -> Array: return Buffs.of(progress, int(Time.get_unix_time_from_system())))
 	hunter.equip(progress.hunt_items())
 	_shop.progress = progress
 	_shop.purchased.connect(_on_purchased)
@@ -392,12 +392,6 @@ func _show_progress() -> void:
 	if ridden != "":
 		var mount := BoarTypes.find(ridden)
 		lines.append(ItemIcons.bbcode("item_saddle_runner_grey") + "%s" % [mount.display_name if mount else ridden])
-	var finds := PackedStringArray()
-	for material_id: String in progress.materials:
-		if progress.materials[material_id] > 0:
-			finds.append("%s%d" % [ItemIcons.bbcode(material_id, 16), progress.materials[material_id]])
-	if not finds.is_empty():
-		lines.append("[font_size=14]%s[/font_size]" % " ".join(finds))
 	if progress.hunts == 0:
 		lines.append("First time? Walk to Start hunt (north) and press E.\nShops: Armory and Hunting hut (east), Pens (by the shops), Campfire, Tavern and Cages (south), Shaman and Beauty hut (towards the cliff), Forge and Clan hill (west), Well (water), Quests (by the gate).")
 	$Hud/Progress.text = "[right]%s[/right]" % "\n".join(lines)

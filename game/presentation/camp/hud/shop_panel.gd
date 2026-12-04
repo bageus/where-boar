@@ -84,10 +84,21 @@ func _forge_header() -> void:
 		bar.value = progress.forge
 		%Items.add_child(bar)
 		return
-	var stock := PackedStringArray()
+	var stock := HBoxContainer.new()
+	stock.alignment = BoxContainer.ALIGNMENT_CENTER
+	stock.add_theme_constant_override("separation", 18)
 	for part_id in ShopCatalog.PART_NAMES:
-		stock.append("%d %s" % [progress.items.get(part_id, 0), ShopCatalog.PART_NAMES[part_id]])
-	info = "In stock: " + ", ".join(stock)
+		var icon := TextureRect.new()
+		icon.texture = ItemIcons.of(part_id)
+		icon.custom_minimum_size = Vector2.ONE * 32.0
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.tooltip_text = ShopCatalog.PART_NAMES[part_id]
+		stock.add_child(icon)
+		var count := Label.new()
+		count.text = str(progress.items.get(part_id, 0))
+		stock.add_child(count)
+	%Items.add_child(stock)
 	var tabs := HBoxContainer.new()
 	for tab in ShopCatalog.FORGE_TABS:
 		var button := Button.new()
@@ -115,13 +126,13 @@ func _item_rows() -> void:
 		var button := Button.new()
 		var owned: bool = progress.sold_out(item_id)
 		var have: int = progress.helpers.get(item["bird"], 0) if item.has("bird") else progress.items.get(item_id, 0)
-		var count: String = "" if item["unique"] or item.has("donate") else "  (have %d)" % have
+		var count: String = "" if (item["unique"] and item_id != "item_water_bag") or item.has("donate") else "  (have %d)" % have
 		if (item.has("requires_item") or item.has("pick")) and not progress.unlocked(item_id):
 			continue  # the clan tent upgrade shows once the hut is bought, a crewman's pick once he is hired
 		var locked := "" if progress.unlocked(item_id) else ("  (saddle it first)" if item.has("mount") else "  (catch one first)")
 		if item_id == "item_water" and not progress.owns("item_water_bag"):
 			locked = "  (needs the Water bag: sips show 0 without it)"
-		var taken := "taken" if item.has("companion") or item.has("pick") else ("riding" if item.has("mount") else ("owned" if item["unique"] else "max"))
+		var taken := "taken" if item.has("companion") or item.has("pick") else ("riding" if item.has("mount") else ("owned" if item["unique"] and item_id != "item_water_bag" else "max"))
 		var price_text: String = taken if owned else ("free" if ShopCatalog.price(item_id) == 0 else "%d tusks" % ShopCatalog.price(item_id))
 		var short := "" if owned or progress.tusks >= ShopCatalog.price(item_id) else "  (not enough tusks)"
 		if short == "" and not owned and not progress.has_parts(item_id):
