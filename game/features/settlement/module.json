@@ -14,7 +14,9 @@
     "public/clan.gd",
     "public/trophies.gd",
     "public/shaman.gd",
-    "public/buffs.gd"
+    "public/buffs.gd",
+    "public/loot_tips.gd",
+    "public/tutorial_texts.gd"
   ],
   "dependencies": [
     "features.boar",

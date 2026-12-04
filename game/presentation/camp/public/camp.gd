@@ -8,6 +8,8 @@ signal hunt_requested
 signal gather_requested
 ## Fact: something was bought; the game saves (section 18).
 signal purchased
+## Fact: E opened this station (tutorial mode shows its description).
+signal station_used(station_id: String)
 signal rebuild_requested  ## a disbanded clan took its tent (#95)
 
 const BakedShadow = preload("res://game/core/baked_shadow/public/baked_shadow.gd")
@@ -441,6 +443,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _use(station: Node3D) -> void:
+	station_used.emit(station.station_id)
 	# Every station opens a window: freeze the hunter and free the mouse while it is open.
 	hunter.set_physics_process(false)
 	hunter.get_node("Hud").visible = false  # stamina, water and health only confuse inside a window (#92)

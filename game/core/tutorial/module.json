@@ -1,0 +1,10 @@
+{
+  "id": "core.tutorial",
+  "layer": "core",
+  "purpose": "Tutorial mode: a hint box at the left edge, the same in camp, hunt and gathering; shows a walkthrough (Enter or a timer moves on) and topic hints, when the Tutorial mode setting is on.",
+  "state_owner": [],
+  "public_api": [
+    "public/tutorial_guide.gd"
+  ],
+  "dependencies": []
+}

@@ -196,3 +196,4 @@ Unapproved ideas and possible future features belong here.
 | P3-144 | 3 | Huts: all six for sale; restore prices; start balance 50M (#22) | P3-143 | DONE |
 | P3-145 | 3 | Death on a hunt: half of the loot and tusks gained on that hunt are lost, trophies kept; shown on the results screen | P3-144 | DONE |
 | P3-146 | 3 | Shops and tavern batch: bird buying, tavern icons, crew pick, bait info, hunter upgrades (#119 #120 #121 #141 #142) | P3-143 | DONE |
+| P3-147 | 3 | Tutorial mode: pause-menu checkbox, per-mode walkthrough, station and loot hints (#110 #144 #145) | P3-146 | DONE |

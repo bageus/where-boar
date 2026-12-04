@@ -27,6 +27,7 @@ func _ready() -> void:
 	%Fov.value_changed.connect(func(value: float) -> void: _change("fov", value))
 	%Sensitivity.value_changed.connect(func(value: float) -> void: _change("mouse_sensitivity", value / 1000.0))
 	%CameraMotion.toggled.connect(func(on: bool) -> void: _change("camera_motion", on))
+	%TutorialMode.toggled.connect(func(on: bool) -> void: _change("tutorial", on))
 	for key in AudioBuses.SETTING_BUS:
 		_slider(key).value_changed.connect(func(value: float) -> void: _change(key, value / 100.0))
 
@@ -44,6 +45,7 @@ func open(settings: Dictionary, stats := "", show_time := false) -> void:
 	%Fov.set_value_no_signal(settings["fov"])
 	%Sensitivity.set_value_no_signal(settings["mouse_sensitivity"] * 1000.0)
 	%CameraMotion.set_pressed_no_signal(settings["camera_motion"])
+	%TutorialMode.set_pressed_no_signal(settings["tutorial"])
 	for key in AudioBuses.SETTING_BUS:
 		_slider(key).set_value_no_signal(settings[key] * 100.0)
 	show()

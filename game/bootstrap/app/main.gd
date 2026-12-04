@@ -18,6 +18,8 @@ const Buffs = preload("res://game/features/settlement/public/buffs.gd")
 const Shaman = preload("res://game/features/settlement/public/shaman.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
 const SaveStore = preload("res://game/infrastructure/save/public/save_store.gd")
+const TutorialGuide = preload("res://game/core/tutorial/public/tutorial_guide.gd")
+const TutorialTexts = preload("res://game/features/settlement/public/tutorial_texts.gd")
 const Planner = preload("res://game/presentation/planning/public/planner.gd")
 ## A layout committed with the game (Export in planning mode), used when this machine has none saved.
 const SHIPPED_LAYOUT := "res://content/layouts/%s.json"
@@ -28,7 +30,7 @@ var save_store := SaveStore.new()
 var progress: Progress
 ## Settings live in their own file, apart from progress (section 18).
 var settings_store := _settings_store()
-var settings := {"quality": "high", "fov": 80.0, "mouse_sensitivity": 0.002, "camera_motion": true, "sfx_volume": 1.0, "music_volume": 1.0, "ambience_volume": 1.0, "ui_volume": 1.0, "character": "bearded", "time_of_day": "day", "brightness": 1.0}
+var settings := {"quality": "high", "fov": 80.0, "mouse_sensitivity": 0.002, "camera_motion": true, "sfx_volume": 1.0, "music_volume": 1.0, "ambience_volume": 1.0, "ui_volume": 1.0, "character": "bearded", "time_of_day": "day", "brightness": 1.0, "tutorial": true}
 var _pause: CanvasLayer
 ## Full-screen tint over everything: black below brightness 1, additive white above.
 var _dim := ColorRect.new()
@@ -108,6 +110,7 @@ func _on_settings_changed(changed: Dictionary) -> void:
 	settings_store.save_data(settings)
 	_apply_volume()
 	_apply_brightness()
+	get_tree().call_group("tutorial", "set_enabled", settings["tutorial"])
 	SunFx.set_quality(settings["quality"], get_tree())
 	DayNight.set_time(settings["time_of_day"], get_tree())
 	if current and current.has_node("Hunter"):
@@ -179,6 +182,8 @@ func show_camp() -> void:
 	camp.layout = _layout("camp")
 	_swap(camp)
 	camp.hunter.apply_settings(settings)
+	var guide := _guide(camp, "camp", progress.hunts == 0)
+	camp.station_used.connect(func(id: String) -> void: guide.hint("station_" + id, TutorialTexts.station(id)))
 	camp.purchased.connect(_save)
 	camp.rebuild_requested.connect(show_camp, CONNECT_DEFERRED)
 	camp.hunt_requested.connect(start_hunt)
@@ -218,6 +223,7 @@ func start_hunt() -> void:
 	map.hunt_ended.connect(_show_results, CONNECT_DEFERRED)
 	_swap(map)
 	map.get_node("Hunter").apply_settings(settings)
+	_watch_trip(map, "hunt")
 
 
 ## The gathering woods: the packed gear goes along, the finds come back like a hunt's (not counted as one).
@@ -236,6 +242,39 @@ func start_gather() -> void:
 	map.hunt_ended.connect(_show_results, CONNECT_DEFERRED)
 	_swap(map)
 	map.get_node("Hunter").apply_settings(settings)
+	_watch_trip(map, "gather")
+
+
+## Tutorial mode box of a level, with the mode's walkthrough; the setting is applied to it and the loot tips too.
+func _guide(level: Node, mode: String, first_time := false) -> Node:
+	var guide := TutorialGuide.new()
+	level.add_child(guide)
+	get_tree().call_group("tutorial", "set_enabled", settings["tutorial"])
+	guide.steps(TutorialTexts.intro(mode, first_time))
+	return guide
+
+
+## Hunt and gathering hints: the walkthrough, then hints for events and for finds picked up with E.
+func _watch_trip(map: Node, mode: String) -> void:
+	var guide := _guide(map, mode)
+	var hunter: Node = map.get_node("Hunter")
+	hunter.bait_placed.connect(func(_bait: Node3D) -> void: guide.hint("bait", TutorialTexts.event("bait")))
+	hunter.shouted.connect(func(_at: Vector3) -> void: guide.hint("shout", TutorialTexts.event("shout")))
+	hunter.pit_dug.connect(func(_c: Vector3, _r: float) -> void: guide.hint("pit", TutorialTexts.event("pit")))
+	hunter.downed.connect(func() -> void: guide.hint("downed", TutorialTexts.event("downed")))
+	var held := [_loot_total(map)]
+	hunter.interacted.connect(func() -> void:  # the map's own E handler is connected first, so the pocket is already filled
+		var now := _loot_total(map)
+		if now > held[0]:
+			guide.hint("find", TutorialTexts.event("find"))
+		held[0] = now)
+
+
+static func _loot_total(map: Node) -> int:
+	var total := 0
+	for count: int in map.hunt.loot_counts().values():
+		total += count
+	return total
 
 
 func _show_results(hunt: RefCounted) -> void:

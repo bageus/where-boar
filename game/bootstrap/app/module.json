@@ -16,6 +16,7 @@
     "presentation.camp",
     "presentation.hunt_map",
     "presentation.menus",
-    "presentation.planning"
+    "presentation.planning",
+    "core.tutorial"
   ]
 }

@@ -14,6 +14,9 @@ var buffs: Callable
 
 var _grid := GridContainer.new()
 var _buff_box := VBoxContainer.new()
+var _tip_box := VBoxContainer.new()
+## Tutorial mode: a description of each loot type under the loot (issue #144), switched through group "tutorial".
+var _tips := false
 var _left := 0.0
 
 
@@ -37,7 +40,9 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("h_separation", 14)
 	_grid.size_flags_horizontal = Control.SIZE_SHRINK_END
 	add_child(_grid)
+	add_child(_tip_box)
 	add_child(_buff_box)
+	add_to_group("tutorial")
 	_refresh()
 
 
@@ -48,8 +53,13 @@ func _process(delta: float) -> void:
 		_refresh()
 
 
+func set_enabled(on: bool) -> void:
+	_tips = on
+	_refresh()
+
+
 func _refresh() -> void:
-	for box: Node in [_grid, _buff_box]:
+	for box: Node in [_grid, _tip_box, _buff_box]:
 		for child in box.get_children():
 			box.remove_child(child)
 			child.queue_free()
@@ -64,6 +74,11 @@ func _refresh() -> void:
 			cell.add_child(icon)
 		cell.add_child(_label(entry["text"], Color.WHITE))
 		_grid.add_child(cell)
+		if _tips and entry.has("tip"):
+			var tip := _label(entry["tip"], Color(0.85, 0.85, 0.85))
+			tip.add_theme_font_size_override("font_size", 14)
+			tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_tip_box.add_child(tip)
 	var now := int(Time.get_unix_time_from_system())
 	for entry: Dictionary in buffs.call() if buffs.is_valid() else []:
 		var text: String = entry["text"]

@@ -117,6 +117,12 @@ layout_mode = 2
 button_pressed = true
 text = "Camera motion (knockback roll, sway)"
 
+[node name="TutorialMode" type="CheckBox" parent="Center/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Tutorial mode (walkthrough and hints at objects)"
+
 [node name="MusicVolumeLabel" type="Label" parent="Center/Box"]
 layout_mode = 2
 text = "Music volume"

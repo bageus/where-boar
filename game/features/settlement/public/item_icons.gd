@@ -3,6 +3,7 @@ extends RefCounted
 ## Inventory icons (owner atlases cut by tools/slice_icons.py). Baits use their catalog icon.
 
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
+const LootTips = preload("res://game/features/settlement/public/loot_tips.gd")
 
 const DIR := "res://assets/icon/items/"
 ## item id (or animal id) -> file in DIR.
@@ -39,7 +40,7 @@ static func entries(counts: Dictionary) -> Array[Dictionary]:
 	for id: String in counts:
 		if counts[id] > 0:
 			var name_: String = ShopCatalog.MATERIAL_NAMES.get(id, id.trim_prefix("item_").replace("_", " ").capitalize())
-			rows.append({"icon": of(id), "text": "%d" % counts[id] if of(id) else "%s %d" % [name_, counts[id]]})
+			rows.append({"icon": of(id), "text": "%d" % counts[id] if of(id) else "%s %d" % [name_, counts[id]], "tip": LootTips.of(id, name_)})
 	return rows
 
 
