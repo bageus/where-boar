@@ -37,7 +37,6 @@ func _run() -> void:
 		if TutorialTexts.STATIONS.has(id):
 			failures += _check("Sell resources" in TutorialTexts.station(id), "selling shop %s explains selling" % id)
 	failures += _check(TutorialTexts.intro("camp", true).size() == TutorialTexts.intro("camp").size() + 1, "first visit adds a welcome")
-	failures += _check(not ItemIcons.entries({"grass": 2})[0]["tip"].is_empty(), "loot rows carry a description")
 	print("tutorial tests: %d failure(s)" % failures)
 	quit(1 if failures else 0)
 
