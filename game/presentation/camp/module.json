@@ -12,6 +12,7 @@
     "core.baked_shadow",
     "core.clouds",
     "core.sfx",
+    "core.minimap",
     "features.boar",
     "features.hunter",
     "features.settlement",

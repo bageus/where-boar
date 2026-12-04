@@ -120,7 +120,6 @@ const INFO := {
 var _open_station: Node3D
 var _clan_panel := ClanPanel.new()
 var _beauty := BeautyPanel.new()
-
 @onready var hunter: CharacterBody3D = $Hunter
 @onready var _shop: PanelContainer = $Hud/ShopPanel
 var _box := BoxPanel.new()
@@ -148,6 +147,7 @@ func _ready() -> void:
 	add_child(ambient)
 	add_child(DayNight.new())
 	hunter.interacted.connect(_on_interacted)
+	$Hud/Minimap.hunter = hunter
 	hunter.equip(progress.hunt_items())
 	_shop.progress = progress
 	_shop.purchased.connect(_on_purchased)

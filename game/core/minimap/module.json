@@ -1,0 +1,11 @@
+{
+  "id": "core.minimap",
+  "layer": "core",
+  "purpose": "Top-down minimap in the top-right HUD slot, the same in camp, hunt and gathering.",
+  "state_owner": [],
+  "public_api": [
+    "public/minimap.gd",
+    "public/minimap.tscn"
+  ],
+  "dependencies": []
+}
