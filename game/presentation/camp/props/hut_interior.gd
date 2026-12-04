@@ -14,7 +14,7 @@ const TrophyShelf = preload("res://game/presentation/camp/props/trophy_shelf.gd"
 const SHELF_WIDTH := 0.2  # of the footprint's width
 ## A tall shelf on the left wall and a low one on the right, facing in (the back wall clipped them).
 const SHELVES: Array = [
-	{"model": preload("res://assets/models/furniture/shelf_3.glb"), "tiers": 3, "at": Vector2(-0.3, 0.0), "yaw": PI / 2},
+	{"model": preload("res://assets/models/furniture/shelf_3.glb"), "tiers": 3, "at": Vector2(-0.3, 0.12), "yaw": PI / 2}  # #132: forward, off the back wall,
 	{"model": preload("res://assets/models/furniture/shelf_2.glb"), "tiers": 2, "at": Vector2(0.3, 0.0), "yaw": -PI / 2},
 ]
 

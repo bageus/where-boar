@@ -3,13 +3,15 @@ state_version: 1
 status: IMPLEMENTATION
 current_phase: 3
 current_milestone: P3_VERTICAL_SLICE
-active_task_id: P3-107
+active_task_id: P3-143
 last_completed_task_id: P3-055
 build_status: PASS
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Project State
+
+Camp small fixes batch (2026-12-04, P3-143, DONE): issues #113 #117 #118 #126 #90 #132 #140 done in code, not checked live; clan chests #127-#131 not done, the screenshots could not be opened from here.
 
 Анимации помощника, кабанов и стрел (2026-12-02, DONE): рюкзак помощника сидит на спине, лямки через плечи; молоток держится за конец рукояти; idle больше не застывает в полушаге (ноги ключуются в покое во всех клипах); ноги кабана на бегу примерно вдвое быстрее (RUN_SPEED 4.5); застрявшие стрелы, копья и сети крепятся к ближайшей кости кабана и падают вместе с ним.
 

@@ -36,7 +36,8 @@ const SHELF_TROPHIES := 6
 const SPOT := Vector3(-16.88, 0.7, 28.30)
 const YAW := 2.9709
 ## Furniture is this share of the free floor's half width (the models are about 2 m tall), then fitted so pieces do not touch.
-const FURNITURE_SCALE := 0.19
+## Furniture world size (m) is the same in every tent: the smallest tent's share, so all tiers match (#118).
+const FURNITURE_WORLD := 0.456
 ## Inside each tent, in its model's units, by clan level (the first two levels share a model): `floor` the walking
 ## height (the pavilions have a raised deck), `rx`/`rz` the free half sizes of the floor, `cz` its centre, `hearth` the
 ## hearth's scale (the epic deck has a round opening in the middle, the hearth stands in it), `chest` the spot beside
@@ -97,7 +98,8 @@ static func plan(level: int, extra: int) -> Dictionary:
 			gap = minf(gap, at.distance_to(other))
 		points.append(at)
 		spots.append(Vector3(at.x, at.y, atan2(-at.x, -(at.y - room["cz"]))))
-	return {"scale": minf(FURNITURE_SCALE * room["rx"], gap / 2.4), "spots": spots}
+	var world := minf(FURNITURE_WORLD, gap * tent_scale(level) / 2.4)
+	return {"scale": world / tent_scale(level), "spots": spots}
 
 
 ## Hearth (in the deck's opening on the epic tent) and totem, standing on the floor of the tent.
@@ -149,8 +151,8 @@ static func raise(stations: Node3D, clan: RefCounted, trophies: Array = []) -> v
 		_furnish(stations, tent, clan, trophies)
 	tent.scale = Vector3.ONE * tent_scale(clan.level())
 	tent.title = "%s\n%s tent" % [clan.name, clan.tier_name()]
-	tent.get_node("Label").text = tent.title
 	var label: Label3D = tent.get_node("Label")
+	label.text = "%s\nYour clan" % clan.name  # #117
 	label.modulate = TIER_COLORS[clan.level()]
 	label.font_size = 140  # the clan name must read from afar
 	label.outline_size = 28

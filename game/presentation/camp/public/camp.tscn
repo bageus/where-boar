@@ -205,7 +205,7 @@ solid = true
 
 
 [node name="Flame" parent="Stations/Tavern" instance=ExtResource("40_flame")]
-transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 1.4, 0.75, -0.9)
+transform = Transform3D(0.5, 0, 0, 0, 0.4, 0, 0, 0, 0.5, 1.4, 0.75, -0.7)  # #90: a bit wider, shallower
 
 [node name="Pens" parent="Stations" instance=ExtResource("5_station")]
 transform = Transform3D(0, 0, -0.55, 0, 0.55, 0, 0.55, 0, 0, 9.2, 0, -29.5)

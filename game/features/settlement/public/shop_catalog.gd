@@ -63,7 +63,7 @@ const ITEMS := {
 	"item_hut": {"name": "Buy this hut", "shop": "hut", "price": 3000, "unique": true},
 	"item_clan_tent": {"name": "Upgrade the hut: clan tent", "shop": "hut", "price": 5000, "unique": true, "requires_item": "item_hut"},
 	# The shaman enchants every weapon for an hour; only enchanted weapons hurt skeletons and zombies (issue #55). Price ASSUMPTION.
-	"item_enchant": {"name": "Enchant weapons (1 hour, hurts the dead)", "shop": "shaman_hut", "price": 100, "unique": false, "enchant": 3600},
+	"item_enchant": {"name": "Enchant weapons (1 hour, hurts the dead)", "shop": "shaman_hut", "price": 100, "unique": false, "enchant": 3600, "hidden": true},  # hidden for now (#140)
 	# The forge is built from everyone's gifts (issue #11): each purchase gives its price to the build.
 	"item_forge_100": {"name": "Give to the forge", "shop": "forge", "price": 100, "unique": false, "donate": 100},
 	"item_forge_1000": {"name": "Give to the forge", "shop": "forge", "price": 1000, "unique": false, "donate": 1000},
@@ -171,7 +171,7 @@ static func parts(item_id: String) -> Dictionary:
 static func for_shop(shop_id: String) -> Array[String]:
 	var ids: Array[String] = []
 	for item_id in ITEMS:
-		if ITEMS[item_id]["shop"] == shop_id:
+		if ITEMS[item_id]["shop"] == shop_id and not ITEMS[item_id].get("hidden", false):
 			ids.append(item_id)
 	return ids
 

@@ -1,13 +1,15 @@
 ---
 task_version: 1
-task_id: P3-107
+task_id: P3-143
 status: DONE
 phase: 3
 owner: AI
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Active Task
+
+Camp small fixes batch (2026-12-04, P3-143, issues #113 #118 #126 #90 #117 #132 #140): clan tent label reads "Your clan" under the name (#117); furniture is one world size in every clan tent, 0.456 m, shrunk only if the gap needs it (#118, `ClanTent.FURNITURE_WORLD`); brazier coals moved right 0.15 (#126, assumed +x is right); tavern oven flame wider (x/z 0.5) and 0.2 shallower (#90, assumed the deep side is -z); left hut shelf moved 0.12 forward off the back wall (#132); enchant weapons hidden from the shaman hut (`item_enchant` `hidden`, #140); object texts for the camp stations (`Camp.INFO`, #113, written in English). NOT DONE: chests in the clan tents (#127-#131), the screenshots are not reachable from here (403), so the direction is unknown. Nothing checked live.
 
 Clan tent flags (2026-12-03): the clan emblem (chosen emblem and background colour) sits on the tent flags (`camp/props/clan_emblem.gd`; common top pennant, uncommon side flag, rare/epic/legendary two flags), rebuilt on every `ClanTent.raise` so a logo change shows at once; clan name label over the tent is bigger (font 140, outlined, raised per tier). Flag spots read off the glb vertices (no model edits; models are not rendered here, so offsets are NOT checked in a render). Uncommon model already in use.
 

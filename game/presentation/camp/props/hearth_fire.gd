@@ -4,7 +4,7 @@ extends RefCounted
 
 const FLAME = preload("res://assets/fire/flame.tscn")
 const EMBERS = preload("res://assets/fire/embers.tres")
-const BRAZIER_COALS_AT := Vector3(2.25, 0.4, 0.0)  # the brazier bowl of the campfire model, its units
+const BRAZIER_COALS_AT := Vector3(2.4, 0.4, 0.0)  # the brazier bowl of the campfire model, its units (#126: right)
 
 
 ## Lights a fire at pos (parent's units); size scales both flame and coals. Returns the fire node.

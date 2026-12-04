@@ -99,8 +99,22 @@ var planning := false
 var _roofed: Array[Rect2] = []  # roofed footprints (#100)
 
 ## Shop windows' extra line for stations whose own features come later.
+## Object texts (#113), English as the rest of the UI; the Russian source is in issue #113.
 const INFO := {
-	"shaman_hut": "The ritual starts on the hour; stand in the circle round the hut while it lasts. The shaman also enchants weapons against the dead.",
+	"start_hunt": "Trail sign. Hunts start here: pick a hunt or a gathering. For a group hunt, stay in the circle round the sign until the countdown ends.",
+	"quests": "Quest board. Take quests for hunting, catching animals and gathering resources. When a quest is done, come back to the board for the reward.",
+	"chest": "Camp chest. Holds supplies and finds brought back from trips. Before you set out, choose what to take. Leave the rest in the chest.",
+	"weapon_shop": "Weaponsmith. Buy weapons for tusks. Pick a weapon for the hunt and check you have enough arrows or stones.",
+	"hunting_hut": "Hunter's shop. Sells traps, bait and the waterskin. Take a trap to prepare a spot for a catch, or bait to lure a boar.",
+	"well": "Well. Fill your waterskin before you leave camp. Water restores stamina on a hunt. Waterskins are bought at the hunter's shop.",
+	"campfire": "Campfire. Buy food for the trip here. Eat stew, roast or feast before you set out to raise your stats.",
+	"tavern": "Tavern. Hire helpers here. Some work in camp, others can follow you on a hunt. After hiring, pick who to take along.",
+	"pens": "Boar pen. Boars you caught alive end up here. Pick a saddled boar to ride.",
+	"cages": "Bird cages. Captured birds are kept here. Pick a bird to help on a hunt, or sell it for tusks.",
+	"shaman_hut": "Shaman's hut. The ritual starts on the hour; step into the blue circle to get a blessing. It temporarily raises your health on a hunt.",
+	"beauty_hut": "Beauty shop. Buy paint to change the colour of your hut or your riding boar. To paint a boar, first select a saddled animal in the pen.",
+	"totem": "Clan totem. See the clan's rating, achievements and level. With a clan tent you can found your own clan at the totem.",
+	"clan_tent": "Clan tent. Trophies from clan hunts are shown here. The tent grows with the clan's rating. Clan stew gives a bonus on the next hunt.",
 }
 
 var _open_station: Node3D
