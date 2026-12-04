@@ -1,25 +1,25 @@
 extends CharacterBody3D
 
 ## Skeleton or zombie on a hunt map (issue #55): rises out of the ground, walks at the hunter and strikes him.
-## Rules are in the domain Undead; here only the body (the owner's 02_skeleton and 14_green_boar_rigged models),
+## Rules are in the domain UndeadRules; here only the body (the owner's 02_skeleton and 14_green_boar_rigged models),
 ## its clips and the hunter's hits. Only weapons the hunter has had enchanted at the shaman hut hurt it.
 ## Spawned by invasion_director.gd.
 
-const Undead = preload("res://game/features/boar/domain/undead.gd")
+const UndeadRules = preload("res://game/features/boar/domain/undead.gd")
 const Difficulty = preload("res://game/features/boar/public/difficulty.gd")
 const BoarHitbox = preload("res://game/features/boar/public/boar_hitbox.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 
 const MODELS := {
-	Undead.Kind.SKELETON: preload("res://assets/models/boar_new/02_skeleton.glb"),
-	Undead.Kind.ZOMBIE: preload("res://assets/models/boar_new/14_green_boar_rigged.glb"),
+	UndeadRules.Kind.SKELETON: preload("res://assets/models/boar_new/02_skeleton.glb"),
+	UndeadRules.Kind.ZOMBIE: preload("res://assets/models/boar_new/14_green_boar_rigged.glb"),
 }
 ## The models are about 3 m long as imported; this makes them about a large boar's size (ASSUMPTION).
 const MODEL_SCALE := 0.6
 ## Skeleton is 30% smaller (#123); the zombie keeps its size.
 const SKELETON_SHRINK := 0.7
 ## The clips each undead has (the importer drops "_loop"); the skeleton has no wake-up, so it rises by a tween.
-const DEATH := {Undead.Kind.SKELETON: "Death_break_apart", Undead.Kind.ZOMBIE: "Death_down"}
+const DEATH := {UndeadRules.Kind.SKELETON: "Death_break_apart", UndeadRules.Kind.ZOMBIE: "Death_down"}
 const WALK := "Walk"
 const ATTACK := "Tusk_attack"
 ## The walk clip is keyed for this ground speed, m/s (ASSUMPTION).
@@ -34,9 +34,9 @@ signal shrugged
 
 ## Set before add_child: a zombie, else a skeleton.
 var zombie := false
-var kind: Undead.Kind = Undead.Kind.SKELETON
+var kind: UndeadRules.Kind = UndeadRules.Kind.SKELETON
 var hunter: CharacterBody3D
-var undead: Undead
+var undead: UndeadRules
 
 var _model: Node3D
 var _player: AnimationPlayer
@@ -48,8 +48,8 @@ var difficulty := 1.0
 
 
 func _ready() -> void:
-	kind = Undead.Kind.ZOMBIE if zombie else Undead.Kind.SKELETON
-	undead = Undead.new(kind, Difficulty.scaled(Undead.STATS[kind]["health"], difficulty))
+	kind = UndeadRules.Kind.ZOMBIE if zombie else UndeadRules.Kind.SKELETON
+	undead = UndeadRules.new(kind, Difficulty.scaled(UndeadRules.STATS[kind]["health"], difficulty))
 	var body := CollisionShape3D.new()
 	body.shape = CapsuleShape3D.new()
 	(body.shape as CapsuleShape3D).radius = 0.4
@@ -67,7 +67,7 @@ func _ready() -> void:
 	_hitbox.add_child(shape)
 	add_child(_hitbox)
 	_model = MODELS[kind].instantiate()
-	_model.scale = Vector3.ONE * MODEL_SCALE * (SKELETON_SHRINK if kind == Undead.Kind.SKELETON else 1.0)
+	_model.scale = Vector3.ONE * MODEL_SCALE * (SKELETON_SHRINK if kind == UndeadRules.Kind.SKELETON else 1.0)
 	add_child(_model)
 	_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_player.get_animation(WALK).loop_mode = Animation.LOOP_LINEAR
@@ -79,7 +79,7 @@ func _rise() -> void:
 	_player.play(WALK)
 	_player.seek(0.0, true)
 	_model.position.y = -RISE_DEPTH
-	create_tween().tween_property(_model, "position:y", 0.0, Undead.RISE_SECONDS)
+	create_tween().tween_property(_model, "position:y", 0.0, UndeadRules.RISE_SECONDS)
 	_hitbox.collision_layer = 32
 	Sfx.play(self, "bump", 0.0, 30.0)
 
@@ -131,7 +131,7 @@ func _physics_process(delta: float) -> void:
 			Sfx.play(self, "bump", 0.0, 25.0)
 			_player.speed_scale = 1.0
 			_player.play(ATTACK)
-		elif dist > Undead.REACH * 0.8:
+		elif dist > UndeadRules.REACH * 0.8:
 			speed = undead.speed()
 	var forward := -global_basis.z
 	velocity.x = forward.x * speed

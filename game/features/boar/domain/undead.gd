@@ -39,10 +39,10 @@ func rising() -> bool:
 
 
 ## A hit: plain weapons do nothing. True when it brought the undead down.
-func take_hit(damage: int, enchanted: bool) -> bool:
+func take_hit(dmg: int, enchanted: bool) -> bool:
 	if down or rising() or not enchanted:
 		return false
-	health = maxi(0, health - damage)
+	health = maxi(0, health - dmg)
 	down = health == 0
 	_revive_left = STATS[kind]["revive"]
 	return down

@@ -51,11 +51,11 @@ func _refresh() -> void:
 	_list.text = "Quests\n" + "\n".join(lines) if lines.size() > 0 else ""
 
 
-func _line(text: String, size: int, color: Color) -> Label:
+func _line(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_constant_override("outline_size", 12)
 	label.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.0))

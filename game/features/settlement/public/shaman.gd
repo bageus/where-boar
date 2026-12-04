@@ -9,7 +9,7 @@ const LENGTH := 600
 const BLESSING := 3600
 const HEALTH_SHARE := 0.25
 ## Circle radius round the hut, metres.
-const RADIUS := 6.0
+const RADIUS := 7.8  # was 6.0, +30 %
 
 
 static func active(now: int) -> bool:

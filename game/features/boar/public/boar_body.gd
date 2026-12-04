@@ -276,7 +276,10 @@ func _after_change() -> void:
 ## A corpse with spears, arrows or nets stuck in it stays until all of them are taken back, then disappears.
 func _remove_corpse() -> void:
 	var stuck := not find_children("*", "RigidBody3D", true, false).is_empty()  # stuck items ride bone sockets in the model
-	queue_free() if not stuck else get_tree().create_timer(1.0).timeout.connect(_remove_corpse)
+	if stuck:
+		get_tree().create_timer(1.0).timeout.connect(_remove_corpse)
+	else:
+		queue_free()
 
 
 ## Caught from ambush: nearby herd mates turn wary, or run if they already were (owner, 2026-10-27).

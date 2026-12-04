@@ -4,6 +4,7 @@ extends RefCounted
 ## a hit stays stuck in the boar, to be taken back once the boar is dead or caught.
 
 const BoarBody = preload("res://game/features/boar/public/boar_body.gd")
+const UnscaledHolder = preload("res://game/features/hunter/presentation/unscaled_holder.gd")
 
 ## How far a missile that hit a boar is pushed into it, in metres.
 const STICK_DEPTH := 0.45
@@ -87,8 +88,22 @@ static func _stick(item: RigidBody3D, boar: Node3D, velocity: Vector3) -> void:
 		item.global_basis = Basis.looking_at(dir_in, up_in)
 		var half_len: float = item.get_node("Collision").shape.height * 0.5 if capsule else 0.0
 		item.global_position = tip - dir_in * half_len
-	item.reparent(_nearest_bone(boar, item.global_position))
+	item.reparent(_unscaled(_nearest_bone(boar, item.global_position)))
 	item.top_level = false
+
+
+## Bones squash and stretch in animations; a body under a non-uniform scale makes Jolt log errors every frame, so
+## stuck items hang from a child of the socket that follows its position and turn but not its scale.
+static func _unscaled(socket: Node3D) -> Node3D:
+	var holder := socket.get_node_or_null("Unscaled") as Node3D
+	if holder == null:
+		holder = Node3D.new()
+		holder.name = "Unscaled"
+		holder.top_level = true
+		holder.set_script(UnscaledHolder)
+		socket.add_child(holder)
+		holder.global_transform = Transform3D(socket.global_basis.orthonormalized(), socket.global_position)
+	return holder
 
 
 ## A socket on the boar's bone nearest point, so a stuck item tilts with the body when it falls on its side

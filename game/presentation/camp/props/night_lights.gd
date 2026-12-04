@@ -79,7 +79,7 @@ func build(camp: Node3D, buildings: Array[Node3D]) -> void:
 	_beside_path(totem, hearth)
 	_campfire(square)
 	var shaman: Node3D = stations.get_node("Shaman")
-	_campfire(_ritual_spot(shaman, totem))
+	_campfire(_ritual_spot(shaman))
 	set_process(true)
 	_apply(DayNight.dark >= 0.5, true)
 
@@ -162,16 +162,14 @@ func _clan_square() -> Vector3:
 	return ClanHill.CENTRE + Vector3(0.0, ClanHill.HEIGHT, 0.0)
 
 
-## Inside the ritual circle, on the side towards the totem, clear of the hut.
-func _ritual_spot(shaman: Node3D, towards: Vector3) -> Vector3:
-	var base := shaman.global_position
-	var dir := ((towards - base) * Vector3(1, 0, 1)).normalized()
-	for radius: float in [0.85, 0.8, 0.75, 0.7]:
-		for turn in 12:
-			var spot := base + dir.rotated(Vector3.UP, turn * TAU / 12.0) * Shaman.RADIUS * radius
-			if _fits(spot, 1.1, 0.0):
-				return spot
-	return base + dir * Shaman.RADIUS * 0.85
+## Inside the ritual circle, right in front of the hut's entrance (its +z side), clear of the hut.
+func _ritual_spot(shaman: Node3D) -> Vector3:
+	var door := (shaman.global_basis.z * Vector3(1, 0, 1)).normalized()
+	for metres: float in [4.6, 5.0, 5.4, 4.2, 6.0]:
+		var spot := shaman.global_position + door * metres
+		if _fits(spot, 1.1, 0.0):
+			return spot
+	return shaman.global_position + door * 5.0
 
 
 ## A torch at spot (ground level; the hill's height inside the hill), if it fits; pushed away from a building

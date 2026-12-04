@@ -214,7 +214,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		for i in Loadout.Weapon.size():
 			if event.is_action_pressed("weapon_%d" % (i + 1)) and loadout.in_hotbar(i):
-				weapon = i
+				weapon = i as Loadout.Weapon
 	_update_hud()
 
 
@@ -499,10 +499,10 @@ func _attack() -> void:
 			var target := _reach.get_collider()
 			if _in_reach(CLUB_REACH):
 				Sfx.play(target as Node3D, "club_hit", 0.0, 20.0)
-				var scale := lerpf(1.0, CHARGED_DAMAGE_SCALE, power)
-				target.spear_hit(roundi(CLUB_DAMAGE * scale))
+				var strength := lerpf(1.0, CHARGED_DAMAGE_SCALE, power)
+				target.spear_hit(roundi(CLUB_DAMAGE * strength))
 				if target.has_method("knock"):
-					target.knock(-_camera.global_basis.z * CLUB_KNOCK * scale)
+					target.knock(-_camera.global_basis.z * CLUB_KNOCK * strength)
 		Weapon.SLING:
 			if loadout.stun_sling:
 				if forge.spark(_camera.global_transform):

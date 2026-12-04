@@ -18,7 +18,6 @@ const BoarTypes = preload("res://game/features/boar/public/boar_types.gd")
 const QuestTracker = preload("res://game/core/hud/public/quest_tracker.gd")
 const SideLists = preload("res://game/core/hud/public/side_lists.gd")
 const Buffs = preload("res://game/features/settlement/public/buffs.gd")
-const Hunt = preload("res://game/features/hunt/public/hunt.gd")
 const ItemIcons = preload("res://game/features/settlement/public/item_icons.gd")
 const Progress = preload("res://game/features/settlement/public/progress.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
@@ -234,8 +233,11 @@ func _dress() -> void:
 		scenery.clear_rocks((buildings + [$Stations/StartHunt, $Stations/Campfire]).map($Dressing.world_footprint))
 	if has_node("Dressing"):
 		_roofed = Roofed.footprints(buildings, $Dressing, [$Longhouse])
-		$Dressing.dress($Stations/Campfire.global_position, $Stations/StartHunt.global_position, buildings,
-				scenery.rim_rocks if scenery else [] as Array[Rect2])
+		var keep_clear: Array[Rect2] = []
+		if scenery:
+			keep_clear.append_array(scenery.rim_rocks)
+		keep_clear.append(Rect2(hunter.global_position.x - 1.5, hunter.global_position.z - 1.5, 3.0, 3.0))  # no plant on the spawn
+		$Dressing.dress($Stations/Campfire.global_position, $Stations/StartHunt.global_position, buildings, keep_clear)
 		preload("res://game/presentation/camp/props/night_lights.gd").attach(self, $Dressing, buildings)
 
 

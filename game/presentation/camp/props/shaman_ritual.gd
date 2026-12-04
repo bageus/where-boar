@@ -119,10 +119,10 @@ static func line_hut(model: Node3D) -> void:
 
 
 ## Puts the ritual circle on the shaman hut and closes the hut's hide (issue #99).
-static func attach(shaman: Node3D, progress: RefCounted, hunter: Node3D, on_blessed: Callable) -> void:
+static func attach(shaman: Node3D, player_progress: RefCounted, player: Node3D, on_blessed: Callable) -> void:
 	var ritual := new()
-	ritual.progress = progress
-	ritual.hunter = hunter
+	ritual.progress = player_progress
+	ritual.hunter = player
 	ritual.label = shaman.get_node("Label")
 	ritual.label.pixel_size *= 3.0  # readable from anywhere in camp
 	ritual.label.no_depth_test = true

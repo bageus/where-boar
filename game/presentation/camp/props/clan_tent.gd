@@ -41,14 +41,14 @@ const FURNITURE_WORLD := 0.456
 ## Inside each tent, in its model's units, by clan level (the first two levels share a model): `floor` the walking
 ## height (the pavilions have a raised deck), `rx`/`rz` the free half sizes of the floor, `cz` its centre, `hearth` the
 ## hearth's scale (the epic deck has a round opening in the middle, the hearth stands in it), `chest` the spot beside
-## the entrance outside (right of it, seen from outside, +x).
+## the entrance outside (right of it, seen from outside, +x; epic and legendary stand on the left, -x, past the left torch).
 const INTERIORS: Array[Dictionary] = [
 	{"floor": 0.03, "rx": 1.5, "rz": 1.55, "cz": 0.0, "hearth": 0.4, "chest": Vector2(2.1, 3.0)},
 	{"floor": 0.03, "rx": 1.5, "rz": 1.55, "cz": 0.0, "hearth": 0.4, "chest": Vector2(2.1, 3.0)},
 	{"floor": 0.05, "rx": 1.45, "rz": 1.9, "cz": -0.15, "hearth": 0.4, "chest": Vector2(1.8, 4.1)},
 	{"floor": 0.05, "rx": 2.3, "rz": 2.3, "cz": -0.1, "hearth": 0.45, "chest": Vector2(2.5, 4.2)},
-	{"floor": 0.61, "rx": 2.9, "rz": 2.9, "cz": 0.0, "hearth": 0.5, "chest": Vector2(5.2, 4.3)},
-	{"floor": 0.40, "rx": 3.1, "rz": 3.1, "cz": 0.0, "hearth": 0.5, "chest": Vector2(5.0, 3.3)},
+	{"floor": 0.61, "rx": 2.9, "rz": 2.9, "cz": 0.0, "hearth": 0.5, "chest": Vector2(-5.2, 4.3)},
+	{"floor": 0.40, "rx": 3.1, "rz": 3.1, "cz": 0.0, "hearth": 0.5, "chest": Vector2(-5.0, 3.3)},
 ]
 ## Where the hearth's centre is in the cauldron model's units.
 const HEARTH_CENTRE := Vector3(0.0, 0.0, -0.28)

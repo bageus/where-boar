@@ -9,9 +9,9 @@ const GHOST_TRANSPARENCY := 0.6
 
 
 ## Turns a freshly placed trap into a ghost that takes seconds of work to build.
-## reach: how far from the trap's middle its builders may stand, so any side will do.
-static func make_ghost(trap: Node3D, seconds: float, reach: float) -> void:
-	trap.set_meta("build_reach", reach)
+## radius: how far from the trap's middle its builders may stand, so any side will do.
+static func make_ghost(trap: Node3D, seconds: float, radius: float) -> void:
+	trap.set_meta("build_reach", radius)
 	trap.set_meta("build_seconds", seconds)
 	trap.set_meta("build_progress", 0.0)
 	_set_working(trap, false)

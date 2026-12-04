@@ -75,9 +75,9 @@ static func _piece(item: Dictionary) -> Node3D:
 	var fit: float = HEIGHT[item["size"]] / maxf(bounds.size.y, 0.001)
 	holder.scale = Vector3.ONE * fit
 	node.position = Vector3(-(bounds.position.x + bounds.size.x * 0.5), -bounds.position.y, -(bounds.position.z + bounds.size.z * 0.5))
-	var wrap := Node3D.new()
-	wrap.add_child(holder)
-	return wrap
+	var root := Node3D.new()
+	root.add_child(holder)
+	return root
 
 
 static func _bounds(node: Node3D) -> AABB:

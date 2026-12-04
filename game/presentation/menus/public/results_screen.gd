@@ -15,14 +15,14 @@ func show_results(hunt: Hunt, total_tusks: int, trophies := PackedStringArray())
 		row.queue_free()
 	for type_id in hunt.type_ids():
 		var type := BoarTypes.find(type_id)
-		var name: String = type.display_name if type else type_id
+		var label: String = type.display_name if type else type_id
 		var detail := Label.new()
 		detail.text = "    caught %d, escaped %d" % [hunt.count(type_id, BoarOutcome.Kind.CAPTURED), hunt.count(type_id, BoarOutcome.Kind.ESCAPED)]
 		detail.visible = false
 		var head := Button.new()
 		head.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		head.flat = true
-		head.text = "> %s: killed %d" % [name, hunt.count(type_id, BoarOutcome.Kind.DEAD)]
+		head.text = "> %s: killed %d" % [label, hunt.count(type_id, BoarOutcome.Kind.DEAD)]
 		head.pressed.connect(func() -> void:
 			detail.visible = not detail.visible
 			head.text = ("v" if detail.visible else ">") + head.text.substr(1))

@@ -89,7 +89,9 @@ func _list(parent: Container, heading: String) -> ItemList:
 	list.set_drag_forwarding(
 		func(at: Vector2) -> Variant:
 			var index := list.get_item_at_position(at, true)
-			return null if index < 0 else {"from": list, "id": list.get_item_metadata(index)},
+			if index < 0:
+				return null
+			return {"from": list, "id": list.get_item_metadata(index)},
 		func(_at: Vector2, data: Variant) -> bool: return data is Dictionary and data.get("from") != list,
 		func(_at: Vector2, data: Variant) -> void: _move(data["id"], data["from"] == _box))
 	return list

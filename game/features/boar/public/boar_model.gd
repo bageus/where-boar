@@ -143,16 +143,16 @@ static func _one_surface(mesh: Mesh) -> Mesh:
 	var merged: Array = []
 	merged.resize(Mesh.ARRAY_MAX)
 	for s in mesh.get_surface_count():
-		var material := mesh.surface_get_material(s) as StandardMaterial3D
-		if material == null or material.albedo_texture or material.vertex_color_use_as_albedo \
-				or material.roughness != first.roughness or material.metallic != first.metallic or material.cull_mode != first.cull_mode \
+		var surface_mat := mesh.surface_get_material(s) as StandardMaterial3D
+		if surface_mat == null or surface_mat.albedo_texture or surface_mat.vertex_color_use_as_albedo \
+				or surface_mat.roughness != first.roughness or surface_mat.metallic != first.metallic or surface_mat.cull_mode != first.cull_mode \
 				or mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES or mesh.surface_get_format(s) != mesh.surface_get_format(0):
 			return mesh
 		var arrays := mesh.surface_get_arrays(s)
 		var count: int = arrays[Mesh.ARRAY_VERTEX].size()
 		var colours := PackedColorArray()
 		colours.resize(count)
-		colours.fill(material.albedo_color)
+		colours.fill(surface_mat.albedo_color)
 		arrays[Mesh.ARRAY_COLOR] = colours
 		if arrays[Mesh.ARRAY_INDEX] != null and merged[Mesh.ARRAY_VERTEX] != null:
 			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]

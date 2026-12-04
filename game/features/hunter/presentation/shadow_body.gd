@@ -43,16 +43,16 @@ func kind() -> String:
 
 
 ## Puts on the body of this kind of hunter (bearded, plump, lanky).
-func set_kind(kind: String) -> void:
-	kind = Looks.known(kind)
-	if kind == _kind:
+func set_kind(new_kind: String) -> void:
+	new_kind = Looks.known(new_kind)
+	if new_kind == _kind:
 		return
-	_kind = kind
+	_kind = new_kind
 	if _body:
 		_body.queue_free()
 	_held = null
 	_held_key = ""
-	_body = Looks.body(kind)
+	_body = Looks.body(new_kind)
 	_body.rotation.y = PI  # the model faces +z, the hunter looks along -z
 	add_child(_body)
 	_shadow_only(_body)
