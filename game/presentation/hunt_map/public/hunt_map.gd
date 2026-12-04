@@ -21,6 +21,7 @@ const InvasionDirector = preload("res://game/presentation/hunt_map/props/invasio
 const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
 const RareSpawner = preload("res://game/presentation/hunt_map/props/rare_spawner.gd")
+const DeathScreen = preload("res://game/presentation/hunt_map/props/death_screen.gd")
 const WILD_SCENES := [
 	preload("res://game/features/companions/public/wild_rooster.tscn"),
 	preload("res://game/features/companions/public/wild_turkey.tscn"),
@@ -518,7 +519,6 @@ func _on_interacted() -> void:
 		_gather()  # at the return point E goes back to camp, so a find there never blocks leaving
 		return
 	hunt.returned = true
-	hunt.down()
 	_end()
 
 
@@ -545,6 +545,12 @@ func _on_downed() -> void:
 	if hunt.is_over():
 		return
 	hunt.returned = true
+	hunt.down()
+	_hunter.set_physics_process(false)
+	_hunter.set_process_unhandled_input(false)
+	var screen := DeathScreen.new()
+	add_child(screen)
+	await screen.play()
 	_end()
 
 

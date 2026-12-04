@@ -21,7 +21,7 @@ func _init() -> void:
 	failures += _check(_hunt_waits_for_terminators(), "hunt goes on until the terminators are gone; kills drop metal")
 	failures += _check(_stock_and_cages_use_room(), "camp stock and caged birds use up the room of a trip (#134 #135)")
 	failures += _check(_pockets_have_limits(), "forest finds fill the pockets up to their limit; unknown finds are refused")
-	failures += _check(_downed_loses_half(), "downed hunter loses half of the hunt's loot and tusks")
+	failures += _check(_downed_loses_70(), "downed hunter loses 70% of the hunt's loot and tusks")
 	print("hunt tests: %d failure(s)" % failures)
 	quit(1 if failures else 0)
 
@@ -156,7 +156,7 @@ func _undead_modes() -> bool:
 			and skeletons.size == Invasion.UNDEAD_MAX and skeletons.undead() and not Invasion.new(40).undead()
 
 
-func _downed_loses_half() -> bool:
+func _downed_loses_70() -> bool:
 	var hunt := Hunt.new(2)
 	hunt.record("runner", BoarOutcome.Kind.DEAD)
 	hunt.record("runner", BoarOutcome.Kind.DEAD)
@@ -165,5 +165,5 @@ func _downed_loses_half() -> bool:
 	hunt.gather("grass")
 	hunt.gather("grass")
 	hunt.down()
-	return hunt.tusks() == full - full / 2 and hunt.tusks_lost() == full / 2 \
-			and hunt.gathered["grass"] == 2 and hunt.lost_loot == 1
+	return hunt.tusks() == full - full * 7 / 10 and hunt.tusks_lost() == full * 7 / 10 \
+			and hunt.gathered["grass"] == 1 and hunt.lost_loot == 2

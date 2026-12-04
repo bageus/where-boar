@@ -79,7 +79,8 @@ func add_hunt(hunt: Hunt, rng := RandomNumberGenerator.new()) -> void:
 	last_trophies = Trophies.roll(earned, rng)
 	for trophy_id in last_trophies:
 		trophies[trophy_id] = trophies.get(trophy_id, 0) + 1
-	Achievements.count_hunt(stats, hunt)
+	if not hunt.downed:  # a dead hunter's catches and kills pay nothing
+		Achievements.count_hunt(stats, hunt)
 	last_achieved = Achievements.newly_done(stats, achieved)
 	achieved.append_array(last_achieved)
 	tusks += hunt.tusks()
@@ -96,15 +97,16 @@ func add_hunt(hunt: Hunt, rng := RandomNumberGenerator.new()) -> void:
 	for item_id in hunt.used_items:
 		items[item_id] = maxi(0, items.get(item_id, 0) - hunt.used_items[item_id])
 	_fit_carried()
-	quests.add_hunt(hunt)
+	if not hunt.downed:
+		quests.add_hunt(hunt)
 	if not hunt.gathering:
 		quests.renew_hunt_quests()
 	if hunt.rare_seen.any(func(id: String) -> bool: return id.ends_with("kiwi")):
 		quests.unlock_kiwi()
-	if clan:
+	if clan and not hunt.downed:
 		clan.add_hunt(hunt)
 	for type_id in hunt.type_ids():
-		var alive := hunt.count(type_id, BoarOutcome.Kind.CAPTURED)
+		var alive := 0 if hunt.downed else hunt.count(type_id, BoarOutcome.Kind.CAPTURED)
 		if alive > 0:
 			caught[type_id] = caught.get(type_id, 0) + alive
 			for i in alive:
