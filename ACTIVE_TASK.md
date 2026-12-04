@@ -9,6 +9,7 @@ updated: 2026-12-03
 
 # Active Task
 
+Unified HUD (2026-12-04): hunter HUD (health, stamina, weapon bar, bait/trap, water, prompts) was already one scene (`hunter.tscn`) in every mode; the top-right block differed. Camp now has the same minimap (hunter arrow) in the top-right slot as hunt and gathering, with its tusks/mount block moved to the same spot under it (y 188, as the hunt goal line). Minimap moved to `core/minimap` so both presentation modules can use it. Camp has no quest tracker top-left (its board shows the count in the world). Not checked live.
 Clan tent flags (2026-12-03): the clan emblem (chosen emblem and background colour) sits on the tent flags (`camp/props/clan_emblem.gd`; common top pennant, uncommon side flag, rare/epic/legendary two flags), rebuilt on every `ClanTent.raise` so a logo change shows at once; clan name label over the tent is bigger (font 140, outlined, raised per tier). Flag spots read off the glb vertices (no model edits; models are not rendered here, so offsets are NOT checked in a render). Uncommon model already in use.
 
 Camp layout (2026-12-03): shaman hut moved to (21,-1); tavern, hearth, cages and common tent moved north right up to the ritual circle; chest moved off the totem (hunter spawn at 7.2,-3.9); pens turned (end to north fence, door to signpost); legendary clan tent scale 1.72 (+15%); torches by every clan tent and 2 inside each; paths clan square-totem, totem-signpost, totem-huts. Tests: clearance, night lights, clan tent walk pass. Not checked live.

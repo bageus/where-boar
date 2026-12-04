@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://game/presentation/hunt_map/props/wall.tscn" id="3_wall"]
 [ext_resource type="PackedScene" path="res://game/features/hunter/public/hunter.tscn" id="7_hunter"]
 [ext_resource type="PackedScene" path="res://game/presentation/hunt_map/props/return_point.tscn" id="8_return"]
-[ext_resource type="PackedScene" path="res://game/presentation/hunt_map/hud/minimap.tscn" id="9_minimap"]
+[ext_resource type="PackedScene" path="res://game/core/minimap/public/minimap.tscn" id="9_minimap"]
 [ext_resource type="Script" path="res://game/presentation/hunt_map/props/surroundings.gd" id="42_surroundings"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
