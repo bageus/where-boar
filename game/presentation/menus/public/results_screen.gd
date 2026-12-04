@@ -10,7 +10,7 @@ const Sfx = preload("res://game/core/sfx/public/sfx.gd")
 ## One of the hunt's closing tunes plays while the results are counted (owner, 2026-11-05).
 func show_results(hunt: Hunt, total_tusks: int, trophies := PackedStringArray()) -> void:
 	Sfx.ui(self, "music_hunt_end", -6.0)
-	%Title.text = "Leader defeated!" if hunt.leader_killed else "Hunt over"
+	%Title.text = "Leader defeated!" if hunt.leader_killed else ("Hunt failed" if hunt.downed else "Hunt over")
 	for row in %Types.get_children():
 		row.queue_free()
 	for type_id in hunt.type_ids():
@@ -39,7 +39,7 @@ func show_results(hunt: Hunt, total_tusks: int, trophies := PackedStringArray())
 	if not trophies.is_empty():
 		lines.append("Trophy found: " + ", ".join(trophies))
 	if hunt.downed:
-		lines.append("Downed: lost half of the hunt's loot (%d) and tusks (%d); trophies kept" % [hunt.lost_loot, hunt.tusks_lost()])
+		lines.append("Downed: lost 70% of the hunt's loot (%d) and tusks (%d); trophies kept" % [hunt.lost_loot, hunt.tusks_lost()])
 	lines.append("")
 	lines.append("%sTusks earned: %d   (tribe total: %d)" % [ItemIcons.bbcode("tusk"), hunt.tusks(), total_tusks])
 	%Summary.text = "[center]%s[/center]" % "\n".join(lines)

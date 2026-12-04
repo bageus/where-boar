@@ -236,7 +236,8 @@ func _dress() -> void:
 		var keep_clear: Array[Rect2] = []
 		if scenery:
 			keep_clear.append_array(scenery.rim_rocks)
-		keep_clear.append(Rect2(hunter.global_position.x - 1.5, hunter.global_position.z - 1.5, 3.0, 3.0))  # no plant on the spawn
+		if not planning:  # planning frees the hunter
+			keep_clear.append(Rect2(hunter.global_position.x - 1.5, hunter.global_position.z - 1.5, 3.0, 3.0))  # no plant on the spawn
 		$Dressing.dress($Stations/Campfire.global_position, $Stations/StartHunt.global_position, buildings, keep_clear)
 		preload("res://game/presentation/camp/props/night_lights.gd").attach(self, $Dressing, buildings)
 

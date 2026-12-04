@@ -42,7 +42,7 @@ var rare_seen: Array[String] = []
 var gathered: Dictionary = {}
 ## material id -> pocket room a kiwi's own finds took, so they never crowd out the hunter's (issue #82).
 var kiwi_room: Dictionary = {}
-## True when the hunter was downed: half of this hunt's loot and tusks are lost, trophies stay.
+## True when the hunter was downed: 70% of this hunt's loot and tusks are lost, no catch or kill counts for quests, deeds or the clan, trophies stay.
 var downed := false
 ## Terminators of this hunt (issue 8); the default one never comes.
 var invasion := Invasion.new()
@@ -171,27 +171,35 @@ static func tusk_bracket(tusk_count: int) -> String:
 ## Defaults to the authored boar types' rewards (section 15).
 func tusks(rewards: Dictionary = BoarTypes.rewards()) -> int:
 	var raw := _raw_tusks(rewards)
-	return raw - raw / 2 if downed else raw
+	return raw - _lost(raw) if downed else raw
 
 
 ## Tusks of this hunt lost to being downed.
 func tusks_lost(rewards: Dictionary = BoarTypes.rewards()) -> int:
-	return _raw_tusks(rewards) / 2 if downed else 0
+	return _lost(_raw_tusks(rewards)) if downed else 0
 
 
-## Death on the hunt: the hunter keeps the larger half of what was found this hunt (tusks are halved in tusks()).
+## Death on the hunt: 70% of what was found this hunt is lost (tusks too, in tusks()).
 func down() -> void:
 	downed = true
 	for loot: Dictionary in [gathered, invasion.loot]:
 		for id: String in loot.keys():
-			lost_loot += loot[id] / 2
-			loot[id] -= loot[id] / 2
+			lost_loot += _lost(loot[id])
+			loot[id] -= _lost(loot[id])
 			if loot[id] == 0:
 				loot.erase(id)
 
 
 ## Loot items lost to being downed (for the results screen).
 var lost_loot := 0
+
+
+## Share of this hunt's tusks and loot lost when the hunter dies.
+const DEATH_LOSS_PERCENT := 70
+
+
+func _lost(amount: int) -> int:
+	return amount * DEATH_LOSS_PERCENT / 100
 
 
 func _raw_tusks(rewards: Dictionary) -> int:

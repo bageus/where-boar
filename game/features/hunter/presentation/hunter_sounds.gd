@@ -16,6 +16,7 @@ const LOW_STAMINA_SHARE := 0.1
 const LANDING_AIR_SECONDS := 0.35
 
 var _health := -1
+var _was_riding := false
 var _weapon := -1
 var _crouching := false
 var _sips := -1
@@ -30,8 +31,10 @@ var _gasp: AudioStreamPlayer3D
 func _physics_process(delta: float) -> void:
 	var health: int = _hunter.health.value
 	if _health >= 0 and health < _health:
-		Sfx.play(self, "man_damage")
+		# Knocked out of the saddle by this hit: a cry, else a grunt.
+		Sfx.play(self, "man_cry" if _was_riding and not _hunter.ride.is_riding() else "man_grunt")
 	_health = health
+	_was_riding = _hunter.ride.is_riding()
 	if health <= LOW_HEALTH and health > 0 and not is_instance_valid(_heartbeat):
 		_heartbeat = Sfx.play(self, "heartbeat")
 	_breathe()
