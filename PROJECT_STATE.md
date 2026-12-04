@@ -50,6 +50,7 @@ None. P3-001..P3-080 P3-091..P3-098 done. P3-099 (cyborg boars) done. P3-101 (pl
 
 ## Last completed work
 
+- Beauty hut part painting (2026-12-04, #143): riding boar, hut and saddle painted part by part in a 3D view; see ACTIVE_TASK.md.
 - HUD unified (2026-12-04): camp shows the same minimap and top-right block as hunt and gathering (minimap now `core/minimap`); see ACTIVE_TASK.md.
 - P3-104..P3-106 (level editor group): Procedural tab (scatter counts/seeds saved in the layout), Loot tab with counted scatter, river brush; see ACTIVE_TASK.md.
 - DISC-001: GAME_SPEC.md approved (READY).

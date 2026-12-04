@@ -29,6 +29,7 @@ const HutInterior = preload("res://game/presentation/camp/props/hut_interior.gd"
 const TrophyShelf = preload("res://game/presentation/camp/props/trophy_shelf.gd")
 const Roofed = preload("res://game/presentation/camp/props/roofed.gd")
 const ShamanRitual = preload("res://game/presentation/camp/props/shaman_ritual.gd")
+const PartPaint = preload("res://game/core/paint/public/part_paint.gd")
 const BeautyPanel = preload("res://game/presentation/camp/hud/beauty_panel.gd")
 const BoxPanel = preload("res://game/presentation/camp/hud/box_panel.gd")
 const SignpostPanel = preload("res://game/presentation/camp/hud/signpost_panel.gd")
@@ -294,8 +295,10 @@ func _fill_pen() -> void:
 		pens.add_child(boar)
 		penned.append(boar)
 		boar.show_type(BoarTypes.find(progress.pen[i]))
-		if progress.pen[i] == progress.mount and progress.paint.has("mount"):  # the painted riding boar (issue #18)
-			BoarModel.tint(boar, Color(ShopCatalog.PAINTS[progress.paint["mount"]]["color"]))
+		if progress.pen[i] == progress.mount:  # the painted riding boar (issues #18, #143)
+			if progress.paint.has("mount"):
+				BoarModel.tint(boar, Color(ShopCatalog.PAINTS[progress.paint["mount"]]["color"]))
+			PartPaint.apply(boar, progress.spots.get("mount", {}))
 		boar.position = Vector3(PEN_SPOTS[i].x, 0.0, PEN_SPOTS[i].y)
 		boar.rotation.y = PEN_SPOTS[i].z
 		boar.scale = Vector3.ONE / pens.scale.x  # the pen model is scaled down, the boars are not
@@ -458,6 +461,7 @@ func _use(station: Node3D) -> void:
 		return
 	if station.station_id == "beauty_hut":
 		_beauty.hunter_kind = hunter.get_node("ShadowBody").kind()
+		_beauty.hut_scene = HUT_VARIANTS[progress.hut_variant]
 		_beauty.open()
 		return
 	if station.station_id == "hut_bed":  # the lounger starts the clan tent upgrade (issue #75)
@@ -537,6 +541,8 @@ func _dress_huts() -> void:
 			hut.set_model(HUT_VARIANTS[hut.get_meta("variant")])
 		if mine and progress.paint.has("hut"):
 			BoarModel.tint(hut.get_node("Model"), Color(ShopCatalog.PAINTS[progress.paint["hut"]]["color"]))
+		if mine:
+			PartPaint.apply(hut.get_node("Model"), progress.spots.get("hut", {}))
 		var offered: bool = i in ShopCatalog.HUT_OFFERS and not progress.owns("item_hut")
 		hut.title = "Your hut" if mine else ("Not for clan leaders" if progress.owns("item_clan_tent") else (
 				"For sale\n%d tusks" % ShopCatalog.ITEMS["item_hut"]["price"] if offered else "Occupied"))

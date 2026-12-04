@@ -1,13 +1,17 @@
 extends PanelContainer
 
 ## Beauty hut window (issue #18): tabs for what to paint, the palette on the left (white and black free,
-## other colours bought in packs, one coat used per paint), the chosen object's colour in the middle, and
-## Sell resources on top (berries and flowers). Only the look changes.
+## other colours bought in packs, one coat used per painted part), the chosen object in a 3D view in the middle
+## (click a part to paint it, #143), and Sell resources on top (berries and flowers). Only the look changes.
 
 const Progress = preload("res://game/features/settlement/public/progress.gd")
 const ShopCatalog = preload("res://game/features/settlement/public/shop_catalog.gd")
 const HunterPaint = preload("res://game/features/hunter/public/hunter_paint.gd")
 const Sfx = preload("res://game/core/sfx/public/sfx.gd")
+const PartPaint = preload("res://game/core/paint/public/part_paint.gd")
+const BoarModel = preload("res://game/features/boar/public/boar_model.gd")
+const BoarModelScene = preload("res://game/features/boar/public/boar_model.tscn")
+const BoarTypes = preload("res://game/features/boar/public/boar_types.gd")
 
 ## Fact: paint was bought or used; the camp repaints and saves.
 signal painted
@@ -19,6 +23,9 @@ const TABS := {"hunter": "Hunter", "mount": "Riding boar", "gear": "Gear", "hut"
 var progress: Progress
 ## The player's hunter model (settings "character"), set by the camp.
 var hunter_kind := "bearded"
+## The player's hut model (its variant), set by the camp.
+var hut_scene: PackedScene
+var _turn := 0.0
 var _tab := "mount"
 var _color := "white"
 var _body: VBoxContainer
@@ -61,6 +68,7 @@ func _refresh() -> void:
 	for tab_id: String in TABS:
 		var tab := _add_button(tabs, TABS[tab_id], func() -> void:
 			_tab = tab_id
+			_turn = 0.0
 			_refresh())
 		tab.toggle_mode = true
 		tab.button_pressed = tab_id == _tab
@@ -71,7 +79,10 @@ func _refresh() -> void:
 	row.add_theme_constant_override("separation", 16)
 	_body.add_child(row)
 	row.add_child(_palette())
-	row.add_child(_canvas())
+	var canvas := VBoxContainer.new()
+	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(canvas)
+	_canvas(canvas)
 	_add_button(_body, "Close", close)
 
 
@@ -106,38 +117,18 @@ func _palette() -> VBoxContainer:
 	return list
 
 
-## The chosen object's colour and the Paint button; hunter and gear wait for a later task.
-func _canvas() -> VBoxContainer:
-	var canvas := VBoxContainer.new()
-	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+## The chosen object in a small 3D view, painted part by part (issue #143, as the hunter in #71).
+## The canvas is in the tree already, so the boar's animation and the camera framing work at once.
+func _canvas(canvas: VBoxContainer) -> void:
 	var info := Label.new()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	canvas.add_child(info)
-	if _tab == "hunter":
-		return _hunter_canvas(canvas, info)
-	if _tab not in ShopCatalog.PAINT_TARGETS:
-		info.text = "Painting the %s comes later." % TABS[_tab].to_lower()
-		return canvas
-	var current: String = progress.paint.get(_tab, "")
-	info.text = "%s: %s" % [TABS[_tab], ShopCatalog.PAINTS[current]["name"] if current != "" else "own colours"]
-	var sample := Panel.new()
-	sample.custom_minimum_size = Vector2(0, 120)
-	sample.add_theme_stylebox_override("panel", _flat(Color(ShopCatalog.PAINTS[current]["color"]) if current != "" else Color(0.5, 0.4, 0.3)))
-	canvas.add_child(sample)
-	var paid: bool = ShopCatalog.PAINTS[_color]["price"] > 0
-	var paint := _add_button(canvas, "Paint %s (%s)" % [ShopCatalog.PAINTS[_color]["name"], "1 coat" if paid else "free"], func() -> void:
-		if progress.paint_target(_tab, _color):
-			Sfx.ui(self, "buying")
-			painted.emit()
-		_refresh())
-	paint.disabled = paid and progress.paints.get(_color, 0) <= 0
-	return canvas
-
-
-## The hunter stands in front of the player in a small 3D view: click any spot of him (tunic, belt, hair, skin...)
-## to paint that part in the chosen colour (a paid colour costs one coat); the buttons turn him round.
-func _hunter_canvas(canvas: VBoxContainer, info: Label) -> VBoxContainer:
-	info.text = "Click a spot on the hunter to paint it %s." % ShopCatalog.PAINTS[_color]["name"].to_lower()
+	var kind := hunter_kind if _tab == "hunter" else _tab
+	var model := _model()
+	if model == null:
+		info.text = "You have no hut yet." if _tab == "hut" else "Saddle a riding boar in the pen first."
+		return
+	info.text = "Click a part of the %s to paint it %s." % [TABS[_tab].to_lower(), ShopCatalog.PAINTS[_color]["name"].to_lower()]
 	var view := SubViewportContainer.new()
 	view.stretch = true
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -146,12 +137,19 @@ func _hunter_canvas(canvas: VBoxContainer, info: Label) -> VBoxContainer:
 	port.own_world_3d = true
 	port.transparent_bg = true
 	view.add_child(port)
-	var model := HunterPaint.body(hunter_kind, progress.spots.get(hunter_kind, {}))
+	canvas.add_child(view)
 	port.add_child(model)
+	if model.has_method("show_type"):
+		model.show_type(BoarTypes.find(progress.riding()))
+	if _tab == "hunter":
+		HunterPaint.apply(model, progress.spots.get(kind, {}))
+	else:
+		PartPaint.apply(model, progress.spots.get(kind, {}))
+	model.rotation.y = _turn
 	var camera := Camera3D.new()
 	camera.fov = 40.0
 	port.add_child(camera)
-	camera.position = Vector3(0.0, 1.3, 4.2)
+	_frame(camera, model)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-30.0, 25.0, 0.0)
 	port.add_child(light)
@@ -163,21 +161,55 @@ func _hunter_canvas(canvas: VBoxContainer, info: Label) -> VBoxContainer:
 	port.add_child(env)
 	view.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			var part := HunterPaint.pick(model, camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
-			if part and progress.paint_part(hunter_kind, part.name, _color):
+			var from := camera.project_ray_origin(event.position)
+			var dir := camera.project_ray_normal(event.position)
+			var part := ""
+			if _tab == "hunter":
+				var mesh := HunterPaint.pick(model, from, dir)
+				part = String(mesh.name) if mesh else ""
+			else:
+				part = PartPaint.pick(model, from, dir)
+			if part != "" and progress.paint_part(kind, part, _color):
 				Sfx.ui(self, "buying")
 				painted.emit()
 				_refresh())
-	canvas.add_child(view)
 	var turn := HBoxContainer.new()
-	_add_button(turn, "<", func() -> void: model.rotation.y -= PI / 4.0)
-	_add_button(turn, ">", func() -> void: model.rotation.y += PI / 4.0)
+	_add_button(turn, "<", func() -> void:
+		_turn -= PI / 4.0
+		model.rotation.y = _turn)
+	_add_button(turn, ">", func() -> void:
+		_turn += PI / 4.0
+		model.rotation.y = _turn)
 	_add_button(turn, "Wash off", func() -> void:
-		progress.wash_spots(hunter_kind)
+		progress.wash_spots(kind)
 		painted.emit()
 		_refresh())
 	canvas.add_child(turn)
-	return canvas
+
+
+## The model for the open tab, or null when the player has none (no hut, no saddled boar).
+func _model() -> Node3D:
+	match _tab:
+		"hunter":
+			return HunterPaint.body(hunter_kind, {})
+		"mount":
+			return BoarModelScene.instantiate() if BoarTypes.find(progress.riding()) else null
+		"gear":
+			return BoarModel.Saddle.instantiate()
+		"hut":
+			return hut_scene.instantiate() if hut_scene and progress.owns("item_hut") else null
+	return null
+
+
+## Points the camera at the model so all of it fits, a little from above.
+static func _frame(camera: Camera3D, model: Node3D) -> void:
+	var box := AABB()
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var part := mi.global_transform * mi.get_aabb()
+		box = box.merge(part) if box.has_volume() else part
+	var reach := box.size.length() * 0.5 / tan(deg_to_rad(camera.fov) * 0.5)
+	camera.position = box.get_center() + Vector3(0.0, box.size.y * 0.3, reach)
+	camera.look_at(box.get_center())
 
 
 static func _add_button(parent: Control, text: String, action: Callable) -> Button:

@@ -214,6 +214,7 @@ func start_hunt() -> void:
 	map.enchanted = progress.enchanted_until > int(Time.get_unix_time_from_system())
 	if progress.paint.has("mount"):
 		map.mount_paint = Color(ShopCatalog.PAINTS[progress.paint["mount"]]["color"])
+	map.mount_spots = progress.spots.get("mount", {}).merged(progress.spots.get("gear", {}))
 	map.hunt_ended.connect(_show_results, CONNECT_DEFERRED)
 	_swap(map)
 	map.get_node("Hunter").apply_settings(settings)
@@ -231,6 +232,7 @@ func start_gather() -> void:
 	map.buffs = _buffs
 	if progress.paint.has("mount"):
 		map.mount_paint = Color(ShopCatalog.PAINTS[progress.paint["mount"]]["color"])
+	map.mount_spots = progress.spots.get("mount", {}).merged(progress.spots.get("gear", {}))
 	map.hunt_ended.connect(_show_results, CONNECT_DEFERRED)
 	_swap(map)
 	map.get_node("Hunter").apply_settings(settings)

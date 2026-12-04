@@ -196,7 +196,8 @@ func paint_target(target: String, color_id: String) -> bool:
 	return true
 
 
-## Paints one part of the hunter of this kind; a paid colour uses one coat (false when out of it).
+## Paints one part of the hunter of this kind, or of "mount", "hut", "gear" (#143, the whole-object paint of
+## that target is dropped); a paid colour uses one coat (false when out of it).
 func paint_part(kind: String, part: String, color_id: String) -> bool:
 	if not ShopCatalog.PAINTS.has(color_id) or part == "":
 		return false
@@ -204,15 +205,17 @@ func paint_part(kind: String, part: String, color_id: String) -> bool:
 		if paints.get(color_id, 0) <= 0:
 			return false
 		paints[color_id] -= 1
+	paint.erase(kind)
 	if not spots.has(kind):
 		spots[kind] = {}
 	spots[kind][part] = ShopCatalog.PAINTS[color_id]["color"]
 	return true
 
 
-## Washes the hunter of this kind back to its own colours.
+## Washes the hunter of this kind (or the mount, hut, gear) back to its own colours.
 func wash_spots(kind: String) -> void:
 	spots.erase(kind)
+	paint.erase(kind)
 
 
 ## Founding a clan takes the hut and its clan tent upgrade and a name (issue #27); false and no clan otherwise.

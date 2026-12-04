@@ -5,6 +5,7 @@ extends Node3D
 const BakedShadow = preload("res://game/core/baked_shadow/public/baked_shadow.gd")
 const BoarScene = preload("res://game/features/boar/public/boar_body.tscn")
 const BoarTypes = preload("res://game/features/boar/public/boar_types.gd")
+const PartPaint = preload("res://game/core/paint/public/part_paint.gd")
 const BoarModel = preload("res://game/features/boar/public/boar_model.gd")
 const CompanionRules = preload("res://game/features/companions/public/companion_rules.gd")
 const RoosterScene = preload("res://game/features/companions/public/rooster_driver.tscn")
@@ -84,6 +85,8 @@ var blessing := 0.0
 var enchanted := false
 var _ward_told := false
 var mount_paint := Color.TRANSPARENT
+## Painted parts of the riding boar and its saddle (beauty hut, #143), PartPaint spots.
+var mount_spots := {}
 var _tip := 0
 var _tip_left := 0.0
 ## Bait on the ground; the same array is shared with every boar.
@@ -175,6 +178,8 @@ func _ready() -> void:
 	_hunter.start_hunt()
 	if _hunter.mount_node() and mount_paint.a > 0.0:
 		(func() -> void: BoarModel.tint(_hunter.mount_node(), mount_paint)).call_deferred()
+	if _hunter.mount_node():
+		(func() -> void: PartPaint.apply(_hunter.mount_node(), mount_spots)).call_deferred()
 	_hunter.health.armor = _hunter.loadout.armor
 	_hunter.stamina.boost(stew.get("stamina", 0.0))
 	_hunter.ride.foot_scale = 1.0 + stew.get("speed", 0.0)

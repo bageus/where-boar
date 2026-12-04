@@ -17,6 +17,7 @@ const BoarScene = preload("res://game/features/boar/public/boar_body.tscn")
 const BoarTypes = preload("res://game/features/boar/public/boar_types.gd")
 const RareSpawner = preload("res://game/presentation/hunt_map/props/rare_spawner.gd")
 const LevelLayout = preload("res://game/core/level_layout/public/level_layout.gd")
+const PartPaint = preload("res://game/core/paint/public/part_paint.gd")
 const BoarModel = preload("res://game/features/boar/public/boar_model.gd")
 const WILD_SCENES := [
 	preload("res://game/features/companions/public/wild_rooster.tscn"),
@@ -46,6 +47,8 @@ var hunt := Hunt.new()
 var items: Dictionary = {}
 ## The ridden boar's paint from the beauty hut (issue #103, transparent for none).
 var mount_paint := Color.TRANSPARENT
+## Painted parts of the riding boar and its saddle (beauty hut, #143), PartPaint spots.
+var mount_spots := {}
 var _cliffs: Array[Vector3] = []
 ## The camp's quest board and materials, injected before the map enters the tree.
 var quests: RefCounted
@@ -98,6 +101,8 @@ func _ready() -> void:
 	_hunter.start_hunt()
 	if _hunter.mount_node() and mount_paint.a > 0.0:
 		(func() -> void: BoarModel.tint(_hunter.mount_node(), mount_paint)).call_deferred()
+	if _hunter.mount_node():
+		(func() -> void: PartPaint.apply(_hunter.mount_node(), mount_spots)).call_deferred()
 	_hunter.health.armor = _hunter.loadout.armor
 	_hunter.pit_dug.connect(_terrain.dig)
 	_hunter.interacted.connect(_on_interacted)

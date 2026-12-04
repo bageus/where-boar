@@ -1,0 +1,10 @@
+{
+  "id": "core.paint",
+  "layer": "core",
+  "purpose": "Beauty hut part painting for flat-coloured models (riding boar, hut, saddle): a part is one colour of one mesh, picked with a ray and repainted in camp, hunt and gathering.",
+  "state_owner": [],
+  "public_api": [
+    "public/part_paint.gd"
+  ],
+  "dependencies": []
+}
